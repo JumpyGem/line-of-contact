@@ -216,7 +216,16 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid
 .sqlink{background:none;border:0;color:rgba(255,255,255,.7);font:700 11px var(--f-ui);letter-spacing:.15em;cursor:pointer;padding:2px 0} .sqlink:hover{color:#fff}
 .sqmem{display:flex;flex-wrap:wrap;gap:5px} .sqm{font-size:13px;padding:3px 8px;background:rgba(255,255,255,.08);border:1px solid var(--edge)} .sqm.lead{border-color:var(--acc)} .sqm.pend{opacity:.6;font-style:italic}
 .sqnote{font-size:12px;color:rgba(255,255,255,.7)}
-.card.frw{width:min(640px,calc(100vw - 32px))} .frme{font:800 24px/1.1 var(--f-display);margin:6px 0 4px} .frbody{max-height:min(56vh,520px);overflow:auto;margin:8px 0 14px}
+.card.frw{width:min(640px,calc(100vw - 32px))}
+.chhd{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap} .chst{font:600 13px var(--f-mono,monospace);color:var(--muted)} .chst.on{color:#6fdc6f}
+.chlog{height:min(46vh,420px);overflow:auto;display:flex;flex-direction:column;gap:6px;padding:10px;margin:10px 0;background:rgba(0,0,0,.25);border:1px solid var(--line)}
+.chm{max-width:78%;padding:7px 10px;font:500 15px/1.35 system-ui,sans-serif;word-wrap:break-word;white-space:pre-wrap;background:rgba(255,255,255,.08);align-self:flex-start}
+.chm.me{align-self:flex-end;background:rgba(255,197,49,.18)} .chm small{display:block;font-size:11px;color:var(--muted);margin-top:3px}
+.chm.me small{text-align:right} .chm.q small{color:#f0c04a}
+.chin{display:flex;gap:8px} .chin input{flex:1;min-width:0;background:rgba(0,0,0,.3);border:1px solid var(--line);color:inherit;padding:9px 10px;font:inherit}
+.frbt .ub{display:inline-block;min-width:16px;margin-left:5px;padding:0 4px;background:#ff4d3a;color:#fff;border-radius:8px;font-size:11px;line-height:16px}
+#msgToast{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:60;background:rgba(10,14,11,.94);border:1px solid #ffc531;padding:10px 14px;font:600 15px system-ui,sans-serif;max-width:min(520px,calc(100vw - 32px));cursor:pointer}
+#msgToast[hidden]{display:none} #msgToast b{color:#ffc531} .frme{font:800 24px/1.1 var(--f-display);margin:6px 0 4px} .frbody{max-height:min(56vh,520px);overflow:auto;margin:8px 0 14px}
 .frh{font-size:11px;letter-spacing:.2em;color:var(--acc);font-weight:700;margin:14px 0 6px}
 .frrow{display:flex;align-items:center;gap:10px;padding:8px 10px;background:rgba(255,255,255,.04);border:1px solid var(--edge);margin-bottom:5px}
 .frn{display:flex;flex-direction:column;min-width:0;flex:1} .frn b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .frn small{font-size:11px;color:rgba(255,255,255,.55);letter-spacing:.1em}
@@ -431,6 +440,14 @@ input[type=range]{width:100%;accent-color:#f0c04a}
     <div class="frbody" id="frBody"></div>
     <div class="actions"><button class="go" id="frClose">DONE</button></div></div>
 </div>
+<div class="overlay" id="chatModal" hidden>
+  <div class="card mm frw chatw"><div class="eyebrow">MESSAGES</div><div class="chhd"><span class="frme" id="chName"></span><span class="chst" id="chSt"></span></div>
+    <div class="chlog" id="chLog"></div>
+    <div class="chin"><input id="chIn" maxlength="300" placeholder="Write a message" aria-label="Message" autocomplete="off"><button class="frbt acc" id="chSend">SEND</button></div>
+    <div class="frnote" id="chNote"></div>
+    <div class="actions"><button class="go" id="chBack">BACK TO FRIENDS</button></div></div>
+</div>
+<div id="msgToast" hidden></div>
 <div class="overlay" id="mapModal" hidden>
   <div class="card mm mpw"><div class="eyebrow">FRONTLINE MAP</div><div class="mpgrid" id="mpGrid"></div>
     <div class="actions"><button class="go" id="mpClose">BACK</button></div></div>
@@ -721,7 +738,7 @@ const CALLSIGNS=['Viper','Ash','Kestrel','Moss','Dune','Flint','Rook','Ember','H
 const FS_NEED=5;
 const RH={hedge:50,wall:44,wreck:30,crate:24,bags:22};
 
-const DEFAULTS={uid:'',friends:[],ignore:[],map:'random',mode:'front',diff:'veteran',size:8,active:0,callsign:'Operator',xp:0,loadouts:[{name:'Assault',wpn:'m4',opt:'reddot',att:{under:'vgrip'}},{name:'Recon',wpn:'svd',opt:'pso',att:{}},{name:'Support',wpn:'m249',opt:'holo',att:{}},{name:'Breacher',wpn:'r870',opt:'iron',att:{muzzle:'choke'}},{name:'Close quarters',wpn:'mp5',opt:'holo',att:{muzzle:'supp'}},
+const DEFAULTS={uid:'',friends:[],ignore:[],msgs:{},unread:{},map:'random',mode:'front',diff:'veteran',size:8,active:0,callsign:'Operator',xp:0,loadouts:[{name:'Assault',wpn:'m4',opt:'reddot',att:{under:'vgrip'}},{name:'Recon',wpn:'svd',opt:'pso',att:{}},{name:'Support',wpn:'m249',opt:'holo',att:{}},{name:'Breacher',wpn:'r870',opt:'iron',att:{muzzle:'choke'}},{name:'Close quarters',wpn:'mp5',opt:'holo',att:{muzzle:'supp'}},
    {name:'Battle rifle',wpn:'scarh',opt:'acog',att:{muzzle:'flash',under:'vgrip'},fin:'fde'},{name:'Long shot',wpn:'awm',opt:'mildot',att:{under:'bipod'}},{name:'Run and gun',wpn:'p90',opt:'p90',att:{under:'laser'}},{name:'Heavy',wpn:'m60',opt:'holo',att:{under:'bipod'},fin:'od'},{name:'Room sweeper',wpn:'aa12',opt:'holo',att:{mag:'ext'},fin:'urban'}],sens:3,adsSens:.8,fov:80,invert:false,adsHold:true,shake:true,gfx:'high',fps:false,voice:true,vcVol:1,vcMode:'ptt',vcSens:'med',vol:.8};
 let settings={...DEFAULTS};
 try{ const s=JSON.parse(localStorage.getItem('loc3d-v3')||'null'); if(s) for(const k in DEFAULTS) if(typeof s[k]===typeof DEFAULTS[k]) settings[k]=s[k];
@@ -1425,13 +1442,37 @@ SG.leg.translate(0,-8.5,0); SG.arm.translate(5.5,0,0); const nadeGeo=new THREE.S
 M.wood=lam({color:0x4e3a2a}); M.leaf=lam({color:0x2f4a2c});
 M.brick=M.plaster.clone(); M.brick.color.set(0xb47b60); M.office=M.concrete.clone(); M.office.color.set(0xa3abb3);
 M.pants.z=lam({color:0x2d2b25}); M.uni.z=lam({color:0x5f5c4a}); M.helm.z=M.helm[1]; M.zskin=lam({color:0x93ad78}); M.zeye=new THREE.MeshBasicMaterial({color:0xff3a1a}); SG.eye=new THREE.BoxGeometry(.9,.9,.9);
+// soldier parts (shared geometry). Faces +x; z is left/right. Legs and arms are groups pivoting at hip / shoulder.
+const SB=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
+const SG2={thigh:SB(5,9,5.4),knee:SB(1.4,2.6,4),shin:SB(4.6,7.4,4.8),boot:SB(7.4,2.6,5.2),abd:SB(6.6,6.5,10.6),chest:SB(7.4,9,12),
+  vest:SB(8.6,9.6,12.8),pouch:SB(2.2,3.2,2.8),belt:SB(7.8,1.8,11.4),buckle:SB(.6,1.2,1.6),neck:new THREE.CylinderGeometry(1.7,1.9,2.4,8),
+  sleeve:SB(6.2,3.8,3.8),fore:SB(5.4,3.3,3.3),glove:SB(2.6,3.1,3),cup:SB(2.4,2.6,1.2),gogg:SB(1.1,1.3,6.4),nvg:SB(1.4,1.6,2.2),
+  rim:new THREE.CylinderGeometry(5.2,5.2,.8,14),strap:SB(.3,9.6,1.4),pack:SB(4,9,9),pad:SB(1.6,3.2,4.2)};
+const SMAT={boot:lam({color:0x1d1c19}),glove:lam({color:0x2a2a26}),gear:lam({color:0x2d2f29}),glass:lam({color:0x0e1416}),
+  vest:{1:lam({color:0x2b4f80}),'-1':lam({color:0x7c3a1f}),z:lam({color:0x3d3a30})}};
 function makeSoldier(team){
+  const zb=team==='z', T=(M.uni[team]?team:'-1');
   const g=new THREE.Group(), up=new THREE.Group(); g.add(up);
-  const add=(par,geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;par.add(m);return m;};
-  const legL=add(g,SG.leg,M.pants[team],0,17,-3), legR=add(g,SG.leg,M.pants[team],0,17,3);
-  add(up,SG.torso,M.uni[team],0,24.5,0); add(up,SG.pack,M.pants[team],-5.5,26,0);
-  const zb=team==='z'; add(up,SG.head,zb?M.zskin:M.skin,.6,33.6,0); if(zb){ add(up,SG.eye,M.zeye,4.05,34.4,-1.4); add(up,SG.eye,M.zeye,4.05,34.4,1.4); } else add(up,SG.helm,M.helm[team],0,34.2,0);
-  const armM=team==='z'?M.zskin:M.uni[team]; const a1=add(up,SG.arm,armM,-.5,29,4.5); a1.rotation.y=-.35; const a2=add(up,SG.arm,armM,-.5,29,-3); a2.rotation.y=.25;
+  const uni=M.uni[T], pants=M.pants[T], helmM=M.helm[T]||M.helm['-1'], vestM=SMAT.vest[zb?'z':T]||SMAT.vest['-1'], skin=zb?M.zskin:M.skin;
+  const add=(par,geo,mat,x,y,z,sh)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);if(sh!==false)m.castShadow=true;par.add(m);return m;};
+  const leg=z=>{ const L=new THREE.Group(); L.position.set(0,17,z); g.add(L);
+    add(L,SG2.thigh,pants,0,-4.5,0); add(L,SG2.shin,pants,.1,-12,0); add(L,SG2.boot,SMAT.boot,1.2,-15.9,0);
+    if(!zb) add(L,SG2.knee,SMAT.gear,2.5,-8.6,0,false); return L; };
+  const legL=leg(-3), legR=leg(3);
+  add(up,SG2.abd,uni,0,20.6,0); add(up,SG2.chest,uni,0,27.6,0); add(up,SG2.belt,SMAT.gear,0,17.9,0,false); add(up,SG2.neck,skin,.4,31.8,0,false);
+  if(!zb){ add(up,SG2.vest,vestM,.2,26.4,0);
+    for(const z of [-3.6,0,3.6]) add(up,SG2.pouch,vestM,4.9,23.4,z,false);
+    add(up,SG2.pad,SMAT.gear,4.6,28.4,-2.6,false);
+    add(up,SG2.pack,pants,-5.9,26,0); add(up,SG2.strap,SMAT.gear,-3.9,26.4,-3.6,false); add(up,SG2.strap,SMAT.gear,-3.9,26.4,3.6,false);
+    add(up,SG2.buckle,SMAT.glove,3.95,17.9,0,false); }
+  add(up,SG.head,skin,.6,33.9,0);
+  if(zb){ add(up,SG.eye,M.zeye,4.05,34.6,-1.4); add(up,SG.eye,M.zeye,4.05,34.6,1.4); }
+  else { add(up,SG.helm,helmM,0,34.5,0); add(up,SG2.rim,helmM,0,34.6,0,false);
+    add(up,SG2.cup,SMAT.gear,.2,33.6,-4.3,false); add(up,SG2.cup,SMAT.gear,.2,33.6,4.3,false);
+    add(up,SG2.gogg,SMAT.glass,4.05,35.0,0,false); add(up,SG2.nvg,SMAT.gear,4.3,38.0,0,false); }
+  const arm=(z,ry)=>{ const A=new THREE.Group(); A.position.set(-.5,29,z); A.rotation.y=ry; up.add(A);
+    add(A,SG2.sleeve,zb?skin:uni,3.0,0,0); add(A,SG2.fore,zb?skin:uni,8.4,0,0,false); add(A,SG2.glove,zb?skin:SMAT.glove,12.0,0,0,false); return A; };
+  const a1=arm(4.5,-.35), a2=arm(-3,.25);
   const nade=new THREE.Mesh(nadeGeo,grenMat); nade.position.set(11.5,0,0); nade.visible=false; a1.add(nade);
   scene.add(g); return {g,up,legL,legR,a1,a2,gun:null,nade};
 }
@@ -4418,7 +4459,7 @@ settings.ignore=settings.ignore.filter(i=>typeof i==='string'&&ID_RE.test(i)).sl
 const tagOf=id=>'#'+id.slice(0,4).toUpperCase();
 const isFriend=id=>settings.friends.some(f=>f.id===id);
 const newUid=()=>Array.from({length:8},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.random()*31|0]).join('');
-const GAME_VER=37;
+const GAME_VER=38;
 let soLegacy=0, soMine=0;
 function lobbyPeers(){ let ps=[]; try{ ps=roomApi?roomApi.peers():[]; }catch(e){} const out=new Map(); soLegacy=0; soMine=0;
   for(const p of ps){ if(p.sameTab||p.kind!=='viewer') continue; const q=p.presence;
@@ -4465,7 +4506,7 @@ function renderSocial(P){ P=P||lobbyPeers(); const uid=settings.uid, sq=squadInf
   // incoming friend requests and squad invites
   const reqs=[...P.values()].filter(o=>o.fr.includes(uid)&&!isFriend(o.id)&&!settings.ignore.includes(o.id));
   const invs=[...P.values()].filter(o=>o.sq===o.id&&o.inv.includes(uid)&&soc.sq!==o.id&&isFriend(o.id)&&!soc.noInv.has(o.id));
-  const badge=reqs.length+invs.length, bd=$('frBadge'); bd.hidden=!badge; bd.textContent=badge;
+  const badge=reqs.length+invs.length+unreadTotal(), bd=$('frBadge'); bd.hidden=!badge; bd.textContent=badge;
   // squad panel in the lobby
   const box=$('sqBox'); let h='';
   for(const o of invs) h+=`<div class="sqinv"><span><b>${esc(o.n)}</b> invited you to their squad</span><button class="sqy" data-join="${o.id}">JOIN</button><button class="sqn" data-noinv="${o.id}" aria-label="Decline">✕</button></div>`;
@@ -4506,6 +4547,7 @@ function renderFriends(P,reqs,sq){ const uid=settings.uid, el=$('frBody');
     else if(o&&o.v!==GAME_VER) b+=`<span class="frtag warn">${o.v<GAME_VER?'THEY NEED TO UPDATE':'YOU NEED TO UPDATE'}</span>`;
     else if(o&&o.s==='lobby'){ if(soc.sq&&o.sq===soc.sq) b+='<span class="frtag">IN SQUAD</span>'; else if(soc.inv.includes(o.id)) b+='<span class="frtag">INVITED</span>'; else if(canInv) b+=`<button class="frbt acc" data-inv="${o.id}">INVITE</button>`; }
     else if(o&&o.s==='match'&&o.rk&&o.m) b+=`<button class="frbt" data-jm="${o.id}">JOIN MATCH</button>`;
+    if(f.ok){ const un=(settings.unread||{})[f.id]|0; b+=`<button class="frbt" data-msg="${f.id}">MESSAGE${un?`<span class="ub">${un}</span>`:''}</button>`; }
     b+=`<button class="frbt x" data-rm="${f.id}" aria-label="Remove ${esc(f.n)}">✕</button>`;
     h+=personRow(f.id,f.n,f.ok?stDot(o):stDot(o),b); }
   const others=[...P.values()].filter(o=>!isFriend(o.id)&&!(o.fr.includes(uid)&&!settings.ignore.includes(o.id)));
@@ -4520,8 +4562,46 @@ function renderFriends(P,reqs,sq){ const uid=settings.uid, el=$('frBody');
   const on=(sel,fn)=>el.querySelectorAll(sel).forEach(b=>b.addEventListener('click',()=>fn(b)));
   on('[data-acc]',b=>{ const o=P.get(b.dataset.acc); if(o) addFriend(o.id,o.n); }); on('[data-dec]',b=>declineFriend(b.dataset.dec));
   on('[data-add]',b=>{ const o=P.get(b.dataset.add); if(o) addFriend(o.id,o.n); }); on('[data-rm]',b=>removeFriend(b.dataset.rm));
-  on('[data-inv]',b=>inviteSquad(b.dataset.inv)); on('[data-jm]',b=>{ const o=P.get(b.dataset.jm); if(o) joinFriendMatch(o); }); }
+  on('[data-msg]',b=>openChat(b.dataset.msg)); on('[data-inv]',b=>inviteSquad(b.dataset.inv)); on('[data-jm]',b=>{ const o=P.get(b.dataset.jm); if(o) joinFriendMatch(o); }); }
 const fmtCode=id=>id.toUpperCase().replace(/^(.{4})/,'$1-');
+/* ---------- messages ---------- */
+const CH={uid:null,hooked:false};
+const msgId=()=>Math.random().toString(36).slice(2,12);
+function unreadTotal(){ let n=0; const U=settings.unread||{}; for(const k in U) if(isFriend(k)) n+=U[k]|0; return n; }
+function msgList(uid){ settings.msgs=settings.msgs||{}; return settings.msgs[uid]||(settings.msgs[uid]=[]); }
+function friendName(uid){ const f=settings.friends.find(q=>q.id===uid); return f?f.n:'Friend'; }
+function canDm(){ return !!(roomApi&&roomApi.dm); }
+function msgHook(){ if(CH.hooked||!roomApi||!roomApi.onDm) return; CH.hooked=true;
+  roomApi.onDm((uid,m)=>{ if(!m||typeof m.id!=='string'||m.id.length>16) return;
+    if(m.k==='a'){ const L=(settings.msgs||{})[uid]; const x=L&&L.find(q=>q.me&&q.id===m.id); if(x&&x.st!=='d'){ x.st='d'; saveSettings(); chatRender(); } return; }
+    if(m.k!=='m'||typeof m.tx!=='string'||!isFriend(uid)||settings.ignore.includes(uid)) return;
+    roomApi.dm(uid,{k:'a',id:m.id});
+    const L=msgList(uid); if(L.some(q=>!q.me&&q.id===m.id)) return;
+    const tx=m.tx.slice(0,300), at=Number.isFinite(m.at)?Math.min(m.at,Date.now()):Date.now();
+    L.push({id:m.id,me:false,tx,at}); L.sort((a,b)=>a.at-b.at); if(L.length>150) L.splice(0,L.length-150);
+    if(CH.uid!==uid||$('chatModal').hidden){ settings.unread=settings.unread||{}; settings.unread[uid]=(settings.unread[uid]|0)+1; msgToast(uid,tx); }
+    saveSettings(); chatRender(); renderSocial(); }); }
+// send anything still waiting to friends whose PC is connected right now
+function msgFlush(){ if(!canDm()) return; msgHook(); const t=Date.now();
+  for(const uid in (settings.msgs||{})){ if(!isFriend(uid)) continue; const L=settings.msgs[uid];
+    for(const x of L) if(x.me&&x.st!=='d'&&(!x.tr||t-x.tr>8000)){ if(roomApi.dm(uid,{k:'m',id:x.id,tx:x.tx,at:x.at})){ x.tr=t; x.st='s'; } } } }
+setInterval(msgFlush,2000);
+function msgToast(uid,tx){ const el=$('msgToast'); el.innerHTML=`<b>${esc(friendName(uid))}:</b> ${esc(tx.length>90?tx.slice(0,90)+'…':tx)}`; el.hidden=false; el.onclick=()=>{ el.hidden=true; if(state!=='play') openChat(uid); };
+  clearTimeout(CH.tt); CH.tt=setTimeout(()=>{ el.hidden=true; },6000); if(state==='play'||state==='dead') feedMsg('Message from '+friendName(uid)); }
+function chatSend(){ const inp=$('chIn'), tx=inp.value.trim().slice(0,300); if(!tx||!CH.uid) return; inp.value='';
+  const L=msgList(CH.uid); L.push({id:msgId(),me:true,tx,at:Date.now(),st:'q'}); if(L.length>150) L.splice(0,L.length-150); saveSettings(); msgFlush(); chatRender(); }
+function chatRender(){ if(!CH.uid||$('chatModal').hidden) return; const uid=CH.uid, L=msgList(uid), on=!!(roomApi&&roomApi.linked&&roomApi.linked(uid));
+  $('chName').textContent=friendName(uid); const st=$('chSt'); st.textContent=on?'● ONLINE':'○ OFFLINE'; st.className='chst'+(on?' on':'');
+  const tm=a=>{ const d=new Date(a), now=new Date(); const hm=d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}); return d.toDateString()===now.toDateString()?hm:d.toLocaleDateString([], {month:'short',day:'numeric'})+' '+hm; };
+  const h=L.length?L.map(x=>`<div class="chm${x.me?' me':''}${x.me&&x.st!=='d'?' q':''}">${esc(x.tx)}<small>${tm(x.at)}${x.me?(x.st==='d'?' · ✓ delivered':' · waiting for '+esc(friendName(uid))+' to come online'):''}</small></div>`).join(''):'<p class="frnote">No messages yet. Messages to an offline friend are kept on your PC and sent the next time you are both online.</p>';
+  const log=$('chLog'), atEnd=log.scrollTop+log.clientHeight>=log.scrollHeight-30; if(log._h!==h){ log._h=h; log.innerHTML=h; if(atEnd||!log._s){ log.scrollTop=log.scrollHeight; log._s=1; } }
+  $('chNote').textContent=canDm()?(on?'':'They are offline. Your message will be delivered the next time you are both online.'):'Messages work in the downloaded game.';
+  $('chSend').disabled=!canDm(); }
+function openChat(uid){ CH.uid=uid; settings.unread=settings.unread||{}; delete settings.unread[uid]; saveSettings();
+  $('frModal').hidden=true; $('chatModal').hidden=false; $('chLog')._s=0; chatRender(); renderSocial(); setTimeout(()=>$('chIn').focus(),30); }
+$('chSend').addEventListener('click',chatSend); $('chIn').addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Enter'){ e.preventDefault(); chatSend(); } });
+$('chBack').addEventListener('click',()=>{ $('chatModal').hidden=true; CH.uid=null; openFriends(); });
+setInterval(chatRender,1500);
 function openFriends(){ $('frModal').hidden=false; $('frCode').textContent=fmtCode(settings.uid); renderSocial(); }
 $('frCopy').addEventListener('click',()=>{ const t=fmtCode(settings.uid); try{ navigator.clipboard.writeText(t).then(()=>{ $('frAddMsg').textContent='Copied '+t+'. Send it to your friend.'; },()=>{}); }catch(e){} });
 function addByCode(){ const v=$('frAddIn').value.toLowerCase().replace(/[^a-z0-9]/g,''), msg=$('frAddMsg');
@@ -4558,7 +4638,7 @@ function startP2P(){ return new Promise(async res=>{
   mk(); setTimeout(()=>end(null),15000); }); }
 
 function p2pApi(pr){
-  const C=new Map(), lh=[], rooms=new Map(), meId=pr.id; let myLP={}, lt=0;
+  const C=new Map(), lh=[], dh=[], rooms=new Map(), meId=pr.id; let myLP={}, lt=0;
   const now=()=>performance.now();
   const view=(id,p,me)=>({peer:id,by:null,isMe:!!me,sameTab:!!me,kind:'viewer',guest:false,presence:p});
   const merge=(o,patch)=>{ const n=Object.assign({},o); for(const k in patch){ if(patch[k]===null) delete n[k]; else n[k]=patch[k]; } return n; };
@@ -4580,6 +4660,7 @@ function p2pApi(pr){
   function drop(id,c){ const e=C.get(id); if(!e||e.c!==c) return; C.delete(id); lfire(); for(const R of rooms.values()) R.gone(id); }
   function onMsg(id,c,m){ const e=C.get(id); if(!e||!m||typeof m!=='object') return; if(e.c!==c&&c.open) e.c=c; e.t=now();
     if(m.t==='l'){ e.lp=m.p&&typeof m.p==='object'&&!Array.isArray(m.p)?m.p:null; lfire(); }
+    else if(m.t==='dm'){ const mm=/^loc3d-([a-z0-9]{8})$/.exec(id); if(mm) for(const h of dh.slice()) try{ h(mm[1],m); }catch(_){} }
     else if(typeof m.r==='string'){ const R=rooms.get(m.r); if(R) R.msg(id,m); else if(m.t==='j') send(c,{t:'x',r:m.r}); } }
   pr.on('connection',c=>wire(c));
   pr.on('disconnected',()=>{ try{ if(!pr.destroyed) pr.reconnect(); }catch(e){} });
@@ -4629,7 +4710,10 @@ function p2pApi(pr){
     linked:uid=>{ const e=C.get(PID(uid)); return !!(e&&e.c.open); },
     // voice: one-way audio calls (each side calls the others with its own mic)
     call(uid,stream){ if(!ID_RE.test(uid)) return null; try{ return pr.call(PID(uid),stream); }catch(e){ return null; } },
-    onCall(h){ pr.on('call',h); } };
+    onCall(h){ pr.on('call',h); },
+    // direct messages between friends (only while both PCs are connected; the game queues the rest)
+    dm(uid,m){ const e=C.get(PID(uid)); if(!e||!e.c||!e.c.open) return false; send(e.c,Object.assign({},m,{t:'dm'})); return true; },
+    onDm(h){ dh.push(h); } };
   return api; }
 
 Promise.resolve().then(()=>(window.claude&&typeof window.claude.use==='function')?window.claude.use('room'):null).catch(()=>null).then(r=>r||startP2P().catch(()=>null)).then(r=>{

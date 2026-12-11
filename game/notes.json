@@ -1,5 +1,15 @@
 [
  {
+  "version": 38,
+  "date": "2026-12-11",
+  "title": "Messages and new soldiers",
+  "items": [
+   "Message your friends: Friends \u2192 MESSAGE. If they're offline, the message is kept and sent automatically the next time you're both online.",
+   "New message pop-up and a red unread count on the FRIENDS button.",
+   "Soldiers look better: plate carrier vests with pouches, belts, knee pads, boots, gloves, and helmets with ear protection, goggles and a night-vision mount."
+  ]
+ },
+ {
   "version": 37,
   "date": "2026-12-11",
   "title": "Open mic and party markers",
