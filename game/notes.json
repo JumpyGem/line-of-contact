@@ -1,5 +1,15 @@
 [
  {
+  "version": 37,
+  "date": "2026-12-11",
+  "title": "Open mic and party markers",
+  "items": [
+   "Squad voice now has an Open mic mode: it sends automatically when you talk, no key needed. Settings \u2192 Squad voice \u2192 Open mic.",
+   "Open mic sensitivity (Low / Medium / High) in Settings. Holding B still works in Open mic mode.",
+   "Your party members on your team show with a green marker and name in the world, a green dot on the minimap, and green on the scoreboard."
+  ]
+ },
+ {
   "version": 36,
   "date": "2026-12-11",
   "title": "Gun model fixes",
