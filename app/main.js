@@ -1,4 +1,5 @@
-const {app,BrowserWindow,Menu,shell,ipcMain,net}=require('electron');
+const {app,BrowserWindow,Menu,shell,ipcMain,net,systemPreferences}=require('electron');
+const MAC=process.platform==='darwin';
 const path=require('path'), fs=require('fs');
 // Updates come from the GitHub repository: game/version.json (newest version number),
 // game/index.html (the game) and game/notes.json (patch notes shown in the launcher).
@@ -68,8 +69,8 @@ function openGame(){
   game=new BrowserWindow(winOpts({width:1366,height:820,minWidth:960,minHeight:600,show:false}));
   guard(game);
   game.webContents.on('before-input-event',(e,i)=>{ if(i.type!=='keyDown') return;
-    if(i.key==='F11'){ game.setFullScreen(!game.isFullScreen()); e.preventDefault(); }
-    if(i.key==='F5'||(i.control&&i.key.toLowerCase()==='r')){ game.reload(); e.preventDefault(); }
+    if(i.key==='F11'||(MAC&&i.meta&&i.control&&i.key.toLowerCase()==='f')){ game.setFullScreen(!game.isFullScreen()); e.preventDefault(); }
+    if(i.key==='F5'||((i.control||(MAC&&i.meta))&&!i.shift&&i.key.toLowerCase()==='r')){ game.reload(); e.preventDefault(); }
     if(i.key==='F12'){ game.webContents.toggleDevTools(); e.preventDefault(); } });
   game.webContents.on('did-finish-load',()=>setTimeout(tellGame,1500));
   game.once('ready-to-show',()=>{ game.show(); if(launcher) launcher.close(); });
@@ -85,11 +86,14 @@ ipcMain.on('loc-win',(e,a)=>{ const w=BrowserWindow.fromWebContents(e.sender); i
 
 app.on('second-instance',()=>{ const w=game||launcher; if(w){ if(w.isMinimized()) w.restore(); w.focus(); } });
 app.whenReady().then(()=>{
-  Menu.setApplicationMenu(null);
+  // Mac apps need a menu bar for Cmd+Q, Cmd+H and copy/paste in text boxes; Windows runs without one
+  Menu.setApplicationMenu(MAC?Menu.buildFromTemplate([{role:'appMenu'},{role:'editMenu'},{label:'View',submenu:[{role:'togglefullscreen'}]},{role:'windowMenu'}]):null);
   gameDir=path.join(app.getPath('userData'),'game');
   state.installed=installed().ver; state.notes=loadNotes();
   session_perms();
   openLauncher(); checkUpdate(); getNotes(); setInterval(checkUpdate,CHECK_EVERY);
 });
-function session_perms(){ require('electron').session.defaultSession.setPermissionRequestHandler((wc,perm,cb)=>cb(['pointerLock','fullscreen','clipboard-sanitized-write','clipboard-read','media'].includes(perm))); }
+function session_perms(){ require('electron').session.defaultSession.setPermissionRequestHandler((wc,perm,cb,det)=>{
+  if(perm==='media'&&MAC&&systemPreferences.askForMediaAccess){ systemPreferences.askForMediaAccess('microphone').then(ok=>cb(!!ok)).catch(()=>cb(false)); return; }
+  cb(['pointerLock','fullscreen','clipboard-sanitized-write','clipboard-read','media'].includes(perm)); }); }
 app.on('window-all-closed',()=>app.quit());

@@ -7,6 +7,23 @@ A squad shooter: Frontline, Zombies, City and Battle Royale. Play solo with bots
 Get **Line-of-Contact-Setup.exe** from the [Releases](../../releases) page and run it. It installs for your Windows user (no admin needed), adds **Line of Contact** to the Start menu and, if you want, the desktop. Uninstall it from **Settings → Apps**.
 If Windows says "Windows protected your PC", click **More info → Run anyway**. Allow it through the firewall when asked so friends can connect.
 
+## Download (Mac)
+
+From the [Releases](../../releases) page, get the zip for your Mac:
+- **Line-of-Contact-Mac-AppleSilicon.zip** for Macs with an M1, M2, M3 or M4 chip (most Macs from 2021 on).
+- **Line-of-Contact-Mac-Intel.zip** for older Intel Macs.
+
+Not sure? Apple menu → **About This Mac**: it shows "Chip: Apple M…" or "Processor: Intel".
+
+1. Double-click the zip to unzip it, then drag **Line of Contact** into your **Applications** folder.
+2. Double-click it. macOS says it can't check the app for malicious software, because the game isn't registered with Apple. Click **Done** (or **OK**).
+3. Open **System Settings → Privacy & Security**, scroll down to "Line of Contact was blocked", click **Open Anyway** and confirm with your password. (On older macOS you can instead right-click the app and choose **Open**.)
+4. Allow the microphone if you want squad voice chat, and allow incoming network connections if asked.
+
+You only do steps 2-3 once. Shortcuts on Mac: **Ctrl ⌘ F** fullscreen, **⌘ R** reload, **⌘ Q** quit.
+
+Windows and Mac players can play together.
+
 The launcher keeps the game up to date by itself.
 
 ## How updates work
@@ -25,7 +42,7 @@ This repository must stay **public** so the app can download updates without a p
 
 ## Source for the app
 
-`app/` holds the desktop app (Electron 33): `main.js` (windows and updater), `preload.js`, `launcher.html`, `package.json`, `icon.png`. `build/` has the installer script (`installer.nsi`, built with NSIS), `stamp.js` (puts the icon into the exe) and `icon.ico`. To build it yourself, put `game/index.html`, `game/version.json` and `game/notes.json` into `app/`, then:
+`app/` holds the desktop app (Electron 33): `main.js` (windows and updater), `preload.js`, `launcher.html`, `package.json`, `icon.png`. `build/` has the Windows installer script (`installer.nsi`, built with NSIS), `stamp.js` (puts the icon into the exe), `icon.ico`, and `pack.js` / `packmac.js` (build the Windows and Mac apps; `icon.icns` is the Mac icon). To build it yourself, put `game/index.html`, `game/version.json` and `game/notes.json` into `app/`, then:
 
 ```bash
 npm install --save-dev electron@33 @electron/packager

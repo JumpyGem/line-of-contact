@@ -66,7 +66,7 @@ kbd{font-family:var(--f-m);font-size:11px;border:1px solid var(--line);padding:1
 <section class="right">
   <h2>PATCH NOTES</h2>
   <div class="notes" id="notes"><p class="empty">No patch notes yet.</p></div>
-  <div class="tips"><kbd>F11</kbd> fullscreen &nbsp; <kbd>F5</kbd> reload &nbsp; Add friends with your friend code in <b>FRIENDS</b>.</div>
+  <div class="tips"><span id="keys"><kbd>F11</kbd> fullscreen &nbsp; <kbd>F5</kbd> reload</span> &nbsp; Add friends with your friend code in <b>FRIENDS</b>.</div>
 </section>
 <script>
 const $=id=>document.getElementById(id);
@@ -89,6 +89,7 @@ function render(s){
 }
 $('play').onclick=()=>{ $('play').disabled=true; $('stT').textContent='Starting…'; locApp.play(); };
 $('re').onclick=()=>locApp.recheck();
+if(/Mac/.test(navigator.platform)) document.getElementById('keys').innerHTML='<kbd>Ctrl ⌘ F</kbd> fullscreen &nbsp; <kbd>⌘ R</kbd> reload';
 $('min').onclick=()=>locApp.win('min'); $('cls').onclick=()=>locApp.win('close');
 document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!$('play').disabled) $('play').click(); });
 locApp.onState(render);

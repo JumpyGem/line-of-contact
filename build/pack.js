@@ -1,0 +1,2 @@
+const {packager}=require('@electron/packager');
+(async()=>{ const out=await packager({dir:'app',name:'Line of Contact',executableName:'LineOfContact',platform:process.argv[2]||'win32',arch:'x64',electronVersion:require('./node_modules/electron/package.json').version,out:'dist',overwrite:true,asar:true,prune:false,quiet:true}); console.log(out); })().catch(e=>{console.error('ERR',e.message);process.exit(1)});

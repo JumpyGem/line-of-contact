@@ -1,5 +1,14 @@
 [
  {
+  "version": 40,
+  "date": "2026-12-11",
+  "title": "Mac version",
+  "items": [
+   "Line of Contact now runs on Mac (Apple Silicon and Intel). Mac and Windows players can squad up together.",
+   "Mac shortcuts: Ctrl \u2318 F fullscreen, \u2318 R reload, \u2318 Q quit. Copy and paste work in text boxes."
+  ]
+ },
+ {
   "version": 39,
   "date": "2026-12-11",
   "title": "Soldiers hold their guns properly",
