@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline'; font-src https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com">
+<title>Line of Contact</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Stencil+Display:wght@800&family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+:root{--bg:#0b0f0c;--panel:#111712;--line:#2a3427;--text:#e8ebdc;--muted:#8d977f;--acc:#ffc531;--ink:#1b1504;--ok:#7bd88f;--bad:#ff7a55;
+  --f-ui:'Barlow Condensed','Arial Narrow',Arial,sans-serif;--f-d:'Big Shoulders Stencil Display',Impact,'Arial Black',sans-serif;--f-m:'JetBrains Mono',Consolas,monospace}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--f-ui);user-select:none}
+body{display:grid;grid-template-columns:1.15fr 1fr;
+  background:radial-gradient(900px 500px at 15% 110%,rgba(255,197,49,.10),transparent 60%),
+    repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 1px,transparent 1px 56px),
+    repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 56px),var(--bg)}
+.bar{position:fixed;inset:0 0 auto 0;height:38px;display:flex;justify-content:flex-end;-webkit-app-region:drag;z-index:5}
+.bar button{-webkit-app-region:no-drag;width:46px;height:38px;border:0;background:transparent;color:var(--muted);font-size:16px;cursor:pointer}
+.bar button:hover{background:rgba(255,255,255,.08);color:var(--text)}
+.bar button.c:hover{background:#c4372a;color:#fff}
+.left{padding:64px 56px 44px;display:flex;flex-direction:column}
+.tag{font-size:14px;font-weight:700;letter-spacing:.32em;color:var(--acc)}
+h1{font-family:var(--f-d);font-weight:800;font-size:96px;line-height:.86;margin:14px 0 0;letter-spacing:.01em;text-transform:uppercase}
+.sub{color:var(--muted);font-size:19px;margin-top:16px;max-width:30ch}
+.grow{flex:1}
+.status{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:600;letter-spacing:.04em;min-height:26px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none}
+.status.ok .dot{background:var(--ok)} .status.bad .dot{background:var(--bad)} .status.busy .dot{background:var(--acc);animation:p 1s infinite}
+@keyframes p{50%{opacity:.25}}
+.prog{height:4px;background:var(--line);margin:12px 0 0;overflow:hidden;visibility:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.play{margin-top:22px;height:78px;border:0;cursor:pointer;background:var(--acc);color:var(--ink);font-family:var(--f-d);font-weight:800;font-size:44px;letter-spacing:.06em;
+  clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px));transition:filter .15s,transform .1s}
+.play:hover{filter:brightness(1.08)} .play:active{transform:translateY(1px)}
+.play:disabled{background:#3a4236;color:#7d866f;cursor:default;filter:none}
+.play:focus-visible{outline:2px solid #fff;outline-offset:4px}
+.meta{display:flex;justify-content:space-between;margin-top:14px;font-family:var(--f-m);font-size:12px;color:var(--muted)}
+.meta button{background:none;border:0;color:var(--muted);font:inherit;cursor:pointer;padding:0;text-decoration:underline;text-underline-offset:3px}
+.meta button:hover{color:var(--text)}
+.right{border-left:1px solid var(--line);background:rgba(17,23,18,.75);padding:64px 34px 30px;display:flex;flex-direction:column;min-height:0}
+.right h2{margin:0 0 14px;font-size:14px;letter-spacing:.3em;color:var(--muted);font-weight:700}
+.notes{overflow:auto;flex:1;padding-right:8px}
+.notes::-webkit-scrollbar{width:6px} .notes::-webkit-scrollbar-thumb{background:var(--line)}
+.n{padding:14px 0 16px;border-top:1px solid var(--line)}
+.n:first-child{border-top:0;padding-top:0}
+.nh{display:flex;align-items:baseline;gap:10px}
+.nv{font-family:var(--f-m);font-size:12px;color:var(--ink);background:var(--acc);padding:2px 6px}
+.nt{font-size:21px;font-weight:700}
+.nd{margin-left:auto;font-family:var(--f-m);font-size:11px;color:var(--muted)}
+.n ul{margin:8px 0 0;padding-left:18px;color:#c9cfbb;font-size:16px;line-height:1.35}
+.n li{margin:3px 0}
+.empty{color:var(--muted);font-size:16px}
+.tips{margin-top:14px;padding-top:14px;border-top:1px solid var(--line);font-size:14px;color:var(--muted);line-height:1.4}
+kbd{font-family:var(--f-m);font-size:11px;border:1px solid var(--line);padding:1px 5px;color:var(--text)}
+</style></head>
+<body>
+<div class="bar"><button id="min" aria-label="Minimize">&#8211;</button><button id="cls" class="c" aria-label="Close">&#10005;</button></div>
+<section class="left">
+  <div class="tag">SQUAD SHOOTER</div>
+  <h1>Line of<br>Contact</h1>
+  <div class="sub">Frontline, Zombies, City and Battle Royale. Play solo with bots or squad up with friends.</div>
+  <div class="grow"></div>
+  <div class="status busy" id="st"><span class="dot"></span><span id="stT">Checking for updates…</span></div>
+  <div class="prog" id="pg"><i id="pgi"></i></div>
+  <button class="play" id="play" disabled>PLAY</button>
+  <div class="meta"><span id="ver">Version –</span><button id="re">Check again</button></div>
+</section>
+<section class="right">
+  <h2>PATCH NOTES</h2>
+  <div class="notes" id="notes"><p class="empty">No patch notes yet.</p></div>
+  <div class="tips"><kbd>F11</kbd> fullscreen &nbsp; <kbd>F5</kbd> reload &nbsp; Add friends with your friend code in <b>FRIENDS</b>.</div>
+</section>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let notesKey='';
+function render(s){
+  const st=$('st'), t=$('stT'), pg=$('pg');
+  const map={checking:['busy','Checking for updates…'],downloading:['busy','Downloading update '+(s.latest||'')+'… '+(s.pct|0)+'%'],
+    updated:['ok','Updated to version '+s.installed],uptodate:['ok','Up to date'],
+    offline:['bad','Couldn’t check for updates. You can still play.'],failed:['bad','Update failed. You can still play the current version.']};
+  const m=map[s.phase]||map.checking; st.className='status '+m[0]; t.textContent=m[1];
+  pg.style.visibility=s.phase==='downloading'?'visible':'hidden'; $('pgi').style.width=(s.pct|0)+'%';
+  $('play').disabled=s.phase==='checking'||s.phase==='downloading';
+  $('ver').textContent='Version '+(s.installed||'–');
+  const k=JSON.stringify(s.notes||[]);
+  if(k!==notesKey){ notesKey=k; const n=Array.isArray(s.notes)?s.notes:[];
+    $('notes').innerHTML=n.length?n.map(x=>`<div class="n"><div class="nh"><span class="nv">v${esc(x.version|0)}</span><span class="nt">${esc(x.title||'Update')}</span><span class="nd">${esc(x.date||'')}</span></div>`+
+      (Array.isArray(x.items)?'<ul>'+x.items.slice(0,20).map(i=>'<li>'+esc(i)+'</li>').join('')+'</ul>':'')+'</div>').join(''):'<p class="empty">No patch notes yet.</p>'; }
+  if(!$('play').disabled&&document.activeElement===document.body) $('play').focus();
+}
+$('play').onclick=()=>{ $('play').disabled=true; $('stT').textContent='Starting…'; locApp.play(); };
+$('re').onclick=()=>locApp.recheck();
+$('min').onclick=()=>locApp.win('min'); $('cls').onclick=()=>locApp.win('close');
+document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!$('play').disabled) $('play').click(); });
+locApp.onState(render);
+locApp.info().then(i=>render(i.state));
+// never leave PLAY locked if the check hangs
+setTimeout(()=>{ if($('play').disabled&&!/Downloading/.test($('stT').textContent)) $('play').disabled=false; },12000);
+</script>
+</body></html>
