@@ -1446,8 +1446,9 @@ M.pants.z=lam({color:0x2d2b25}); M.uni.z=lam({color:0x5f5c4a}); M.helm.z=M.helm[
 const SB=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
 const SG2={thigh:SB(5,9,5.4),knee:SB(1.4,2.6,4),shin:SB(4.6,7.4,4.8),boot:SB(7.4,2.6,5.2),abd:SB(6.6,6.5,10.6),chest:SB(7.4,9,12),
   vest:SB(8.6,9.6,12.8),pouch:SB(2.2,3.2,2.8),belt:SB(7.8,1.8,11.4),buckle:SB(.6,1.2,1.6),neck:new THREE.CylinderGeometry(1.7,1.9,2.4,8),
-  sleeve:SB(6.2,3.8,3.8),fore:SB(5.4,3.3,3.3),glove:SB(2.6,3.1,3),cup:SB(2.4,2.6,1.2),gogg:SB(1.1,1.3,6.4),nvg:SB(1.4,1.6,2.2),
-  rim:new THREE.CylinderGeometry(5.2,5.2,.8,14),strap:SB(.3,9.6,1.4),pack:SB(4,9,9),pad:SB(1.6,3.2,4.2)};
+  sleeve:SB(6.8,3.4,3.4),fore:SB(6.4,3.1,3.1),glove:SB(2.4,3,2.8),cup:SB(2.4,2.6,1.2),nvg:SB(1.6,1.5,2.2),shoulder:SB(4.2,3.6,3.8),
+  rim:new THREE.CylinderGeometry(5.05,5.05,.7,16),strap:SB(.3,9.6,1.4),pack:SB(4,9,9),pad:SB(1.6,3.2,4.2)};
+const ARM_L1=6.0, ARM_HAND=6.9; // shoulder→elbow, elbow→centre of the hand
 const SMAT={boot:lam({color:0x1d1c19}),glove:lam({color:0x2a2a26}),gear:lam({color:0x2d2f29}),glass:lam({color:0x0e1416}),
   vest:{1:lam({color:0x2b4f80}),'-1':lam({color:0x7c3a1f}),z:lam({color:0x3d3a30})}};
 function makeSoldier(team){
@@ -1462,18 +1463,19 @@ function makeSoldier(team){
   add(up,SG2.abd,uni,0,20.6,0); add(up,SG2.chest,uni,0,27.6,0); add(up,SG2.belt,SMAT.gear,0,17.9,0,false); add(up,SG2.neck,skin,.4,31.8,0,false);
   if(!zb){ add(up,SG2.vest,vestM,.2,26.4,0);
     for(const z of [-3.6,0,3.6]) add(up,SG2.pouch,vestM,4.9,23.4,z,false);
-    add(up,SG2.pad,SMAT.gear,4.6,28.4,-2.6,false);
-    add(up,SG2.pack,pants,-5.9,26,0); add(up,SG2.strap,SMAT.gear,-3.9,26.4,-3.6,false); add(up,SG2.strap,SMAT.gear,-3.9,26.4,3.6,false);
+    add(up,SG2.pack,pants,-5.9,26,0);
     add(up,SG2.buckle,SMAT.glove,3.95,17.9,0,false); }
   add(up,SG.head,skin,.6,33.9,0);
   if(zb){ add(up,SG.eye,M.zeye,4.05,34.6,-1.4); add(up,SG.eye,M.zeye,4.05,34.6,1.4); }
-  else { add(up,SG.helm,helmM,0,34.5,0); add(up,SG2.rim,helmM,0,34.6,0,false);
+  else { add(up,SG.helm,helmM,0,34.5,0); add(up,SG2.rim,helmM,0,34.75,0,false);
     add(up,SG2.cup,SMAT.gear,.2,33.6,-4.3,false); add(up,SG2.cup,SMAT.gear,.2,33.6,4.3,false);
-    add(up,SG2.gogg,SMAT.glass,4.05,35.0,0,false); add(up,SG2.nvg,SMAT.gear,4.3,38.0,0,false); }
-  const arm=(z,ry)=>{ const A=new THREE.Group(); A.position.set(-.5,29,z); A.rotation.y=ry; up.add(A);
-    add(A,SG2.sleeve,zb?skin:uni,3.0,0,0); add(A,SG2.fore,zb?skin:uni,8.4,0,0,false); add(A,SG2.glove,zb?skin:SMAT.glove,12.0,0,0,false); return A; };
-  const a1=arm(4.5,-.35), a2=arm(-3,.25);
-  const nade=new THREE.Mesh(nadeGeo,grenMat); nade.position.set(11.5,0,0); nade.visible=false; a1.add(nade);
+    add(up,SG2.nvg,SMAT.gear,4.25,36.9,0,false); }
+  if(!zb){ add(up,SG2.shoulder,uni,-.3,30.2,5.6,false); add(up,SG2.shoulder,uni,-.3,30.2,-5.6,false); }
+  const arm=(z,ry)=>{ const A=new THREE.Group(); A.position.set(-.3,30.2,z); A.rotation.y=ry; up.add(A);
+    add(A,SG2.sleeve,zb?skin:uni,3.0,0,0); const E=new THREE.Group(); E.position.set(ARM_L1,0,0); A.add(E); A.userData.el=E;
+    add(E,SG2.fore,zb?skin:uni,3.0,0,0,false); add(E,SG2.glove,zb?skin:SMAT.glove,ARM_HAND,0,0,false); return A; };
+  const a1=arm(6.3,-.35), a2=arm(-6.3,.25);
+  const nade=new THREE.Mesh(nadeGeo,grenMat); nade.position.set(ARM_HAND+.2,0,0); nade.visible=false; a1.userData.el.add(nade);
   scene.add(g); return {g,up,legL,legR,a1,a2,gun:null,nade};
 }
 const corpses=[];
@@ -1966,13 +1968,39 @@ function tpParts(wpn,opt,att,fin){ const k=wpn+'|'+opt+'|'+JSON.stringify(att||{
   const root=new THREE.Group(); const RH=mk(root), inf=WEAPONS[wpn].build(RH,opt); applyAttVis(RH,inf,att); bridgeGaps(root,inf); applyFinish(root,fin); root.updateMatrixWorld(true); const by=new Map();
   root.traverse(o=>{ if(!o.isMesh) return; if(o.material.isShaderMaterial||o.material.transparent||o.material.isMeshBasicMaterial){ o.geometry.dispose(); return; }
     const g=(o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()); g.applyMatrix4(o.matrixWorld); if(!by.has(o.material)) by.set(o.material,[]); by.get(o.material).push(g); o.geometry.dispose(); });
-  const out=[]; for(const [mat,gs] of by){ let n=0; for(const g of gs) n+=g.attributes.position.count; const pos=new Float32Array(n*3), nor=new Float32Array(n*3); let o=0;
+  const bb=new THREE.Box3().setFromObject(root); const out=[]; out.rh=inf.rh.slice(); out.hl=inf.hl.slice(); out.rear=bb.max.z; out.bot=bb.min.y;
+  for(const [mat,gs] of by){ let n=0; for(const g of gs) n+=g.attributes.position.count; const pos=new Float32Array(n*3), nor=new Float32Array(n*3); let o=0;
     for(const g of gs){ pos.set(g.attributes.position.array,o*3); nor.set(g.attributes.normal.array,o*3); o+=g.attributes.position.count; g.dispose(); }
     const mg=new THREE.BufferGeometry(); mg.setAttribute('position',new THREE.BufferAttribute(pos,3)); mg.setAttribute('normal',new THREE.BufferAttribute(nor,3)); mg.computeBoundingSphere(); out.push([mg,mat]); }
   return tpCache[k]=out; }
-function tpGun(wpn,opt,att,fin){ const piv=new THREE.Group(), g=new THREE.Group(); piv.add(g); g.rotation.y=-Math.PI/2; g.scale.setScalar(.9);
-  for(const [geo,mat] of tpParts(wpn,opt,att,fin)){ const m=new THREE.Mesh(geo,mat); m.castShadow=true; g.add(m); } return piv; }
-function setVisGun(u){ const v=u.vis; if(!v) return; if(v.gun) v.up.remove(v.gun); v.gun=tpGun(u.wpn,u.opt,u.att,u.fin); v.gun.position.set(11,28,6.2); v.up.add(v.gun); }
+const TPS=.8, BLADE=.35; // gun scale; how far the upper body turns into a rifle stance // third-person gun scale (a rifle is about half a soldier's height)
+function tpGun(wpn,opt,att,fin){ const piv=new THREE.Group(), g=new THREE.Group(); piv.add(g); g.rotation.y=-Math.PI/2; g.scale.setScalar(TPS);
+  const P=tpParts(wpn,opt,att,fin); for(const [geo,mat] of P){ const m=new THREE.Mesh(geo,mat); m.castShadow=true; g.add(m); }
+  g.position.x=(P.rear||0)*TPS; g.updateMatrix(); // the pivot is the butt of the stock
+  piv.userData.rh=new THREE.Vector3(...(P.rh||[0,-2,1])).applyMatrix4(g.matrix); piv.userData.hl=new THREE.Vector3(...(P.hl||[0,-1,-8])).applyMatrix4(g.matrix); return piv; }
+// two-bone IK: point the upper arm and bend the elbow so the hand lands on T (all in the soldier's upper-body space)
+const _ik={d:new THREE.Vector3(),p:new THREE.Vector3(),u:new THREE.Vector3(),e:new THREE.Vector3(),f:new THREE.Vector3(),y:new THREE.Vector3(),z:new THREE.Vector3(),m:new THREE.Matrix4(),t:new THREE.Vector3()};
+function armIK(A,T,pole){ const S=A.position, k=_ik, L1=ARM_L1, L2=ARM_HAND; k.d.subVectors(T,S); let d=k.d.length(); if(d<1e-3) return; k.d.multiplyScalar(1/d);
+  d=Math.min(Math.max(d,Math.abs(L1-L2)+.2),L1+L2-.05);
+  const a=Math.acos(clamp((L1*L1+d*d-L2*L2)/(2*L1*d),-1,1));
+  k.p.copy(pole).addScaledVector(k.d,-pole.dot(k.d)); if(k.p.lengthSq()<1e-6) k.p.set(0,-1,0); k.p.normalize();
+  k.u.copy(k.d).multiplyScalar(Math.cos(a)).addScaledVector(k.p,Math.sin(a)).normalize();
+  k.e.copy(S).addScaledVector(k.u,L1); k.t.copy(S).addScaledVector(k.d,d); k.f.subVectors(k.t,k.e).normalize();
+  k.y.copy(k.f).addScaledVector(k.u,-k.f.dot(k.u)); if(k.y.lengthSq()<1e-6) k.y.copy(k.p); k.y.normalize(); k.z.crossVectors(k.u,k.y);
+  k.m.makeBasis(k.u,k.y,k.z); A.quaternion.setFromRotationMatrix(k.m);
+  A.userData.el.rotation.set(0,0,Math.atan2(k.f.dot(k.y),k.f.dot(k.u))); }
+const _hp={r:new THREE.Vector3(),l:new THREE.Vector3(),q:new THREE.Vector3()}, POLE_R=new THREE.Vector3(-.2,-1,.9), POLE_L=new THREE.Vector3(-.2,-1,-.9), POLE_H=new THREE.Vector3(.3,-1,0);
+function armsRest(v){ for(const A of [v.a1,v.a2]){ A.rotation.set(0,A===v.a1?-.35:.25,0); A.userData.el.rotation.set(0,0,0); } }
+// right hand on the grip; left hand as far forward along the gun as it can reach (or on the magazine while reloading)
+function armsOnGun(v,right,left,reload){ const G=v.gun; if(!G||!G.userData.rh) return; G.updateMatrix();
+  const R=_hp.r.copy(G.userData.rh).applyMatrix4(G.matrix), H=_hp.l.copy(G.userData.hl).applyMatrix4(G.matrix);
+  if(right) armIK(v.a1,R,POLE_R);
+  if(left){ const reach=ARM_L1+ARM_HAND-.4, S=v.a2.position; let ok=false;
+    if(reload){ _hp.q.copy(R).lerp(H,.3); _hp.q.y-=1.2; ok=_hp.q.distanceTo(S)<=reach; }
+    else for(let t=1;t>=.12;t-=.04){ _hp.q.copy(R).lerp(H,t); if(_hp.q.distanceTo(S)<=reach){ ok=true; break; } }
+    if(ok) armIK(v.a2,_hp.q,POLE_L); else armHang(v.a2); } else armHang(v.a2); }
+function armHang(A){ A.rotation.set(0,0,-1.42); A.userData.el.rotation.set(0,0,.28); }
+function setVisGun(u){ const v=u.vis; if(!v) return; if(v.gun) v.up.remove(v.gun); v.gun=tpGun(u.wpn,u.opt,u.att,u.fin); v.gun.position.set(1.6,29.4,3.4); v.up.add(v.gun); }
 
 function buildVM(u){
   if(vm){ vmScene.remove(vm); vm.traverse(o=>{if(o.geometry)o.geometry.dispose();}); }
@@ -2820,7 +2848,7 @@ function updateCamera(dt){
 function sync3D(dt){
   for(const u of units){ const v=u.vis; if(!v) continue; v.g.visible=u.alive&&!u.veh; if(!u.alive||u.veh) continue;
     if(u.turret){ v.g.position.set(u.x,u.z,u.y); v.head.rotation.y=-u.a; continue; }
-    v.g.position.set(u.x,u.z,u.y); v.g.rotation.set(0,-u.a,-u.flinch*1.4);
+    v.g.position.set(u.x,u.z,u.y); v.g.rotation.set(0,-u.a,-u.flinch*1.4); armsRest(v);
     const sp=Math.hypot(u.vx,u.vy); u.walk+=sp*dt*.085; const sw=Math.sin(u.walk)*.7*Math.min(1,sp/SPEED);
     const drop=UH-u.h, k=clamp(drop/12,0,1);
     v.up.position.y=-drop; v.legL.position.y=v.legR.position.y=17-drop;
@@ -2832,11 +2860,12 @@ function sync3D(dt){
     else { v.a1.rotation.z=u.throwAnim>0?-.6*u.throwAnim/.25:0; v.nade.visible=false; }
     if(u.zombie) zmPose(u,v);
     if(u.downed){ v.g.rotation.set(0,-u.a,1.4); v.g.position.y=u.z+3; }
-    if(v.gun) v.gun.position.set(11,28,6.2);
+    if(v.gun) v.gun.position.set(1.6,29.4,3.0);
     if(u.prone&&!u.downed&&!u.climb){ const ca=Math.cos(u.a), sa=Math.sin(u.a), cr=Math.sin(u.walk*1.6)*.35*Math.min(1,sp/40);
       v.g.position.set(u.x-ca*20,u.z+5,u.y-sa*20); v.g.rotation.set(0,-u.a,-1.5);
       v.up.position.y=0; v.legL.position.y=v.legR.position.y=17; v.legL.rotation.z=cr; v.legR.rotation.z=-cr;
-      v.a1.rotation.z=v.a2.rotation.z=1.45; if(v.gun){ v.gun.rotation.z=1.5; v.gun.position.set(4,30,6.2); } }
+      v.a1.rotation.z=v.a2.rotation.z=1.45; if(v.gun){ v.gun.rotation.z=1.5; v.gun.position.set(1.6,29.4,3.4); } }
+    if(v.gun&&!u.zombie&&!(u.climb||u.climbing)){ const st=!(u.prone&&!u.downed); v.up.rotation.y=st?-BLADE:0; v.gun.rotation.y=st?BLADE:0; armsOnGun(v,!(u.pThrow||u.throwAnim>0),true,rs>.15); } else if(!u.zombie) v.up.rotation.y=0;
     if(u.climb||u.climbing){ v.a1.rotation.z=1.5+Math.sin(gt*9)*.4; v.a2.rotation.z=1.5-Math.sin(gt*9)*.4; v.legL.rotation.z=Math.sin(gt*9)*.5; v.legR.rotation.z=-Math.sin(gt*9)*.5; }
   }
   for(const c of corpses) if(c.on){ const a=c.age, k1=clamp(a/.28,0,1), q=clamp((a-.16)/.5,0,1), e=q*q*(3-2*q), s=c.s;
@@ -3062,17 +3091,17 @@ function setPreview(lo){ const k=loKey(lo); if(k===prevKey) return; prevKey=k;
   root.position.set(300,52,0); root.scale.setScalar(1.05); lobbyScene.add(root); prevGun=root; }
 // idle poses: ready, low ready, rifle on the shoulder, checking the weapon
 const POSES=[
- {gp:[11,28.6,6.3],gr:[0,0,0],a1:0,a2:0,ry:0},             // ready, butt in the right shoulder
- {gp:[10.4,26,6.1],gr:[0,0,-.55],a1:-.4,a2:-.5,ry:.12},     // low ready
- {gp:[3.6,33.5,8.4],gr:[0,0,1.35],a1:1.3,a2:-.7,ry:-.12},   // rifle resting on the shoulder
- {gp:[12.5,28.6,2.6],gr:[.95,0,.15],a1:.15,a2:.35,ry:-.35}]; // checking the weapon  // checking the weapon
+ {gp:[1.6,29.6,3.0],gr:[0,.35,0],ry:-.35,L:1},           // ready, butt in the right shoulder
+ {gp:[2.0,28.8,2.2],gr:[0,.5,-.42],ry:-.3,L:1},           // low ready
+ {gp:[3.0,21.5,5.6],gr:[0,-.1,1.32],ry:-.1,L:0},          // rifle resting on the shoulder, held by the grip
+ {gp:[2.6,25.6,.6],gr:[.9,.3,.05],ry:-.4,L:1}];           // checking the weapon  // checking the weapon
 function updateLobby(dt){
   lobbyT+=dt; const lo=state==='loadouts'?previewLo():settings.loadouts[settings.active]; setLobbyGun(lo); if(state==='loadouts') setPreview(lo);
   poseK=Math.min(1,poseK+dt/.9); poseHold-=dt;
   if(poseK>=1&&poseHold<=0){ poseCur=poseNext; let n; do n=Math.random()*POSES.length|0; while(n===poseCur); poseNext=n; poseK=0; poseHold=rand(3.5,6.5); }
   const e=poseK*poseK*(3-2*poseK), A=POSES[poseCur], B=POSES[poseNext], L=lobbyChar, mx=(a,b)=>a+(b-a)*e;
   L.gun.position.set(mx(A.gp[0],B.gp[0]),mx(A.gp[1],B.gp[1]),mx(A.gp[2],B.gp[2])); L.gun.rotation.set(mx(A.gr[0],B.gr[0]),mx(A.gr[1],B.gr[1]),mx(A.gr[2],B.gr[2]));
-  L.a1.rotation.z=mx(A.a1,B.a1); L.a2.rotation.z=mx(A.a2,B.a2); L.a1.rotation.y=0; L.a2.rotation.y=(poseNext===2&&e>.5)||(poseCur===2&&e<.5)?.25:-.55; L.up.rotation.y=mx(A.ry,B.ry); L.up.position.y=Math.sin(lobbyT*1.7)*.25;
+  armsRest(L); armsOnGun(L,true,mx(A.L,B.L)>.5,false); L.up.rotation.y=mx(A.ry,B.ry); L.up.position.y=Math.sin(lobbyT*1.7)*.25;
   L.legL.rotation.z=.05; L.legR.rotation.z=-.08; L.g.rotation.y=-1.66+charSpin;
   if(prevGun){ prevGun.rotation.y=Math.PI/2+Math.sin(lobbyT*.45)*(state==='loadouts'?.1:.45)+prevSpin; prevGun.position.y=52+Math.sin(lobbyT*1.2)*.8; }
   const narrow=VW<820;
@@ -4459,7 +4488,7 @@ settings.ignore=settings.ignore.filter(i=>typeof i==='string'&&ID_RE.test(i)).sl
 const tagOf=id=>'#'+id.slice(0,4).toUpperCase();
 const isFriend=id=>settings.friends.some(f=>f.id===id);
 const newUid=()=>Array.from({length:8},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.random()*31|0]).join('');
-const GAME_VER=38;
+const GAME_VER=39;
 let soLegacy=0, soMine=0;
 function lobbyPeers(){ let ps=[]; try{ ps=roomApi?roomApi.peers():[]; }catch(e){} const out=new Map(); soLegacy=0; soMine=0;
   for(const p of ps){ if(p.sameTab||p.kind!=='viewer') continue; const q=p.presence;

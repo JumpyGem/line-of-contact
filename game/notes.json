@@ -1,5 +1,17 @@
 [
  {
+  "version": 39,
+  "date": "2026-12-11",
+  "title": "Soldiers hold their guns properly",
+  "items": [
+   "Soldiers now have elbows, and their hands grip the gun: right hand on the pistol grip, left hand on the handguard (or the magazine while reloading).",
+   "The lobby soldier holds the gun in every idle pose instead of the gun floating next to him.",
+   "Rifle stance: the upper body turns into the gun like a real shooter.",
+   "Guns carried by soldiers are sized to the body (they were oversized).",
+   "Fixed floating gear: the night-vision mount sits on the helmet, removed goggles hidden behind the helmet rim and a stray chest patch, shoulders sit outside the vest."
+  ]
+ },
+ {
   "version": 38,
   "date": "2026-12-11",
   "title": "Messages and new soldiers",
