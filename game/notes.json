@@ -1,5 +1,15 @@
 [
  {
+  "version": 36,
+  "date": "2026-12-11",
+  "title": "Gun model fixes",
+  "items": [
+   "Pistol grips on every gun now angle back toward the stock like real guns (they were leaning forward).",
+   "M82: carry handle moved in front of the scope instead of poking through it; folded bipod legs tucked under the barrel.",
+   "Mk 14: loose rods under the handguard now sit against the rail."
+  ]
+ },
+ {
   "version": 35,
   "date": "2026-12-11",
   "title": "Prone, squad voice, versus and more",
