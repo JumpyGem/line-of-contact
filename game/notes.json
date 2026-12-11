@@ -1,16 +1,57 @@
 [
- {"version":33,"date":"2026-12-11","title":"Launcher and auto-updates","items":[
-  "New launcher: checks for updates, then PLAY.",
-  "The game now updates itself from GitHub. No more sending zips.",
-  "Friends list shows when someone is on a different version.",
-  "Update bar in game when a new version downloads while you play."]},
- {"version":32,"date":"2026-12-11","title":"Smoother squads","items":[
-  "Much smoother online movement: lost packets no longer freeze everyone.",
-  "Everyone in the squad joins the match, even from the loadout or gunsmith screen.",
-  "START SQUAD for the leader, WAITING for members.",
-  "The game keeps full speed when its window is in the background.",
-  "FRIENDS window no longer jumps while you click."]},
- {"version":31,"date":"2026-12-10","title":"Play with friends over the internet","items":[
-  "Friend codes and direct PC-to-PC connections.",
-  "The squad leader's PC hosts the match."]}
+ {
+  "version": 35,
+  "date": "2026-12-11",
+  "title": "Prone, squad voice, versus and more",
+  "items": [
+   "Lie down: double-tap Ctrl. Ctrl again to crouch, again to stand, or Space to jump straight up. Z also toggles prone.",
+   "Squad voice chat: hold B to talk to your squad (turn it off or change volume in Settings).",
+   "Squad versus: the squad leader can pick VERSUS to put the squad on opposite teams.",
+   "Hold Tab for the scoreboard. Press V or middle mouse to spot an enemy for your team.",
+   "New end-of-match screen with MVP, both teams' scores and your level progress.",
+   "Settings: Graphics Low / Medium / High and an FPS counter.",
+   "Gun fixes: P90 sight dot, Mk 14 red dot position, AK and RPK sights."
+  ]
+ },
+ {
+  "version": 34,
+  "date": "2026-12-11",
+  "title": "Gun models fixed",
+  "items": [
+   "Every gun part now connects to the gun: stocks, sights, bipods, cheek rests, lasers and AK front ends.",
+   "Checked all 27 guns with every sight and attachment."
+  ]
+ },
+ {
+  "version": 33,
+  "date": "2026-12-11",
+  "title": "Launcher and auto-updates",
+  "items": [
+   "New launcher: checks for updates, then PLAY.",
+   "The game now updates itself from GitHub. No more sending zips.",
+   "Friends list shows when someone is on a different version.",
+   "Update bar in game when a new version downloads while you play."
+  ]
+ },
+ {
+  "version": 32,
+  "date": "2026-12-11",
+  "title": "Smoother squads",
+  "items": [
+   "Much smoother online movement: lost packets no longer freeze everyone.",
+   "Everyone in the squad joins the match, even from the loadout or gunsmith screen.",
+   "START SQUAD for the leader, WAITING for members.",
+   "The game keeps full speed when its window is in the background.",
+   "FRIENDS window no longer jumps while you click."
+  ]
+ },
+ {
+  "version": 31,
+  "date": "2026-12-10",
+  "title": "Play with friends over the internet",
+  "items": [
+   "Friend codes and direct PC-to-PC connections.",
+   "The squad leader's PC hosts the match."
+  ]
+ }
 ]

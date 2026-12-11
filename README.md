@@ -4,7 +4,7 @@ A squad shooter: Frontline, Zombies, City and Battle Royale. Play solo with bots
 
 ## Download (Windows)
 
-Get **Line-of-Contact-Windows.zip** from the [Releases](../../releases) page, unzip it, and run **LineOfContact.exe**.
+Get **Line-of-Contact-Setup.exe** from the [Releases](../../releases) page and run it. It installs for your Windows user (no admin needed), adds **Line of Contact** to the Start menu and, if you want, the desktop. Uninstall it from **Settings → Apps**.
 If Windows says "Windows protected your PC", click **More info → Run anyway**. Allow it through the firewall when asked so friends can connect.
 
 The launcher keeps the game up to date by itself.
@@ -25,7 +25,7 @@ This repository must stay **public** so the app can download updates without a p
 
 ## Source for the app
 
-`app/` holds the desktop app (Electron 33): `main.js` (windows and updater), `preload.js`, `launcher.html`, `package.json`. To build it yourself, put `game/index.html`, `game/version.json` and `game/notes.json` into `app/`, then:
+`app/` holds the desktop app (Electron 33): `main.js` (windows and updater), `preload.js`, `launcher.html`, `package.json`, `icon.png`. `build/` has the installer script (`installer.nsi`, built with NSIS), `stamp.js` (puts the icon into the exe) and `icon.ico`. To build it yourself, put `game/index.html`, `game/version.json` and `game/notes.json` into `app/`, then:
 
 ```bash
 npm install --save-dev electron@33 @electron/packager

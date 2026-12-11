@@ -52,7 +52,7 @@ async function checkUpdate(){ if(checking) return; checking=true; const have=Mat
   }catch(e){ push({phase:state.phase==='downloading'?'failed':'offline'}); }
   finally{ checking=false; } }
 
-function winOpts(extra){ return Object.assign({backgroundColor:'#0b0f0c',autoHideMenuBar:true,title:'Line of Contact',
+function winOpts(extra){ return Object.assign({icon:path.join(__dirname,'icon.png'),backgroundColor:'#0b0f0c',autoHideMenuBar:true,title:'Line of Contact',
   webPreferences:{preload:path.join(__dirname,'preload.js'),backgroundThrottling:false,contextIsolation:true,nodeIntegration:false,spellcheck:false}},extra); }
 function guard(w){ w.webContents.setWindowOpenHandler(({url})=>{ if(/^https:\/\//.test(url)) shell.openExternal(url); return {action:'deny'}; });
   w.webContents.on('will-navigate',(e,url)=>{ if(!url.startsWith('file:')) e.preventDefault(); }); }
@@ -91,5 +91,5 @@ app.whenReady().then(()=>{
   session_perms();
   openLauncher(); checkUpdate(); getNotes(); setInterval(checkUpdate,CHECK_EVERY);
 });
-function session_perms(){ require('electron').session.defaultSession.setPermissionRequestHandler((wc,perm,cb)=>cb(['pointerLock','fullscreen','clipboard-sanitized-write','clipboard-read'].includes(perm))); }
+function session_perms(){ require('electron').session.defaultSession.setPermissionRequestHandler((wc,perm,cb)=>cb(['pointerLock','fullscreen','clipboard-sanitized-write','clipboard-read','media'].includes(perm))); }
 app.on('window-all-closed',()=>app.quit());
