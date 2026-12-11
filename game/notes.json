@@ -1,5 +1,15 @@
 [
  {
+  "version": 41,
+  "date": "2026-12-11",
+  "title": "Usernames",
+  "items": [
+   "Choose a username. Nobody else can have the same one (capital letters don't count as different).",
+   "Add friends by typing their username instead of a friend code.",
+   "Click your name in the lobby to change it. Names you've used stay reserved for you."
+  ]
+ },
+ {
   "version": 40,
   "date": "2026-12-11",
   "title": "Mac version",

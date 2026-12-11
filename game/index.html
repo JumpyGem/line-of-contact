@@ -238,6 +238,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid
 #updBar button{background:#ffb547;color:#111;border:0;padding:7px 12px;font:700 12px system-ui,sans-serif;letter-spacing:.1em;cursor:pointer}
 #updBar button.x{background:transparent;color:#fff;padding:7px 6px}
 .frhelp{font-size:13px;line-height:1.4;color:rgba(255,255,255,.8);background:rgba(240,192,74,.08);border:1px solid rgba(240,192,74,.35);padding:8px 12px;margin:6px 0} .frhelp ul{margin:4px 0 0;padding-left:18px} .frhelp li{margin:3px 0}
+.unw{max-width:440px} #unMsg{min-height:18px} #unMsg.bad{color:#ff7a6b} #unMsg.ok{color:#7be08a}
 .frcode{display:flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.2em;color:rgba(255,255,255,.7);font-weight:700;margin:2px 0 8px} .frcode b{font:800 22px var(--f-display);letter-spacing:.12em;color:var(--acc)}
 .fradd{display:flex;gap:6px;margin:4px 0} .fradd input{flex:1;min-width:0;font:700 15px var(--f-ui);letter-spacing:.12em;text-transform:uppercase;color:#fff;background:rgba(0,0,0,.35);border:1px solid var(--edge);padding:8px 10px} .fradd input:focus{outline:1px solid var(--acc)}
 .frnote{font-size:13px;color:rgba(255,255,255,.7);margin:4px 0;line-height:1.35}
@@ -436,9 +437,15 @@ input[type=range]{width:100%;accent-color:#f0c04a}
 </div>
 
 <div class="overlay" id="frModal" hidden>
-  <div class="card mm frw"><div class="eyebrow">FRIENDS &amp; SQUAD</div><div class="frme" id="frMe"></div><div class="frcode">YOUR FRIEND CODE <b id="frCode"></b><button class="frbt" id="frCopy">COPY</button></div><div class="fradd"><input id="frAddIn" maxlength="9" placeholder="Friend's code, e.g. AB3D-9XYZ" aria-label="Friend code" autocomplete="off" spellcheck="false"><button class="frbt acc" id="frAddB">ADD FRIEND</button></div><div class="frnote" id="frAddMsg"></div><div class="frnote">Swap friend codes and add each other. Friends can invite each other into a squad of up to 4, then play any mode together on the same side.</div>
+  <div class="card mm frw"><div class="eyebrow">FRIENDS &amp; SQUAD</div><div class="frme" id="frMe"></div><div class="frcode">YOUR USERNAME <b id="frCode"></b><button class="frbt" id="frCopy">CHANGE</button></div><div class="fradd"><input id="frAddIn" maxlength="16" placeholder="Friend's username" aria-label="Friend's username" autocomplete="off" spellcheck="false"><button class="frbt acc" id="frAddB">ADD FRIEND</button></div><div class="frnote" id="frAddMsg"></div><div class="frnote">Type your friend's username and add each other. Friends can invite each other into a squad of up to 4, then play any mode together on the same side.</div>
     <div class="frbody" id="frBody"></div>
     <div class="actions"><button class="go" id="frClose">DONE</button></div></div>
+</div>
+<div class="overlay" id="unModal" hidden>
+  <div class="card mm frw unw"><div class="eyebrow">CHOOSE YOUR USERNAME</div><p class="frnote">Friends add you by this name, and nobody else can use it. 3 to 16 letters and numbers.</p>
+    <div class="fradd"><input id="unIn" maxlength="16" placeholder="Username" aria-label="Username" autocomplete="off" spellcheck="false"><button class="frbt acc" id="unGo">SAVE</button></div>
+    <div class="frnote" id="unMsg"></div>
+    <div class="actions"><button class="ghost" id="unLater">LATER</button></div></div>
 </div>
 <div class="overlay" id="chatModal" hidden>
   <div class="card mm frw chatw"><div class="eyebrow">MESSAGES</div><div class="chhd"><span class="frme" id="chName"></span><span class="chst" id="chSt"></span></div>
@@ -3242,7 +3249,7 @@ $('lbMap').addEventListener('click',openMaps); $('mpClose').addEventListener('cl
 $('lbCur').addEventListener('click',()=>openLoadouts()); $('lbMode').addEventListener('click',()=>{ $('modeModal').hidden=false; });
 $('mmClose').addEventListener('click',()=>{ $('modeModal').hidden=true; });
 for(const [id,m] of [['mmFront','front'],['mmZombie','zombies'],['mmBR','br']]) $(id).addEventListener('click',()=>{ settings.mode=m; saveSettings(); renderLobbyUI(); netLobbyStat(); $('modeModal').hidden=true; });
-$('tbName').addEventListener('input',()=>{ settings.callsign=$('tbName').value.slice(0,16)||'Operator'; saveSettings(); lobbyPres(); });
+$('tbName').readOnly=true; $('tbName').title='Your username: click to change'; $('tbName').addEventListener('click',()=>openUsername(true));
 $('lbSet2').addEventListener('click',openSettings); $('lbSet').addEventListener('click',openSettings); $('sClose').addEventListener('click',()=>{ $('setModal').hidden=true; });
 $('lbPlay').addEventListener('click',()=>{ const sq=roomApi&&squadInfo(); if(sq&&sq.mem.length>1){ if(sq.isLead) netPlay(); return; } startGame(); }); $('lbLoad').addEventListener('click',openLoadouts); $('lbBack').addEventListener('click',showTitle);
 $('ldBack').addEventListener('click',showLobby); $('ldEquip').addEventListener('click',()=>{ settings.active=edIdx; saveSettings(); renderEditor(); });
@@ -4485,10 +4492,21 @@ if(!ID_RE.test(settings.uid||'')){ settings.uid=Array.from({length:8},()=>'abcde
 try{ const t=sessionStorage.getItem('loc-uid'); if(t&&ID_RE.test(t)) settings.uid=t; else sessionStorage.setItem('loc-uid',settings.uid); }catch(e){}
 settings.friends=settings.friends.filter(f=>f&&typeof f==='object'&&ID_RE.test(f.id)&&f.id!==settings.uid).slice(0,50).map(f=>({id:f.id,n:cleanName(f.n)||'Operator',ok:!!f.ok}));
 settings.ignore=settings.ignore.filter(i=>typeof i==='string'&&ID_RE.test(i)).slice(-100);
-const tagOf=id=>'#'+id.slice(0,4).toUpperCase();
+const tagOf=id=>'';
+const UN_RE=/^[A-Za-z0-9]{3,16}$/, unKey=n=>String(n||'').toLowerCase();
+// names this PC has seen, and who owned them first. Friends pass theirs along, so a name stays taken by its owner
+// even while they're offline, as far as anyone in your circle of friends can tell.
+if(!settings.nreg||typeof settings.nreg!=='object'||Array.isArray(settings.nreg)) settings.nreg={};
+for(const k in settings.nreg){ const v=settings.nreg[k]; if(!/^[a-z0-9]{3,16}$/.test(k)||!Array.isArray(v)||!ID_RE.test(v[0])) delete settings.nreg[k]; }
+if(typeof settings.uname!=='string'||!UN_RE.test(settings.uname)) settings.uname='';
+function nregPut(n,id){ if(!UN_RE.test(n||'')||!ID_RE.test(id||'')) return false; const k=unKey(n); if(settings.nreg[k]) return false;
+  const ks=Object.keys(settings.nreg); if(ks.length>=600){ ks.sort((a,b)=>settings.nreg[a][1]-settings.nreg[b][1]); delete settings.nreg[ks[0]]; }
+  settings.nreg[k]=[id,Date.now()]; return true; }
+const nregOwner=n=>{ const v=settings.nreg[unKey(n)]; return v?v[0]:null; };
+if(settings.uname) nregPut(settings.uname,settings.uid);
 const isFriend=id=>settings.friends.some(f=>f.id===id);
 const newUid=()=>Array.from({length:8},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.random()*31|0]).join('');
-const GAME_VER=40;
+const GAME_VER=41;
 let soLegacy=0, soMine=0;
 function lobbyPeers(){ let ps=[]; try{ ps=roomApi?roomApi.peers():[]; }catch(e){} const out=new Map(); soLegacy=0; soMine=0;
   for(const p of ps){ if(p.sameTab||p.kind!=='viewer') continue; const q=p.presence;
@@ -4498,10 +4516,15 @@ function lobbyPeers(){ let ps=[]; try{ ps=roomApi?roomApi.peers():[]; }catch(e){
     const ids=a=>Array.isArray(a)?a.filter(x=>typeof x==='string'&&ID_RE.test(x)).slice(0,60):[];
     const g=q.go&&typeof q.go==='object'&&typeof q.go.k==='string'&&/^sq[a-z0-9]{4,22}$/.test(q.go.k)&&fin(q.go.t)?{k:q.go.k,t:q.go.t,m:MODES.includes(q.go.m)?q.go.m:'front',mp:MAP_IDS.includes(q.go.mp)?q.go.mp:'random',vs:!!q.go.vs,tm:q.go.tm&&typeof q.go.tm==='object'?Object.fromEntries(Object.entries(q.go.tm).filter(([k,v])=>ID_RE.test(k)&&(v===1||v===-1)).slice(0,8)):null}:null;
     out.set(q.id,{id:q.id,n:cleanName(q.n)||'Operator',s:q.s==='match'?'match':'lobby',fr:ids(q.fr),sq:ID_RE.test(q.sq)?q.sq:null,inv:ids(q.inv).slice(0,8),go:g,
-      rk:typeof q.rk==='string'&&/^[a-z0-9-]{1,30}$/.test(q.rk)?q.rk:null,m:MODES.includes(q.m)?q.m:null,v:Number.isInteger(q.v)?q.v:0}); }
+      rk:typeof q.rk==='string'&&/^[a-z0-9-]{1,30}$/.test(q.rk)?q.rk:null,m:MODES.includes(q.m)?q.m:null,v:Number.isInteger(q.v)?q.v:0});
+    if(q.un===1) nregLearn(cleanName(q.n),q.id); if(Array.isArray(q.nr)) for(const e of q.nr.slice(0,120)) if(Array.isArray(e)) nregLearn(e[0],e[1]); }
   return out; }
+let nregDirty=false; function nregLearn(n,id){ if(typeof n==='string'&&nregPut(n,id)) nregDirty=true; }
+setInterval(()=>{ if(nregDirty){ nregDirty=false; saveSettings(); lobbyPres(); } },3000);
+function nregShare(){ const me=unKey(settings.uname), fr=new Set(settings.friends.map(f=>f.id)); const all=Object.entries(settings.nreg);
+  all.sort((a,b)=>(fr.has(b[1][0])-fr.has(a[1][0]))||(b[1][1]-a[1][1])); return all.slice(0,100).map(([k,v])=>[k,v[0]]); }
 function lobbyPres(){ if(!roomApi) return; const lead=soc.sq===settings.uid;
-  roomApi.presence({n:netName(),s:soc.s,id:settings.uid,fr:settings.friends.map(f=>f.id),sq:soc.sq,inv:lead?soc.inv:[],go:lead?(soc.go||(soc.vs?{k:'sq0000',t:0,vs:true}:null)):null,rk:soc.s==='match'?soc.rk:null,m:soc.s==='match'?soc.m:null,v:GAME_VER}).catch(()=>{}); }
+  roomApi.presence({n:netName(),s:soc.s,id:settings.uid,fr:settings.friends.map(f=>f.id),sq:soc.sq,inv:lead?soc.inv:[],go:lead?(soc.go||(soc.vs?{k:'sq0000',t:0,vs:true}:null)):null,rk:soc.s==='match'?soc.rk:null,m:soc.s==='match'?soc.m:null,v:GAME_VER,un:settings.uname?1:0,nr:nregShare()}).catch(()=>{}); }
 function squadInfo(P){ if(!soc.sq) return null; P=P||lobbyPeers(); const me={id:settings.uid,n:netName(),me:true,s:soc.s};
   const mem=[me]; for(const o of P.values()) if(o.sq===soc.sq) mem.push(o);
   const lead=soc.sq===settings.uid?me:P.get(soc.sq)||null; mem.sort((a,b)=>(b===lead)-(a===lead));
@@ -4562,7 +4585,7 @@ function renderSocial(P){ P=P||lobbyPeers(); const uid=settings.uid, sq=squadInf
   const on=$('lbOnline'); if(on){ const member=sq&&!sq.isLead; on.textContent=member?'LEADER STARTS':sq&&sq.isLead&&sq.mem.length>1?'PLAY WITH SQUAD':'PLAY ONLINE'; on.disabled=!roomApi||!!net.phase||!!member; }
   if(!$('frModal').hidden) renderFriends(P,reqs,sq); }
 function renderFriends(P,reqs,sq){ const uid=settings.uid, el=$('frBody');
-  $('frMe').textContent=netName()+' '+tagOf(uid);
+  $('frMe').textContent=settings.uname?'':netName();
   if(!roomApi&&!window.claude){ el.innerHTML='<div class="frh">NOT CONNECTED</div><p class="frnote">The game could not reach the matchmaking server, so it cannot connect to friends. Check that this computer is online, then reload the game. Solo play still works.</p>'; return; }
   if(!roomApi){ el.innerHTML='<div class="frh">NOT CONNECTED</div><p class="frnote">This copy of the page can\'t reach the online lobby, so nobody can see you and you can\'t see them. Online play works only when the page is opened on claude.ai while signed in, from an invitation to this artifact (its owner adds you in the Share menu). Opening it from a public link, while signed out, or as a downloaded file keeps you offline.</p>'; return; }
   const canInv=(!soc.sq||soc.sq===uid)&&(!sq||sq.mem.length+soc.inv.length<SQ_MAX);
@@ -4581,7 +4604,7 @@ function renderFriends(P,reqs,sq){ const uid=settings.uid, el=$('frBody');
     h+=personRow(f.id,f.n,f.ok?stDot(o):stDot(o),b); }
   const others=[...P.values()].filter(o=>!isFriend(o.id)&&!(o.fr.includes(uid)&&!settings.ignore.includes(o.id)));
   h+=roomApi.p2p?(others.length?`<div class="frh">CONNECTED · ${others.length}</div>`:''):`<div class="frh">ONLINE NOW · ${others.length}</div>`;
-  if(roomApi.p2p){ if(!others.length&&!settings.friends.length) h+='<p class="frnote">Send your friend code to a friend and type theirs into the box above. Your PCs then connect to each other directly.</p>'; }
+  if(roomApi.p2p){ if(!others.length&&!settings.friends.length) h+='<p class="frnote">Tell a friend your username and type theirs into the box above. Your PCs then connect to each other directly.</p>'; }
   else if(!others.length) h+='<p class="frnote">Nobody else is connected to the lobby right now.</p><div class="frhelp"><b>Friend online but not showing?</b><ul><li>They need to open this same page on claude.ai, signed in to their own account.</li><li>They must be invited to it: the owner adds their email in the page\'s <b>Share</b> menu. Someone who opened it from a public link, or while signed out, can play solo but can\'t join the lobby.</li><li>If they opened FRIENDS and see <b>NOT CONNECTED</b>, that is the cause.</li><li>Both of you: reload the page so you are on the newest version.</li></ul></div>';
   if(soLegacy) h+=`<p class="frnote">${soLegacy} other player${soLegacy>1?'s are':' is'} on an older version of the game. Ask them to reload the page.</p>`;
   h+=`<p class="frnote">Game version ${GAME_VER}${window.locApp?' · app':''}</p>`;
@@ -4631,14 +4654,48 @@ function openChat(uid){ CH.uid=uid; settings.unread=settings.unread||{}; delete 
 $('chSend').addEventListener('click',chatSend); $('chIn').addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Enter'){ e.preventDefault(); chatSend(); } });
 $('chBack').addEventListener('click',()=>{ $('chatModal').hidden=true; CH.uid=null; openFriends(); });
 setInterval(chatRender,1500);
-function openFriends(){ $('frModal').hidden=false; $('frCode').textContent=fmtCode(settings.uid); renderSocial(); }
-$('frCopy').addEventListener('click',()=>{ const t=fmtCode(settings.uid); try{ navigator.clipboard.writeText(t).then(()=>{ $('frAddMsg').textContent='Copied '+t+'. Send it to your friend.'; },()=>{}); }catch(e){} });
-function addByCode(){ const v=$('frAddIn').value.toLowerCase().replace(/[^a-z0-9]/g,''), msg=$('frAddMsg');
-  if(!ID_RE.test(v)){ msg.textContent='A friend code is 8 letters and numbers, like AB3D-9XYZ.'; return; }
-  if(v===settings.uid){ msg.textContent='That is your own code.'; return; }
-  if(isFriend(v)){ msg.textContent='Already on your list.'; return; }
-  addFriend(v,'Friend'); if(roomApi&&roomApi.connect) roomApi.connect(v); $('frAddIn').value='';
-  msg.textContent='Added '+fmtCode(v)+'. Once they add your code too, you are friends and can squad up.'; }
+function openFriends(){ $('frModal').hidden=false; $('frCode').textContent=settings.uname||'not set'; renderSocial(); if(!settings.uname) openUsername(); }
+$('frCopy').addEventListener('click',()=>openUsername(true));
+let addBusy=false;
+async function addByCode(){ const raw=$('frAddIn').value.trim().replace(/^@/,''), msg=$('frAddMsg'); if(addBusy) return;
+  if(!settings.uname){ msg.textContent='Choose your own username first.'; openUsername(); return; }
+  if(!UN_RE.test(raw)){ msg.textContent='Usernames are 3 to 16 letters and numbers.'; return; }
+  const k=unKey(raw); if(k===unKey(settings.uname)){ msg.textContent='That is your own username.'; return; }
+  const done=(id,n,off)=>{ if(isFriend(id)){ msg.textContent=n+' is already on your list.'; return; } nregLearn(n,id); addFriend(id,n); if(roomApi&&roomApi.connect) roomApi.connect(id); $('frAddIn').value='';
+    msg.textContent=off?'Added '+n+'. They\'re offline, so they\'ll see your request next time you\'re both online.':'Request sent to '+n+'. Once they accept, you are friends and can squad up.'; };
+  for(const o of lobbyPeers().values()) if(unKey(o.n)===k&&nregOwner(o.n)===o.id) return done(o.id,o.n);
+  if(roomApi&&roomApi.whoIs){ addBusy=true; msg.textContent='Looking for '+raw+'…'; const w=await roomApi.whoIs(k); addBusy=false;
+    if(w&&w.id!==settings.uid&&(!nregOwner(k)||nregOwner(k)===w.id)) return done(w.id,w.n); }
+  const known=nregOwner(k); if(known&&known!==settings.uid){ const f=settings.friends.find(q=>q.id===known); return done(known,f?f.n:raw,true); }
+  msg.textContent='Nobody called '+raw+' is online right now. They need to have the game open (and have chosen that username).'; }
+
+// ---- choosing and keeping a username
+let unBusy=false;
+function openUsername(change){ const m=$('unModal'); m.hidden=false; $('unIn').value=settings.uname||(UN_RE.test(netName())&&netName()!=='Operator'?netName():'');
+  $('unMsg').textContent=change&&settings.uname?'Your current username is '+settings.uname+'. Your old name stays reserved for you.':''; $('unMsg').className='frnote'; $('unLater').textContent=settings.uname?'CANCEL':'LATER';
+  setTimeout(()=>$('unIn').focus(),30); }
+async function claimUsername(raw,quiet){ raw=String(raw||'').trim().replace(/^@/,''); const say=(t,c)=>{ if(!quiet){ $('unMsg').textContent=t; $('unMsg').className='frnote '+(c||''); } };
+  if(!UN_RE.test(raw)){ say('Use 3 to 16 letters and numbers (no spaces or symbols).','bad'); return 'bad'; }
+  if(unKey(raw)==='operator'){ say('That name is reserved. Pick another one.','bad'); return 'taken'; }
+  const k=unKey(raw), own=nregOwner(k);
+  if(own&&own!==settings.uid){ say(raw+' is already taken. Try another name.','bad'); return 'taken'; }
+  for(const o of lobbyPeers().values()) if(unKey(o.n)===k&&o.id!==settings.uid){ say(raw+' is already taken. Try another name.','bad'); return 'taken'; }
+  if(roomApi&&roomApi.claimName){ say('Checking '+raw+'…');
+    let r=await roomApi.claimName(k);
+    if(r==='taken'){ const w=await roomApi.whoIs(k); if(w&&w.id===settings.uid) r='ok'; else { if(w) nregLearn(w.n,w.id); say(raw+' is already taken. Try another name.','bad'); return 'taken'; } }
+    if(r!=='ok'){ say('Couldn\'t reach the online server to check that name. Try again in a moment.','bad'); return 'error'; } }
+  else if(!roomApi&&!quiet){ say('You need to be online to choose a username, so nobody else has it.','bad'); return 'error'; }
+  if(settings.uname&&unKey(settings.uname)!==k&&roomApi&&roomApi.p2p){ /* the old name stays in everyone's memory as yours */ }
+  settings.uname=raw; settings.callsign=raw; $('tbName').value=raw; nregPut(raw,settings.uid); saveSettings(); lobbyPres(); $('frCode').textContent=raw; say('Saved. Your username is '+raw+'.','ok'); return 'ok'; }
+async function unSave(){ if(unBusy) return; unBusy=true; const r=await claimUsername($('unIn').value); unBusy=false; if(r==='ok') setTimeout(()=>{ $('unModal').hidden=true; },700); }
+window.__un={claimUsername,openUsername,addByCode,get nreg(){return settings.nreg;}}; $('unGo').addEventListener('click',unSave); $('unIn').addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Enter'){ e.preventDefault(); unSave(); } });
+$('unLater').addEventListener('click',()=>{ $('unModal').hidden=true; });
+// hold your name while you're online; if someone else grabbed it while you were away, ask for a new one
+async function holdUsername(){ if(!roomApi||!settings.uname) return; if(!roomApi.claimName) return;
+  for(let i=0;i<5;i++){ const r=await roomApi.claimName(unKey(settings.uname)); if(r==='ok') return;
+    if(r==='taken'){ const w=await roomApi.whoIs(unKey(settings.uname)); if(w&&w.id===settings.uid) return; }
+    await new Promise(z=>setTimeout(z,15000)); }
+  const w=await roomApi.whoIs(unKey(settings.uname)); if(w&&w.id!==settings.uid){ const old=settings.uname; settings.uname=''; saveSettings(); openUsername(); $('unMsg').textContent='Someone else is using '+old+' right now. Choose a new username.'; $('unMsg').className='frnote bad'; } }
 $('frAddB').addEventListener('click',addByCode); $('frAddIn').addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Enter') addByCode(); });
 $('lbFr').addEventListener('click',openFriends); $('frClose').addEventListener('click',()=>{ $('frModal').hidden=true; });
 
@@ -4650,7 +4707,7 @@ if(window.locApp&&typeof locApp.onUpdate==='function') locApp.onUpdate(v=>{ if(d
 /* ---------- direct online play (downloaded game / any website) ----------
    When the page is not inside claude.ai, players' browsers connect straight to each other over
    WebRTC. A public PeerJS server only introduces them (like a phone book); game traffic then goes
-   PC to PC. Your friend code is your address. The lobby is your direct links to friends. A match
+   PC to PC. Your player id is your address; usernames point to it. The lobby is your direct links to friends. A match
    room is hosted by the squad leader's game: everyone connects to the leader, and the leader's PC
    passes each player's state on to the others, the same way a game server would. */
 const P2P_LIB=['https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'];
@@ -4742,12 +4799,28 @@ function p2pApi(pr){
     onCall(h){ pr.on('call',h); },
     // direct messages between friends (only while both PCs are connected; the game queues the rest)
     dm(uid,m){ const e=C.get(PID(uid)); if(!e||!e.c||!e.c.open) return false; send(e.c,Object.assign({},m,{t:'dm'})); return true; },
-    onDm(h){ dh.push(h); } };
+    onDm(h){ dh.push(h); },
+    // usernames: while you're online a second peer holds the address loc3d-n-<name>. The signalling server
+    // refuses a second holder, so two players online can't share a name, and connecting to it asks who owns it.
+    claimName(key){ return new Promise(res=>{ if(api._np&&api._nk===key&&!api._np.destroyed) return res('ok');
+      let fin=false; const end=v=>{ if(!fin){ fin=true; res(v); } };
+      let np; try{ np=new Peer('loc3d-n-'+key,Object.assign({debug:0},window.LOC_PEER_OPTS||{})); }catch(e){ return end('error'); }
+      np.on('open',()=>{ if(api._np&&api._np!==np) try{ api._np.destroy(); }catch(_){} api._np=np; api._nk=key; end('ok'); });
+      np.on('error',e=>{ const t=e&&e.type; if(!fin){ try{ np.destroy(); }catch(_){} end(t==='unavailable-id'?'taken':'error'); } });
+      np.on('connection',c=>{ c.on('open',()=>{ try{ c.send({t:'who',id:settings.uid,n:netName(),v:GAME_VER}); }catch(_){} setTimeout(()=>{ try{ c.close(); }catch(_){} },3000); }); });
+      np.on('disconnected',()=>{ try{ if(!np.destroyed&&api._np===np) np.reconnect(); }catch(_){} });
+      setTimeout(()=>end('error'),12000); }); },
+    dropName(){ if(api._np) try{ api._np.destroy(); }catch(_){} api._np=null; api._nk=null; },
+    whoIs(key){ return new Promise(res=>{ let fin=false, c; const end=v=>{ if(fin) return; fin=true; try{ c&&c.close(); }catch(_){} res(v); };
+      try{ c=pr.connect('loc3d-n-'+key,{reliable:true,serialization:'json'}); }catch(_){ return end(null); } if(!c) return end(null);
+      c.on('data',m=>{ if(m&&m.t==='who'&&typeof m.id==='string'&&ID_RE.test(m.id)) end({id:m.id,n:cleanName(m.n)||key,v:Number.isInteger(m.v)?m.v:0}); });
+      c.on('error',()=>end(null)); setTimeout(()=>end(null),7000); }); } };
   return api; }
 
 Promise.resolve().then(()=>(window.claude&&typeof window.claude.use==='function')?window.claude.use('room'):null).catch(()=>null).then(r=>r||startP2P().catch(()=>null)).then(r=>{
   roomApi=r||null; roomTried=true;
-  if(roomApi){ lobbyPres(); try{ roomApi.onPeers(()=>netLobbyStat(),()=>{}); }catch(e){} }
+  if(roomApi){ lobbyPres(); try{ roomApi.onPeers(()=>netLobbyStat(),()=>{}); }catch(e){}
+    if(settings.uname) holdUsername(); else { const t=setInterval(()=>{ if(settings.uname){ clearInterval(t); return; } if(state==='lobby'&&$('unModal').hidden&&$('frModal').hidden&&$('chatModal').hidden){ clearInterval(t); openUsername(); } },1500); } }
   netLobbyStat();
 });
 function netLobbyStat(){
@@ -4755,7 +4828,7 @@ function netLobbyStat(){
   if(!roomApi){ b.disabled=true; el.textContent=window.claude?'Online play needs this page opened on claude.ai by someone it is shared with.':(roomTried?'Offline: could not reach the matchmaking server. Solo play still works.':'Connecting…'); renderSocial(); return; }
   b.disabled=!!net.phase;
   let n=0,m=0; try{ for(const p of roomApi.peers()){ if(p.kind!=='viewer') continue; n++; if(p.presence&&p.presence.s==='match') m++; } }catch(e){}
-  el.textContent=roomApi.p2p?(n<=1?'Online · no friends connected yet. Open FRIENDS to add one by code.':`${n-1} friend${n>2?'s':''} connected directly · ${m} in a match`):n<=1?'Nobody else is online. Add friends and invite them to your squad.':`${n} online · ${m} in a match`;
+  el.textContent=roomApi.p2p?(n<=1?'Online · no friends connected yet. Open FRIENDS to add one by username.':`${n-1} friend${n>2?'s':''} connected directly · ${m} in a match`):n<=1?'Nobody else is online. Add friends and invite them to your squad.':`${n} online · ${m} in a match`;
   renderSocial();
 }
 function netModal(msg,sub,done){ $('netModal').hidden=false; $('netMsg').textContent=msg; $('netSub').textContent=sub||''; $('netCancel').textContent=done?'OK':'CANCEL'; }
