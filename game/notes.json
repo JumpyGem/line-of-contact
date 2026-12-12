@@ -1,5 +1,13 @@
 [
  {
+  "version": 48,
+  "date": "2026-12-12",
+  "title": "Audio fix for big fights",
+  "items": [
+   "Fixed sound crackling and glitching in loud Warzone fights: far-away sounds are skipped when lots are playing, and a limiter stops the sound from clipping"
+  ]
+ },
+ {
   "version": 47,
   "date": "2026-12-12",
   "title": "Hold/toggle options and saved keybinds",
