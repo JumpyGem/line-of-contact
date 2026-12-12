@@ -1,5 +1,16 @@
 [
  {
+  "version": 44,
+  "date": "2026-12-12",
+  "title": "Easier helicopters, bigger crashes",
+  "items": [
+   "Helicopters are easier to fly: hold W to climb, S to descend, let go and it hovers by itself",
+   "Space and C still work for up and down; it sits still on the ground until you climb",
+   "Downed helicopters now go up in a much bigger fireball with flying sparks and a tall smoke column",
+   "The crash blast reaches about 26 m and shakes your screen if you're close"
+  ]
+ },
+ {
   "version": 43,
   "date": "2026-12-12",
   "title": "Helicopter damage & crashes",

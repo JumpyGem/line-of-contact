@@ -4347,7 +4347,7 @@ function vehDamage(v,dmg,src,local,zn,zd){ if(v.dead) return; zn=zn|0; if(v.down
   if(v.hp<=0){ if(HELI(v)&&!v.down&&v.z>vehGround(v)+60){ v.down=true; v.hp=1; v.downT=0; if(v.seats.some(u=>u&&u.isPlayer)) feedMsg("⚠ HIT — GOING DOWN! Press F to bail out"); } else vehDestroy(v,src); } }
 function vehDestroy(v,src){ if(v.dead) return; v.dead=true; v.spd=0; v.vz=0; v.vx=v.vy=0;
   for(let i=0;i<v.seats.length;i++){ const u=v.seats[i]; if(u){ if(u.isPlayer) vehExit(u,true); else u.veh=null; v.seats[i]=null; } }
-  const g=vehGround(v); v.z=g; explode(v.x,v.y,0,src&&!src.remote?src:null,v.t==='jeep'?210:280,v.t==='jeep'?170:220,v.t==='jeep'?'VEHICLE':'CRASH');
+  const g=vehGround(v); v.z=g; if(HELI(v)){ explode(v.x,v.y,0,src&&!src.remote?src:null,520,300,'CRASH',g); heliBoom(v,g); } else explode(v.x,v.y,0,src&&!src.remote?src:null,v.t==='jeep'?210:280,v.t==='jeep'?170:220,v.t==='jeep'?'VEHICLE':'CRASH');
   if(v.m){ v.m.g.traverse(o=>{ if(o.isMesh&&o.material!==VM.glass&&o.material!==VM.canopy) o.material=VM.burnt; }); if(v.m.flame){ v.m.flame.visible=false; v.m.core.visible=false; } if(v.m.disc) v.m.disc.visible=false; }
   if(HELI(v)){ heliDebris(v); v.down=false; return; }
   const c=Math.abs(Math.cos(v.a))>.7, L=v.t==='jeep'?104:HELI(v)?220:260, Wd=v.t==='jeep'?56:HELI(v)?70:110;
@@ -4386,7 +4386,7 @@ function heliFly(v,u,f,s,up,dn,dt){ if(v.down){ heliCrash(v,dt); u.a=v.a; u.fire
   v.rpm=Math.min(1,v.rpm+dt/3.5);                                   // engine spool-up
   if(touch.on){ v.cx=s; v.cy=f; }
   v.cx=v.cx||0; v.cy=v.cy||0; if(v.col==null) v.col=0;
-  v.col=clamp(v.col+(up-dn)*dt*.55,0,1);                            // collective: power to the blades, stays where you set it
+  const vin=clamp(up-dn+(touch.on?0:f),-1,1);                       // W/Space climb, S/C descend, nothing = hold altitude
   const MAXT=.5;                                                      // ~29° of disc tilt at full stick
   const tp=air?-v.cy*MAXT:0, tr=air?v.cx*MAXT:0; v.p+=(tp-v.p)*k(3); v.roll+=(tr-v.roll)*k(3);
   // tail rotor (A/D) plus the tail fin weathervaning the nose into the airflow
@@ -4394,8 +4394,10 @@ function heliFly(v,u,f,s,up,dn,dt){ if(v.down){ heliCrash(v,dt); u.a=v.a; u.fire
   const hv=Math.hypot(v.vx,v.vy); if(air&&hv>250) v.a+=angDiff(v.a,Math.atan2(v.vy,v.vx))*Math.min(1,dt*hv/1400);
   v.a+=v.yr*dt; u.a=v.a;
   // rotor thrust along the tilted disc: tilt forward and you lose some lift, so add power
-  const T=v.col*2.05*GR*(v.rpm>.6?(v.rpm-.6)/.4:0)*(1+Math.max(0,.12-(v.z-g)/2000))*(v.engD===2?.42:v.engD===1?.82:1)*(v.rotD?.9:1); if(v.rotD&&air){ v.p+=rand(-.025,.025); v.roll+=rand(-.03,.03); }  // a little ground effect
+  const TM=2.05*GR*(v.rpm>.6?(v.rpm-.6)/.4:0)*(1+Math.max(0,.12-(v.z-g)/2000))*(v.engD===2?.42:v.engD===1?.82:1)*(v.rotD?.9:1); if(v.rotD&&air){ v.p+=rand(-.025,.025); v.roll+=rand(-.03,.03); }  // a little ground effect
   const c=Math.cos(v.a), sn=Math.sin(v.a), sp=Math.sin(-v.p), sr=Math.sin(v.roll), cz=Math.cos(v.p)*Math.cos(v.roll);
+  // auto-collective: works out the power needed to hover at this tilt, then adds/removes power for the climb you ask for
+  const wantVz=vin>0?320*vin:vin<0?280*vin:0, colH=TM>1?GR/(TM*Math.max(.5,cz)):1; const parked=vin<=0&&v.z<g+14&&v.vz<20; v.col+=((parked?0:clamp(colH+(wantVz-v.vz)*.006,0,1))-v.col)*k(6); const T=v.col*TM;
   v.vx+=(c*sp-sn*sr)*T*dt; v.vy+=(sn*sp+c*sr)*T*dt; v.vz+=(cz*T-GR)*dt;
   const dq=1-Math.min(.5,dt*(.04+hv*4.6e-5)); v.vx*=dq; v.vy*=dq; v.vz*=Math.exp(-dt*.7);   // parasitic drag; top speed ≈ 260 km/h
   v.x+=v.vx*dt; v.y+=v.vy*dt; v.z=Math.min(v.z+v.vz*dt,3200);
@@ -4516,7 +4518,7 @@ function vehSndTick(){ if(!vehOsc) return; const v=vehOsc.v;
 function vehHelp(p){ const wh=wzVehHelp(p); if(wh) return wh; const v=p.veh, kmh=Math.round(Math.hypot(v.vx||Math.cos(v.a)*v.spd,v.vy||Math.sin(v.a)*v.spd)*.18), alt=Math.round((v.z-terrH(v.x,v.y))/20), K=touch.on?'USE':'F';
   if(p.seat>0) return `<kbd>${K}</kbd>GET OUT · ${kmh} km/h${v.t!=='jeep'?` · ${alt} m up`:''}`;
   if(v.t==='jeep') return `<kbd>${K}</kbd>GET OUT · ${kmh} km/h${touch.on?'':' · <kbd>SPACE</kbd>HANDBRAKE'}`;
-  if(HELI(v)) return `<kbd>${K}</kbd>GET OUT · ${kmh} km/h · ${alt} m${touch.on?'':' · MOUSE TILT <kbd>A</kbd><kbd>D</kbd>TURN <kbd>SPACE</kbd><kbd>C</kbd>POWER '+Math.round((v.col||0)*100)+'%'}`;
+  if(HELI(v)) return `<kbd>${K}</kbd>GET OUT · ${kmh} km/h · ${alt} m${touch.on?'':' · MOUSE TILT <kbd>A</kbd><kbd>D</kbd>TURN <kbd>W</kbd><kbd>S</kbd>UP/DOWN · POWER '+Math.round((v.col||0)*100)+'%'}`;
   return `<kbd>${K}</kbd>EJECT · ${kmh} km/h · ${alt} m · THROTTLE ${Math.round(v.thr*100)}%${touch.on?'':' · <kbd>SPACE</kbd>LIFT FAN <kbd>G</kbd>BOMB'}`; }
 
 /* ---------- Warzone vehicles: AH-64 Apache and an M1-style tank ----------
@@ -4548,7 +4550,7 @@ function heliZoneHit(v,zn,dmg){ if(!zn||!HELI(v)||v.dead) return; v.dz=v.dz||[0,
   if(zn===2) v.engD=v.dz[2]>H*.42?2:v.dz[2]>H*.18?1:(v.engD||0);
   if(zn===3&&v.dz[3]>H*.2) v.rotD=true;
   const now=(v.tailOut?1:0)+(v.engD||0)+(v.rotD?1:0); v.zs=now;
-  if(now>was&&v.seats.some(u=>u&&u.isPlayer)){ const m=v.tailOut&&!(was&1)?'TAIL ROTOR LOST — LOWER POWER TO SLOW THE SPIN':v.engD===2?'ENGINE FAILURE — AUTOROTATE DOWN':v.engD===1?'ENGINE HIT — POWER REDUCED':'MAIN ROTOR DAMAGED'; feedMsg('⚠ '+m); } }
+  if(now>was&&v.seats.some(u=>u&&u.isPlayer)){ const m=v.tailOut&&!(was&1)?'TAIL ROTOR LOST — HOLD S TO SLOW THE SPIN':v.engD===2?'ENGINE FAILURE — AUTOROTATE DOWN':v.engD===1?'ENGINE HIT — POWER REDUCED':'MAIN ROTOR DAMAGED'; feedMsg('⚠ '+m); } }
 function heliFxTick(v,dt){ if(v.dead) return; const sm=v.down?14:v.engD===2?9:v.engD===1||v.tailOut?4:0; if(sm&&Math.random()<dt*sm){ const top=v.z+VT[v.t].h*.8;
   pushPart({x:v.x+rand(-12,12),y:v.y+rand(-12,12),z:top,vx:rand(-15,15),vy:rand(-15,15),vz:rand(10,40),life:rand(2,3.5),max:3.5,s:rand(24,40),grow:2,c:v.down||v.engD===2?[.08,.08,.08]:[.3,.3,.3],a:.5});
   if(v.down&&Math.random()<.6) pushPart({add:true,x:v.x,y:v.y,z:top-10,vx:rand(-20,20),vy:rand(-20,20),vz:rand(0,30),life:.35,max:.35,s:rand(18,30),c:[1,.55,.15],a:.9}); } }
@@ -4564,6 +4566,12 @@ function heliDebris(v){ if(!v.m) return; const g=vehGround(v), mat=VM.burnt; v.d
   if(Math.random()<.6) parts.push([new THREE.BoxGeometry(40,26,30),rand(60,140),rand(0,TAU)]);
   for(const [geo,r,a] of parts){ const m=new THREE.Mesh(geo,mat); const x=v.x+Math.cos(a)*r, y=v.y+Math.sin(a)*r; m.position.set(x,terrH(x,y)+geo.parameters.height*.4,y); m.rotation.set(rand(-.3,.3),rand(0,TAU),rand(-.4,.4)); m.castShadow=true; scene.add(m); v.debris.push(m); }
   v.m.g.visible=false; v.m.gone=true; }
+// the crash fireball: a big flash, a rolling ball of fire, flying burning bits and a tall smoke column
+function heliBoom(v,g){ pushPart({add:true,x:v.x,y:v.y,z:g+40,life:.45,max:.45,s:1400,c:[1,.8,.45],a:1});
+  for(let i=0;i<50;i++){ const a=rand(0,TAU), sp=rand(40,300); pushPart({add:true,x:v.x+Math.cos(a)*rand(0,60),y:v.y+Math.sin(a)*rand(0,60),z:g+rand(10,90),vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,vz:rand(80,320),life:rand(1,2.4),max:2.4,s:rand(150,300),grow:1.8,c:[1,rand(.35,.6),.12],a:.95}); }
+  for(let i=0;i<26;i++){ const a=rand(0,TAU), sp=rand(300,700); pushPart({add:true,x:v.x,y:v.y,z:g+40,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,vz:rand(200,600),life:rand(.8,1.6),max:1.6,s:rand(10,18),c:[1,.6,.2],a:1,grav:500}); }
+  for(let i=0;i<40;i++){ const a=rand(0,TAU), sp=rand(20,120); pushPart({x:v.x+Math.cos(a)*30,y:v.y+Math.sin(a)*30,z:g+rand(30,160),vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,vz:rand(60,200),life:rand(4,8),max:8,s:rand(180,320),grow:2.4,c:[.09,.08,.08],a:.65}); }
+  scorch(v.x,v.y,260); const sk=Math.max(0,1-Math.hypot(player.x-v.x,player.y-v.y)/3500); if(settings.shake&&sk>0) cam.shake=Math.max(cam.shake,22*sk); }
 function heliClearDebris(v){ if(v.debris){ for(const m of v.debris){ scene.remove(m); m.geometry.dispose(); } v.debris=null; } }
 function HELI(v){ return v.t==='heli'||v.t==='apache'; }
 const vehCrew=u=>!!(u&&u.veh&&(u.seat===0||VT[u.veh.t].gunSeat===u.seat));
@@ -4659,7 +4667,7 @@ function wzVehOverlay(c,cx,cy,p,v){ if(v.t!=='tank'&&v.t!=='apache') return fals
 function wzVehHelp(p){ const v=p.veh; if(v.t!=='tank'&&v.t!=='apache') return null; const K=touch.on?'USE':'F', kmh=Math.round(Math.hypot(v.vx||0,v.vy||0)*.18), alt=Math.round((v.z-terrH(v.x,v.y))/20);
   const sw=v.seats.length>1?' · <kbd>1</kbd><kbd>2</kbd>SEAT':'';
   if(v.t==='tank') return p.seat===0?`<kbd>${K}</kbd>GET OUT · ${kmh} km/h · <kbd>W</kbd><kbd>S</kbd>DRIVE <kbd>A</kbd><kbd>D</kbd>TURN · MOUSE TURRET · CLICK FIRE${sw}`:`<kbd>${K}</kbd>GET OUT · ROOF MACHINE GUN${sw}`;
-  return p.seat===0?`<kbd>${K}</kbd>GET OUT · ${kmh} km/h · ${alt} m · MOUSE TILT <kbd>A</kbd><kbd>D</kbd>TURN <kbd>SPACE</kbd><kbd>C</kbd>POWER ${Math.round((v.col||0)*100)}% · CLICK ROCKETS${sw}`:`<kbd>${K}</kbd>GET OUT · GUNNER: MOUSE AIMS THE 30MM${sw}`; }
+  return p.seat===0?`<kbd>${K}</kbd>GET OUT · ${kmh} km/h · ${alt} m · MOUSE TILT <kbd>A</kbd><kbd>D</kbd>TURN <kbd>W</kbd><kbd>S</kbd>UP/DOWN · POWER ${Math.round((v.col||0)*100)}% · CLICK ROCKETS${sw}`:`<kbd>${K}</kbd>GET OUT · GUNNER: MOUSE AIMS THE 30MM${sw}`; }
 function vehSwapSeat(u,i){ const v=u.veh; if(!v||i===u.seat||i>=v.seats.length||v.seats[i]) return; v.seats[u.seat]=null; v.seats[i]=u; u.seat=i; if(u.isPlayer){ vcam.init=false; if(i===0){ vehSnd(v); u.a=v.a; if(HELI(v)){ v.cx=v.cy=0; if(v.col==null) v.col=v.z>vehGround(v)+40?.5:0; } } else vehSnd(null); } }
 
 /* ---------- WARZONE ----------
@@ -4999,7 +5007,7 @@ const nregOwner=n=>{ const v=settings.nreg[unKey(n)]; return v?v[0]:null; };
 if(settings.uname) nregPut(settings.uname,settings.uid);
 const isFriend=id=>settings.friends.some(f=>f.id===id);
 const newUid=()=>Array.from({length:8},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.random()*31|0]).join('');
-const GAME_VER=43;
+const GAME_VER=44;
 let soLegacy=0, soMine=0;
 function lobbyPeers(){ let ps=[]; try{ ps=roomApi?roomApi.peers():[]; }catch(e){} const out=new Map(); soLegacy=0; soMine=0;
   for(const p of ps){ if(p.sameTab||p.kind!=='viewer') continue; const q=p.presence;
