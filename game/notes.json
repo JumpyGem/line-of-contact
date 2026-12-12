@@ -1,5 +1,16 @@
 [
  {
+  "version": 46,
+  "date": "2026-12-12",
+  "title": "Killstreaks and new grenades",
+  "items": [
+   "Guided missile every 10 kills: press 4, open the laptop and fly the missile with your mouse; click to boost",
+   "Nuke every 25 kills: press 5, pick a spot on the map, watch the launch and the mushroom cloud. Enemies in the red circle die",
+   "New grenades in the loadout editor: Semtex (sticky), Molotov (fire), Flashbang and Stun",
+   "Killstreak keys can be changed in Settings → KEYBINDS"
+  ]
+ },
+ {
   "version": 45,
   "date": "2026-12-12",
   "title": "Custom keybinds",
