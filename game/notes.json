@@ -1,5 +1,15 @@
 [
  {
+  "version": 47,
+  "date": "2026-12-12",
+  "title": "Hold/toggle options and saved keybinds",
+  "items": [
+   "Settings: CROUCH and SPRINT can each be set to Hold or Toggle",
+   "Custom keybinds are now saved properly and stay after you restart the game",
+   "If the graphics driver crashes, the game switches to Low graphics and restarts by itself instead of freezing"
+  ]
+ },
+ {
   "version": 46,
   "date": "2026-12-12",
   "title": "Killstreaks and new grenades",

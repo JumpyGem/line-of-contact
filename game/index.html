@@ -773,9 +773,10 @@ const FS_NEED=5;
 const RH={hedge:50,wall:44,wreck:30,crate:24,bags:22};
 
 const DEFAULTS={uid:'',friends:[],ignore:[],msgs:{},unread:{},map:'random',mode:'front',diff:'veteran',size:8,active:0,callsign:'Operator',xp:0,loadouts:[{name:'Assault',wpn:'m4',opt:'reddot',att:{under:'vgrip'}},{name:'Recon',wpn:'svd',opt:'pso',att:{}},{name:'Support',wpn:'m249',opt:'holo',att:{}},{name:'Breacher',wpn:'r870',opt:'iron',att:{muzzle:'choke'}},{name:'Close quarters',wpn:'mp5',opt:'holo',att:{muzzle:'supp'}},
-   {name:'Battle rifle',wpn:'scarh',opt:'acog',att:{muzzle:'flash',under:'vgrip'},fin:'fde'},{name:'Long shot',wpn:'awm',opt:'mildot',att:{under:'bipod'}},{name:'Run and gun',wpn:'p90',opt:'p90',att:{under:'laser'}},{name:'Heavy',wpn:'m60',opt:'holo',att:{under:'bipod'},fin:'od'},{name:'Room sweeper',wpn:'aa12',opt:'holo',att:{mag:'ext'},fin:'urban'}],sens:3,adsSens:.8,fov:80,invert:false,adsHold:true,shake:true,gfx:'high',fps:false,voice:true,vcVol:1,vcMode:'ptt',vcSens:'med',vol:.8};
+   {name:'Battle rifle',wpn:'scarh',opt:'acog',att:{muzzle:'flash',under:'vgrip'},fin:'fde'},{name:'Long shot',wpn:'awm',opt:'mildot',att:{under:'bipod'}},{name:'Run and gun',wpn:'p90',opt:'p90',att:{under:'laser'}},{name:'Heavy',wpn:'m60',opt:'holo',att:{under:'bipod'},fin:'od'},{name:'Room sweeper',wpn:'aa12',opt:'holo',att:{mag:'ext'},fin:'urban'}],sens:3,adsSens:.8,fov:80,invert:false,adsHold:true,shake:true,gfx:'high',fps:false,voice:true,vcVol:1,vcMode:'ptt',vcSens:'med',vol:.8,binds:{},crouchMode:'toggle',sprintMode:'hold'};
 let settings={...DEFAULTS};
 try{ const s=JSON.parse(localStorage.getItem('loc3d-v3')||'null'); if(s) for(const k in DEFAULTS) if(typeof s[k]===typeof DEFAULTS[k]) settings[k]=s[k];
+  if(!settings.binds||typeof settings.binds!=='object'||Array.isArray(settings.binds)) settings.binds={}; if(!['hold','toggle'].includes(settings.crouchMode)) settings.crouchMode='toggle'; if(!['hold','toggle'].includes(settings.sprintMode)) settings.sprintMode='hold';
   if(!DIFF[settings.diff]) settings.diff=DEFAULTS.diff; if(!SIZES.includes(settings.size)) settings.size=DEFAULTS.size; if(!['zombies','br','warzone'].includes(settings.mode)) settings.mode='front'; }catch(e){}
 { const src=Array.isArray(settings.loadouts)?settings.loadouts:[]; settings.loadouts=DEFAULTS.loadouts.map((d,k)=>validLoadout(src[k])||validLoadout(d)); settings.loadouts=settings.loadouts.slice(0,3).map((l,i)=>Object.assign(l,{name:'Loadout '+(i+1)})); settings.active=clamp(settings.active|0,0,settings.loadouts.length-1); }
 const saveSettings=()=>{try{localStorage.setItem('loc3d-v3',JSON.stringify(settings));}catch(e){}};
@@ -1355,6 +1356,7 @@ function canCap(z,T){ if(WZ.on) return !(T===1?z.cap>=100:z.cap<=-100); if(T===1
 const cv=$('game'), ov=$('ov'), octx=ov.getContext('2d');
 let renderer=null;
 try{ if(window.THREE) renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'}); }catch(e){ renderer=null; }
+cv.addEventListener('webglcontextlost',e=>{ e.preventDefault(); try{ if(settings.gfx!=='low'){ settings.gfx='low'; saveSettings(); } }catch(_){} let o=document.getElementById('glLost'); if(!o){ o=document.createElement('div'); o.id='glLost'; o.style.cssText='position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;background:#0b0d0c;color:#f2c94c;font:700 20px system-ui;text-align:center;padding:20px'; o.textContent='Your graphics driver reset. Switching to Low graphics and restarting…'; document.body.appendChild(o); } setTimeout(()=>location.reload(),2500); },false);
 if(!renderer){ $('glerr').hidden=false; $('menu').hidden=true; return; }
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.autoClear=false; renderer.shadowMap.autoUpdate=false;
 const MAXANI=renderer.capabilities.getMaxAnisotropy();
@@ -2434,7 +2436,7 @@ function updateBot(u,dt){
 const LO_KEYS=['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9','Digit0'];
 const keys={}, mouse={down:false,ads:false};
 const touch={on:false,move:{id:null,ox:0,oy:0,x:0,y:0},look:{id:null,x:0,y:0},sprint:false,fire:false,ads:false,crouch:false};
-let locked=false, crouchToggle=false, proneOn=false, ctrlAt=-9, lockAt=0, lastMag=0;
+let sprintLatch=false, locked=false, crouchToggle=false, proneOn=false, ctrlAt=-9, lockAt=0, lastMag=0;
 function lockMouse(){ if(touch.on||!cv.requestPointerLock) return;
   const plain=()=>{ try{ const q=cv.requestPointerLock(); if(q&&q.catch) q.catch(()=>{}); }catch(e){} };
   try{ const p=cv.requestPointerLock({unadjustedMovement:true}); if(p&&p.catch) p.catch(plain); }catch(e){ plain(); } }
@@ -2456,7 +2458,8 @@ addEventListener('keydown',e=>{
     if(WZ.on&&player.veh){ if(e.code==='Digit1') vehSwapSeat(player,0); if(e.code==='Digit2') vehSwapSeat(player,1); }
     if(BR.on){ if(e.code==='KeyX') brHeal(); if(e.code==='Digit1') brSwap(0); if(e.code==='Digit2') brSwap(1); }
     if(e.code==='KeyV') spotAim(); if(e.code==='Digit4') ksUseMissile(); if(e.code==='Digit5') ksUseNuke();
-    if(e.code==='KeyC'&&!player.veh){ if(proneOn){ proneOn=false; crouchToggle=true; } else crouchToggle=!crouchToggle; }
+    if(e.code==='KeyC'&&!player.veh&&!e.repeat){ if(proneOn){ proneOn=false; crouchToggle=true; } else if(settings.crouchMode==='hold') crouchToggle=true; else crouchToggle=!crouchToggle; }
+    if((e.code==='ShiftLeft'||e.code==='ShiftRight')&&!e.repeat&&settings.sprintMode==='toggle') sprintLatch=!sprintLatch;
     if((e.code==='ControlLeft'||e.code==='ControlRight')&&!e.repeat&&!player.veh) stanceKey();
     if(e.code==='KeyZ'&&!player.veh){ if(proneOn){ proneOn=false; crouchToggle=true; } else goProne(); }
     if(e.code==='Space') playerVault();
@@ -2468,7 +2471,7 @@ addEventListener('keydown',e=>{
   }
   if(state==='pick'){ const i=LO_KEYS.indexOf(e.code); if(i>=0&&i<settings.loadouts.length){ pickSel=i; renderPick(); } if(e.code==='Space'||e.code==='Enter'){ e.preventDefault(); deployFromPick(); } }
 });
-addEventListener('keyup',e=>{keys[e.code]=false; if(e.code==='KeyG') releaseThrow('frag'); if(e.code==='KeyT') releaseThrow('smoke');});
+addEventListener('keyup',e=>{keys[e.code]=false; if(e.code==='KeyC'&&settings.crouchMode==='hold'&&!proneOn) crouchToggle=false; if(e.code==='KeyG') releaseThrow('frag'); if(e.code==='KeyT') releaseThrow('smoke');});
 addEventListener('blur',()=>{for(const k in keys) keys[k]=false; mouse.down=false; mouse.ads=false;});
 const sensV=()=>settings.sens*.00065*(player&&player.stunT>0?.35:1);
 addEventListener('mousemove',e=>{
@@ -2574,7 +2577,8 @@ function updatePlayer(dt){
   u.prone=proneOn&&!u.vault; u.crouch=!!(crouchToggle||touch.crouch||u.downed||u.prone);
   u.ads=(settings.adsHold?(mouse.ads||touch.ads):(adsToggle||touch.ads))&&u.reloadT<=0&&!u.throwSt;
   const fire=mouse.down||touch.fire, auto=C.auto||touch.fire;
-  u.sprint=!!(((keys.ShiftLeft||keys.ShiftRight)||touch.sprint)&&f>0&&!fire&&!u.ads&&!u.downed);
+  const shiftOn=settings.sprintMode==='toggle'?sprintLatch:(keys.ShiftLeft||keys.ShiftRight); if(sprintLatch&&(f<=0||fire||u.ads||u.downed)) sprintLatch=false;
+  u.sprint=!!((shiftOn||touch.sprint)&&f>0&&!fire&&!u.ads&&!u.downed);
   if(u.sprint){ u.crouch=false; u.prone=false; crouchToggle=proneOn=false; }
   // lean: blocked when the leaned body would sit inside a wall
   let lt=(keys.KeyE?1:0)-(keys.KeyQ?1:0); if(u.sprint) lt=0;
@@ -3195,9 +3199,11 @@ let fpsN=0, fpsT=0;
 function fpsTick(now){ if(!settings.fps) return; fpsN++; if(now-fpsT>=500){ $('fpsC').textContent=Math.round(fpsN*1000/(now-fpsT))+' FPS'; fpsN=0; fpsT=now; } }
 function renderSettings(el,p){
   el.innerHTML=SLIDERS.map(([k,l,mn,mx,st,fmt])=>`<label class="sl" for="${p}-${k}"><span>${l} <b id="${p}-${k}-v">${fmt(settings[k])}</b></span><input type="range" id="${p}-${k}" min="${mn}" max="${mx}" step="${st}" value="${settings[k]}"></label>`).join('')+
-   `<div><div class="label">AIM BUTTON</div><div class="seg" id="${p}-aim"></div></div><div><div class="label">LOOK</div><div class="seg" id="${p}-inv"></div></div><div><div class="label">CAMERA SHAKE</div><div class="seg" id="${p}-shk"></div></div><div><div class="label">GRAPHICS</div><div class="seg" id="${p}-gfx"></div></div><div><div class="label">FPS COUNTER</div><div class="seg" id="${p}-fps"></div></div><div><div class="label">SQUAD VOICE</div><div class="seg" id="${p}-vc"></div></div><div><div class="label">OPEN MIC SENSITIVITY</div><div class="seg" id="${p}-vcs"></div></div><div><div class="label">VOICE VOLUME</div><div class="seg" id="${p}-vcv"></div></div>`;
+   `<div><div class="label">AIM BUTTON</div><div class="seg" id="${p}-aim"></div></div><div><div class="label">CROUCH</div><div class="seg" id="${p}-cro"></div></div><div><div class="label">SPRINT</div><div class="seg" id="${p}-spr"></div></div><div><div class="label">LOOK</div><div class="seg" id="${p}-inv"></div></div><div><div class="label">CAMERA SHAKE</div><div class="seg" id="${p}-shk"></div></div><div><div class="label">GRAPHICS</div><div class="seg" id="${p}-gfx"></div></div><div><div class="label">FPS COUNTER</div><div class="seg" id="${p}-fps"></div></div><div><div class="label">SQUAD VOICE</div><div class="seg" id="${p}-vc"></div></div><div><div class="label">OPEN MIC SENSITIVITY</div><div class="seg" id="${p}-vcs"></div></div><div><div class="label">VOICE VOLUME</div><div class="seg" id="${p}-vcv"></div></div>`;
   for(const [k,,,,,fmt] of SLIDERS){ const inp=$(`${p}-${k}`); inp.addEventListener('input',()=>{ settings[k]=+inp.value; $(`${p}-${k}-v`).textContent=fmt(settings[k]); if(k==='vol') applyVol(); saveSettings(); }); }
   const segs=()=>{ renderSeg($(`${p}-aim`),[['hold','Hold'],['toggle','Toggle']],settings.adsHold?'hold':'toggle',v=>{settings.adsHold=v==='hold';adsToggle=false;saveSettings();segs();});
+    renderSeg($(`${p}-cro`),[['hold','Hold'],['toggle','Toggle']],settings.crouchMode,v=>{settings.crouchMode=v;crouchToggle=false;saveSettings();segs();});
+    renderSeg($(`${p}-spr`),[['hold','Hold'],['toggle','Toggle']],settings.sprintMode,v=>{settings.sprintMode=v;sprintLatch=false;saveSettings();segs();});
     renderSeg($(`${p}-inv`),[['n','Normal'],['i','Inverted']],settings.invert?'i':'n',v=>{settings.invert=v==='i';saveSettings();segs();});
     renderSeg($(`${p}-shk`),[['on','On'],['off','Off']],settings.shake?'on':'off',v=>{settings.shake=v==='on';saveSettings();segs();});
     renderSeg($(`${p}-gfx`),[['low','Low'],['med','Medium'],['high','High']],settings.gfx||'high',v=>{settings.gfx=v;saveSettings();applyGfx();segs();});
@@ -5329,7 +5335,7 @@ const nregOwner=n=>{ const v=settings.nreg[unKey(n)]; return v?v[0]:null; };
 if(settings.uname) nregPut(settings.uname,settings.uid);
 const isFriend=id=>settings.friends.some(f=>f.id===id);
 const newUid=()=>Array.from({length:8},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.random()*31|0]).join('');
-const GAME_VER=46;
+const GAME_VER=47;
 let soLegacy=0, soMine=0;
 function lobbyPeers(){ let ps=[]; try{ ps=roomApi?roomApi.peers():[]; }catch(e){} const out=new Map(); soLegacy=0; soMine=0;
   for(const p of ps){ if(p.sameTab||p.kind!=='viewer') continue; const q=p.presence;
