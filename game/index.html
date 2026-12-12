@@ -3143,6 +3143,7 @@ function renderSettings(el,p){
     renderSeg($(`${p}-vcs`),[['low','Low'],['med','Medium'],['high','High']],settings.vcSens||'med',v=>{settings.vcSens=v;saveSettings();segs();});
     renderSeg($(`${p}-vcv`),[['0.5','50%'],['1','100%'],['1.5','150%']],String(settings.vcVol||1),v=>{settings.vcVol=+v;saveSettings();vcVolume();segs();}); };
   segs();
+  const kb=document.createElement('div'); kb.innerHTML='<div class="label">CONTROLS</div><button class="ghost" style="width:100%">KEYBINDS…</button>'; kb.querySelector('button').addEventListener('click',openKeybinds); el.appendChild(kb);
 }
 function renderDeploy(){ renderLoadCards($('dLoads'),deploySel.load,i=>{ deploySel.load=i; renderDeploy(); },()=>{ if(!$('dGo').disabled) $('dGo').click(); }); }
 function renderSpawns(){
@@ -3212,6 +3213,55 @@ addEventListener('pointerup',()=>{ drag=null; });
 function hideAllUI(){ for(const id of ['title','lobby','loadouts','pick','deploy','pause','end','setModal','modeModal','netModal','wpnModal','mapModal','frModal']) $(id).hidden=true; }
 function showTitle(){ hideAllUI(); state='title'; $('title').hidden=false; $('hud').hidden=true; hideTouch(); unlockMouse(); }
 function showLobby(){ hideAllUI(); state='lobby'; $('lobby').hidden=false; $('hud').hidden=true; hideTouch(); unlockMouse(); if(vm) vm.visible=false; renderLobbyUI(); }
+/* ---- custom keybinds ----
+   settings.binds maps an action's default key code -> the key the player chose (or '' for unbound).
+   A capture-phase listener rewrites each key event's code to the action's default code, so every
+   game handler keeps working unchanged. Mouse side buttons (Mouse4/Mouse5) can be bound too. */
+const KB_ACTIONS=[
+ ['Movement',[['KeyW','Move forward'],['KeyS','Move back'],['KeyA','Move left / turn left'],['KeyD','Move right / turn right'],['ShiftLeft','Sprint'],['Space','Jump / vault / helicopter up'],['KeyC','Crouch / helicopter down'],['ControlLeft','Stance (double-tap = lie down)'],['KeyZ','Lie down'],['KeyQ','Lean left'],['KeyE','Lean right']]],
+ ['Combat',[['KeyR','Reload'],['KeyF','Use / vehicle / melee / revive'],['KeyG','Grenade'],['KeyT','Smoke grenade'],['KeyV','Spot enemy'],['KeyH','Inspect weapon'],['KeyX','Heal (Battle Royale)'],['Digit1','Weapon slot / seat 1'],['Digit2','Weapon slot / seat 2']]],
+ ['Other',[['KeyB','Push to talk'],['Tab','Scoreboard'],['KeyM','Mute sound'],['KeyP','Pause']]]];
+const KB_ALL=KB_ACTIONS.flatMap(g=>g[1].map(a=>a[0]));
+let KB_MAP={}, kbCap=null;
+const kbEff=d=>{ const b=settings.binds&&settings.binds[d]; return b===undefined?d:b; };
+function kbName(c){ if(!c) return '—'; if(/^Key[A-Z]$/.test(c)) return c.slice(3); if(/^Digit\d$/.test(c)) return c.slice(5); if(/^Numpad\d$/.test(c)) return 'NUM '+c.slice(6); if(/^F\d+$/.test(c)) return c;
+  return ({ShiftLeft:'L SHIFT',ShiftRight:'R SHIFT',ControlLeft:'L CTRL',ControlRight:'R CTRL',AltLeft:'L ALT',AltRight:'R ALT',Space:'SPACE',Tab:'TAB',CapsLock:'CAPS',Enter:'ENTER',Backquote:'`',Minus:'-',Equal:'=',BracketLeft:'[',BracketRight:']',Semicolon:';',Quote:"'",Comma:',',Period:'.',Slash:'/',Backslash:'\\',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Mouse4:'MOUSE 4',Mouse5:'MOUSE 5',Insert:'INS',Delete:'DEL',Home:'HOME',End:'END',PageUp:'PG UP',PageDown:'PG DN'})[c]||c.toUpperCase(); }
+function kbBuild(){ const M={}; for(const d of KB_ALL){ const b=kbEff(d); if(b&&b!==d) M[b]=d; }
+  for(const d of KB_ALL){ if(kbEff(d)!==d&&!(d in M)) M[d]='KbNone'; } KB_MAP=M; kbHints(); }
+function kbSet(d,code){ settings.binds=settings.binds||{}; const old=kbEff(d);
+  if(code) for(const o of KB_ALL) if(o!==d&&kbEff(o)===code) settings.binds[o]=old;   // taken: swap the two
+  settings.binds[d]=code; for(const o of KB_ALL) if(settings.binds[o]===o) delete settings.binds[o];
+  saveSettings(); kbBuild(); }
+const kbTyping=e=>e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA');
+function kbCapture(code){ const d=kbCap; kbCap=null; if(code) kbSet(d,code); kbRender(); }
+function kbRemap(e){ if(kbCap){ if(e.type==='keydown'){ kbCapture(e.code==='Escape'?null:e.code); } e.preventDefault(); e.stopImmediatePropagation(); return; }
+  if(!$('kbModal').hidden&&e.type==='keydown'&&e.code==='Escape'){ $('kbModal').hidden=true; e.stopImmediatePropagation(); return; }
+  if(kbTyping(e)) return; const m=KB_MAP[e.code]; if(m!==undefined) Object.defineProperty(e,'code',{value:m,configurable:true}); }
+addEventListener('keydown',kbRemap,true); addEventListener('keyup',kbRemap,true);
+// mouse side buttons act like keys
+const kbBtn=b=>b===3?'Mouse4':b===4?'Mouse5':null;
+addEventListener('mousedown',e=>{ const c=kbBtn(e.button); if(!c) return; e.preventDefault(); if(kbCap){ kbCapture(c); return; } dispatchEvent(new KeyboardEvent('keydown',{code:c})); },true);
+addEventListener('mouseup',e=>{ const c=kbBtn(e.button); if(!c) return; e.preventDefault(); if(!kbCap) dispatchEvent(new KeyboardEvent('keyup',{code:c})); },true);
+addEventListener('auxclick',e=>{ if(kbBtn(e.button)) e.preventDefault(); },true);
+// on-screen key hints follow your binds
+const KB_LABEL={W:'KeyW',A:'KeyA',S:'KeyS',D:'KeyD',F:'KeyF',R:'KeyR',G:'KeyG',T:'KeyT',V:'KeyV',B:'KeyB',X:'KeyX',Z:'KeyZ',C:'KeyC',H:'KeyH',Q:'KeyQ',E:'KeyE',M:'KeyM',P:'KeyP',SPACE:'Space',SHIFT:'ShiftLeft',CTRL:'ControlLeft',TAB:'Tab'};
+let kbObs=null;
+function kbFix(root){ const list=root.tagName==='KBD'?[root]:root.querySelectorAll?root.querySelectorAll('kbd'):[]; for(const k of list){ if(k.dataset.kb) continue; const d=KB_LABEL[k.textContent.trim().toUpperCase()]; if(!d) continue; const b=kbEff(d); if(b!==d){ k.dataset.kb=1; k.textContent=kbName(b); } } }
+function kbHints(){ const any=settings.binds&&Object.keys(settings.binds).length>0; if(any&&!kbObs){ kbObs=new MutationObserver(ms=>{ for(const m of ms) for(const n of m.addedNodes) if(n.nodeType===1) kbFix(n); }); kbObs.observe(document.body,{childList:true,subtree:true}); kbFix(document.body); } else if(!any&&kbObs){ kbObs.disconnect(); kbObs=null; } }
+// the Keybinds window
+(function(){ const st=document.createElement('style'); st.textContent=`#kbModal{z-index:60}#kbModal .card{max-width:620px;width:100%}.kbg{margin-top:12px}.kbg h3{font:700 14px var(--f-ui);letter-spacing:.16em;color:var(--amber);margin:14px 0 6px}.kbr{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}.kbr span{font:500 16px var(--f-ui)}.kbr .def{opacity:.45;font-size:13px;margin-left:8px}.kbk{min-width:120px;font:700 15px var(--f-ui);letter-spacing:.08em;background:rgba(255,255,255,.06);color:var(--text);border:1px solid var(--line-hi);padding:7px 12px;cursor:pointer}.kbk.ch{border-color:var(--amber);color:var(--amber)}.kbk.cap{background:var(--amber);color:#1a1606;animation:kbp 1s infinite}.kbk.none{opacity:.5}@keyframes kbp{50%{opacity:.6}}.kbtip{font:500 14px var(--f-ui);opacity:.7;margin-top:4px}`; document.head.appendChild(st);
+  const o=document.createElement('div'); o.className='overlay'; o.id='kbModal'; o.hidden=true;
+  o.innerHTML='<div class="card"><h2>Keybinds</h2><div class="kbtip">Click an action, then press the key (or mouse side button) you want. Esc cancels. If the key is already used, the two actions swap.</div><div id="kbList"></div><div class="actions"><button class="ghost" id="kbReset">RESET ALL</button><button class="go" id="kbDone">DONE</button></div></div>';
+  document.body.appendChild(o);
+  $('kbDone').addEventListener('click',()=>{ kbCap=null; o.hidden=true; });
+  $('kbReset').addEventListener('click',()=>{ kbCap=null; settings.binds={}; saveSettings(); kbBuild(); kbRender(); });
+  $('kbList').addEventListener('click',e=>{ const b=e.target.closest('[data-kb]'); if(b){ kbCap=kbCap===b.dataset.kb?null:b.dataset.kb; kbRender(); return; } const u=e.target.closest('[data-unb]'); if(u){ kbCap=null; kbSet(u.dataset.unb,''); kbRender(); } });
+  $('kbList').addEventListener('contextmenu',e=>{ const b=e.target.closest('[data-kb]'); if(b){ e.preventDefault(); kbCap=null; kbSet(b.dataset.kb,''); kbRender(); } });
+  kbBuild(); })();
+function kbRender(){ $('kbList').innerHTML=KB_ACTIONS.map(([g,acts])=>`<div class="kbg"><h3>${g.toUpperCase()}</h3>`+acts.map(([d,l])=>{ const b=kbEff(d), cap=kbCap===d;
+    return `<div class="kbr"><span>${esc(l)}${b!==d?`<span class="def">default ${kbName(d)}</span>`:''}</span><button class="kbk${cap?' cap':b!==d?' ch':''}${!b?' none':''}" data-kb="${d}" title="Right-click to unbind">${cap?'PRESS A KEY…':esc(kbName(b))}</button></div>`; }).join('')+'</div>').join(''); }
+function openKeybinds(){ kbCap=null; kbRender(); $('kbModal').hidden=false; }
+
 function openSettings(){ renderSettings($('sSet'),'s'); $('setModal').hidden=false; }
 function loCardInner(lo,i){ const Wp=WEAPONS[lo.wpn], at=Object.keys(lo.att).map(s=>ATT[s].opts[lo.att[s]].name);
   return `<span class="ln">${esc(lo.name)}${i!==undefined?`<kbd>${(i+1)%10}</kbd>`:''}</span><span class="lw">${Wp.full}</span><span class="la">${OPTICS[lo.opt].name}${at.length?' · '+at.join(' · '):''}</span>`; }
@@ -5007,7 +5057,7 @@ const nregOwner=n=>{ const v=settings.nreg[unKey(n)]; return v?v[0]:null; };
 if(settings.uname) nregPut(settings.uname,settings.uid);
 const isFriend=id=>settings.friends.some(f=>f.id===id);
 const newUid=()=>Array.from({length:8},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.random()*31|0]).join('');
-const GAME_VER=44;
+const GAME_VER=45;
 let soLegacy=0, soMine=0;
 function lobbyPeers(){ let ps=[]; try{ ps=roomApi?roomApi.peers():[]; }catch(e){} const out=new Map(); soLegacy=0; soMine=0;
   for(const p of ps){ if(p.sameTab||p.kind!=='viewer') continue; const q=p.presence;

@@ -1,5 +1,16 @@
 [
  {
+  "version": 45,
+  "date": "2026-12-12",
+  "title": "Custom keybinds",
+  "items": [
+   "Settings → KEYBINDS: change the key for any action",
+   "Click an action and press a new key; mouse side buttons work too",
+   "If the key is already used, the two actions swap. Right-click to unbind, RESET ALL for defaults",
+   "On-screen key hints update to show your keys"
+  ]
+ },
+ {
   "version": 44,
   "date": "2026-12-12",
   "title": "Easier helicopters, bigger crashes",
