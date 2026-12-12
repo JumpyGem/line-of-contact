@@ -2193,7 +2193,7 @@ function tryFire(u){
   return true;
 }
 function damage(u,dmg,src,tag,head){
-  if(!u.alive||u.inv>0) return; if(u.veh&&VT[u.veh.t]&&VT[u.veh.t].shield) return;
+  if(!u.alive||u.inv>0) return; if(u.veh&&VT[u.veh.t]&&VT[u.veh.t].shield&&tag!=='COCKPIT SHOT') return;
   if(u.remote){ // someone else's soldier: report the hit, their machine applies it
     if(net.on&&src&&!src.remote){ netHit(u,dmg,src,tag,head); if(src.isPlayer){ hitMark=.18; hitHead=!!head; sfxTick(head); if(ZM.on&&u.zombie) zmPts(10); } } return; }
   if(u.downed) return;
@@ -2239,7 +2239,7 @@ function updateThrow(u,dt){ const th=u.throwSt; if(!th) return; th.t+=dt;
   else if(th.phase==='throw'){ if(!th.done&&th.t>=.09){ th.done=true; const d=throwDist(u); throwGrenade(u,u.x+Math.cos(u.a)*d,u.y+Math.sin(u.a)*d,th.kind); } if(th.t>=.32){ th.phase='recover'; th.t=0; } }
   else if(th.t>=.32) u.throwSt=null; }
 function explode(x,y,team,owner,r,maxD,tag,zz){ const gz0=zz!==undefined?zz:terrH(x,y);
-  if((BR.on||WZ.on)&&BR.veh) for(const v of BR.veh){ if(v.dead) continue; const d=Math.hypot(v.x-x,v.y-y,(v.z+VT[v.t].h*.4-gz0)*.6); if(d<r&&d>1) vehDamage(v,maxD*(1-d/r)*1.6,owner,false); }
+  if((BR.on||WZ.on)&&BR.veh) for(const v of BR.veh){ if(v.dead) continue; const d=Math.hypot(v.x-x,v.y-y,(v.z+VT[v.t].h*.4-gz0)*.6); if(d<r&&d>1){ const dd=maxD*(1-d/r)*1.6; vehDamage(v,dd,owner,false,HELI(v)?heliZone(v,x,y,gz0):0,dd); } }
   for(const u of units){ if(!u.alive||u.team===team||u.remote) continue; const d=Math.hypot(u.x-x,u.y-y,u.z-gz0); if(d<r&&losZ(x,y,gz0+6,u.x,u.y,u.z+u.h*.5)) damage(u,maxD*Math.pow(1-d/r,.7)+6,owner,tag);
     else if(d<r*1.8) u.supp=Math.min(1,u.supp+.4); }
   scorch(x,y,r*.5);
@@ -2607,12 +2607,14 @@ function updateBullets(dt){
       const sx=nx-b.x, sy=ny-b.y, L2=sx*sx+sy*sy; if(L2>0){ const tp=((bp.x-b.x)*sx+(bp.y-b.y)*sy)/L2; if(tp>0&&tp<=1){ const px=b.x+sx*tp,py=b.y+sy*tp, dd=Math.hypot(bp.x-px,bp.y-py);
         if(dd<55&&dd>R*.8){ u.supp=Math.min(1,u.supp+b.supp); if(u.isPlayer){ sfxCrack(px,py); } else if(b.owner) u.ai.threat=b.quiet?{x:px+rand(-160,160),y:py+rand(-160,160),t:gt}:{x:b.owner.x,y:b.owner.y,t:gt}; } } }
     }
-    let hv=null; if(BR.on||WZ.on) for(const v of BR.veh){ if(v.dead||(b.owner&&b.owner.veh===v)||v.x+70<minx||v.x-70>maxx||v.y+70<miny||v.y-70>maxy) continue; const t=segCircle(b.x,b.y,nx,ny,v.x,v.y,VT[v.t].r);
-      if(t!==null&&t<th){ const zt=b.z+(nz-b.z)*t; if(zt>=v.z&&zt<=v.z+VT[v.t].h){ th=t; hv=v; hit=null; hu=null; } } }
+    let hv=null, hvZ=0; if(BR.on||WZ.on) for(const v of BR.veh){ const ex=HELI(v)?270:70; if(v.dead||(b.owner&&b.owner.veh===v)||v.x+ex<minx||v.x-ex>maxx||v.y+ex<miny||v.y-ex>maxy) continue;
+      if(ex>70){ const tx=v.x-Math.cos(v.a)*195, ty=v.y-Math.sin(v.a)*195, t2=segCircle(b.x,b.y,nx,ny,tx,ty,48); if(t2!==null&&t2<th){ const zt=b.z+(nz-b.z)*t2; if(zt>=v.z+35&&zt<=v.z+125){ th=t2; hv=v; hvZ=1; hit=null; hu=null; } } }
+      const t=segCircle(b.x,b.y,nx,ny,v.x,v.y,VT[v.t].r);
+      if(t!==null&&t<th){ const zt=b.z+(nz-b.z)*t; if(zt>=v.z&&zt<=v.z+VT[v.t].h){ th=t; hv=v; hvZ=0; hit=null; hu=null; } } }
     { const g1=terrH(nx,ny); if(nz<g1){ const g0=terrH(b.x,b.y), tg=clamp((b.z-g0)/Math.max(1e-6,(b.z-g0)-(nz-g1)),0,1); if(tg<th){th=tg;hit=null;hu=null;gr=true;} } }
     if(hit||hu||gr||hv){ const hx=b.x+(nx-b.x)*th, hy=b.y+(ny-b.y)*th, hz=b.z+(nz-b.z)*th;
       if(hu){ if(!b.vis){ if(b.shot&&!b.shot.hit){ b.shot.hit=true; stats.hits++; } damage(hu,b.dmg*(head?(b.pel>1?1.4:2):1),b.owner,b.tag,head); } }
-      else if(hv){ if(!b.vis&&b.owner&&!b.owner.remote) vehDamage(hv,b.dmg*.5*(VT[hv.t].arm??1),b.owner,true); for(let k=0;k<4;k++) pushPart({add:true,x:hx,y:hy,z:hz,vx:rand(-120,120),vy:rand(-120,120),vz:rand(20,140),grav:300,life:.2,max:.2,s:2.4,c:[1,.9,.6],a:1}); }
+      else if(hv){ if(!b.vis&&b.owner&&!b.owner.remote) { vehDamage(hv,b.dmg*.5*(VT[hv.t].arm??1),b.owner,true); apacheCockpit(hv,b,hx,hy,hz); if(HELI(hv)&&b.owner&&!b.owner.remote&&!b.vis){ const zn=hvZ||heliZone(hv,hx,hy,hz); if(zn) vehDamage(hv,0,b.owner,true,zn,b.dmg*.9); } } for(let k=0;k<4;k++) pushPart({add:true,x:hx,y:hy,z:hz,vx:rand(-120,120),vy:rand(-120,120),vz:rand(20,140),grav:300,life:.2,max:.2,s:2.4,c:[1,.9,.6],a:1}); }
       else { const c=gr?[.45,.4,.3]:hit.t==='hedge'?[.3,.45,.22]:hit.t==='bags'?[.6,.53,.38]:[.6,.58,.52];
         for(let k=0;k<3;k++) pushPart({add:true,x:hx,y:hy,z:hz,vx:rand(-90,90),vy:rand(-90,90),vz:rand(20,120),grav:300,life:.15,max:.15,s:2,c:[1,.85,.6],a:1});
         pushPart({x:hx,y:hy,z:hz,vx:-b.vx*.02,vy:-b.vy*.02,vz:15,life:.7,max:.7,s:7,grow:1.5,c,a:.55}); }
@@ -4340,11 +4342,14 @@ function vehUse(){ const u=player; if(!(BR.on||WZ.on)||!u||!u.alive||u.para||sta
   if(u.veh){ vehExit(u); return true; }
   const v=vehNear(u); if(!v) return false; const it=BR.on&&brNearLoot(u); if(it&&Math.hypot(it.x-u.x,it.y-u.y)<Math.hypot(v.x-u.x,v.y-u.y)-20) return false;
   return vehEnter(u,v); }
-function vehDamage(v,dmg,src,local){ if(v.dead) return; v.hp-=dmg; if(local&&net.on) netSend('vd',v.id,Math.round(dmg)); if(v.hp<=0) vehDestroy(v,src); }
+function vehDamage(v,dmg,src,local,zn,zd){ if(v.dead) return; zn=zn|0; if(v.down&&zn!==9) return; if(src) v.killer=src;
+  v.hp-=dmg; if(zn>=1&&zn<=3) heliZoneHit(v,zn,zd||dmg); if(local&&net.on) netSend('vd',v.id,Math.round(dmg),zn,Math.round(zd||0));
+  if(v.hp<=0){ if(HELI(v)&&!v.down&&v.z>vehGround(v)+60){ v.down=true; v.hp=1; v.downT=0; if(v.seats.some(u=>u&&u.isPlayer)) feedMsg("⚠ HIT — GOING DOWN! Press F to bail out"); } else vehDestroy(v,src); } }
 function vehDestroy(v,src){ if(v.dead) return; v.dead=true; v.spd=0; v.vz=0; v.vx=v.vy=0;
   for(let i=0;i<v.seats.length;i++){ const u=v.seats[i]; if(u){ if(u.isPlayer) vehExit(u,true); else u.veh=null; v.seats[i]=null; } }
   const g=vehGround(v); v.z=g; explode(v.x,v.y,0,src&&!src.remote?src:null,v.t==='jeep'?210:280,v.t==='jeep'?170:220,v.t==='jeep'?'VEHICLE':'CRASH');
   if(v.m){ v.m.g.traverse(o=>{ if(o.isMesh&&o.material!==VM.glass&&o.material!==VM.canopy) o.material=VM.burnt; }); if(v.m.flame){ v.m.flame.visible=false; v.m.core.visible=false; } if(v.m.disc) v.m.disc.visible=false; }
+  if(HELI(v)){ heliDebris(v); v.down=false; return; }
   const c=Math.abs(Math.cos(v.a))>.7, L=v.t==='jeep'?104:HELI(v)?220:260, Wd=v.t==='jeep'?56:HELI(v)?70:110;
   addRect({x:v.x-(c?L/2:Wd/2),y:v.y-(c?Wd/2:L/2),w:c?L:Wd,h:c?Wd:L,t:'wreck',z0:g,h3:g+30}); }
 function vehCollide(v,n,rr){ const c=Math.cos(v.a), s=Math.sin(v.a), half=(n-1)/2; let hit=0;
@@ -4377,7 +4382,7 @@ function jeepDrive(v,u,f,s,dt){
   v.spd=v.vx*c2+v.vy*s2; v.slip=nl; v.accel=acc; v.z=terrH(v.x,v.y); vehRunOver(v,Math.hypot(v.vx,v.vy)); u.fired=false; }
 function heliStick(dx,dy){ const v=player.veh, k=.0011*(settings.sens||3);    // the mouse moves the cyclic stick; it stays where you leave it
   v.cx=clamp((v.cx||0)+dx*k,-1,1); v.cy=clamp((v.cy||0)-dy*k*(settings.invert?-1:1),-1,1); player.lookT=gt; }
-function heliFly(v,u,f,s,up,dn,dt){ const g=vehGround(v), air=v.z>g+3, k=d=>Math.min(1,dt*d), GR=196;   // 196 u/s² = 9.8 m/s²
+function heliFly(v,u,f,s,up,dn,dt){ if(v.down){ heliCrash(v,dt); u.a=v.a; u.fired=false; return; } const g=vehGround(v), air=v.z>g+3, k=d=>Math.min(1,dt*d), GR=196;   // 196 u/s² = 9.8 m/s²
   v.rpm=Math.min(1,v.rpm+dt/3.5);                                   // engine spool-up
   if(touch.on){ v.cx=s; v.cy=f; }
   v.cx=v.cx||0; v.cy=v.cy||0; if(v.col==null) v.col=0;
@@ -4385,11 +4390,11 @@ function heliFly(v,u,f,s,up,dn,dt){ const g=vehGround(v), air=v.z>g+3, k=d=>Math
   const MAXT=.5;                                                      // ~29° of disc tilt at full stick
   const tp=air?-v.cy*MAXT:0, tr=air?v.cx*MAXT:0; v.p+=(tp-v.p)*k(3); v.roll+=(tr-v.roll)*k(3);
   // tail rotor (A/D) plus the tail fin weathervaning the nose into the airflow
-  const yawIn=touch.on?0:(keys.KeyD?1:0)-(keys.KeyA?1:0); v.yr=(v.yr||0)+(yawIn*1.2-(v.yr||0))*k(3);
+  const yawIn=touch.on?0:(keys.KeyD?1:0)-(keys.KeyA?1:0); const yT=v.tailOut?(air?.9+v.col*4.4:0)+yawIn*.3:yawIn*1.2; v.yr=(v.yr||0)+(yT-(v.yr||0))*k(v.tailOut?1:3);
   const hv=Math.hypot(v.vx,v.vy); if(air&&hv>250) v.a+=angDiff(v.a,Math.atan2(v.vy,v.vx))*Math.min(1,dt*hv/1400);
   v.a+=v.yr*dt; u.a=v.a;
   // rotor thrust along the tilted disc: tilt forward and you lose some lift, so add power
-  const T=v.col*2.05*GR*(v.rpm>.6?(v.rpm-.6)/.4:0)*(1+Math.max(0,.12-(v.z-g)/2000));  // a little ground effect
+  const T=v.col*2.05*GR*(v.rpm>.6?(v.rpm-.6)/.4:0)*(1+Math.max(0,.12-(v.z-g)/2000))*(v.engD===2?.42:v.engD===1?.82:1)*(v.rotD?.9:1); if(v.rotD&&air){ v.p+=rand(-.025,.025); v.roll+=rand(-.03,.03); }  // a little ground effect
   const c=Math.cos(v.a), sn=Math.sin(v.a), sp=Math.sin(-v.p), sr=Math.sin(v.roll), cz=Math.cos(v.p)*Math.cos(v.roll);
   v.vx+=(c*sp-sn*sr)*T*dt; v.vy+=(sn*sp+c*sr)*T*dt; v.vz+=(cz*T-GR)*dt;
   const dq=1-Math.min(.5,dt*(.04+hv*4.6e-5)); v.vx*=dq; v.vy*=dq; v.vz*=Math.exp(-dt*.7);   // parasitic drag; top speed ≈ 260 km/h
@@ -4439,12 +4444,12 @@ function bombUpdate(dt){ for(let i=brBombs.length-1;i>=0;i--){ const b=brBombs[i
 /* ---- everyone's view of every vehicle ---- */
 function vehUpdate(dt){
   for(const v of BR.veh){ if(v.dead){ if(Math.random()<dt*6) pushPart({x:v.x+rand(-20,20),y:v.y+rand(-20,20),z:v.z+20,vx:rand(-10,10),vy:rand(-10,10),vz:rand(30,60),life:rand(2,3.5),max:3.5,s:rand(26,44),grow:1.8,c:[.12,.12,.12],a:.45}); continue; }
-    const drv=v.seats[0];
+    if(HELI(v)) heliFxTick(v,dt); const drv=v.seats[0];
     if(drv&&drv.isPlayer){ /* flown in updatePlayer */ }
     else if(drv&&WZ.on&&drv.bot&&!drv.remote) wzBotDrive(v,drv,dt);
     else if(drv&&drv.remote){ const k=Math.min(1,dt*10); if(Math.hypot(v.tx-v.x,v.ty-v.y)>400){ v.x=v.tx; v.y=v.ty; if(v.tz!=null) v.z=v.tz; } v.x+=(v.tx-v.x)*k; v.y+=(v.ty-v.y)*k; v.a+=angDiff(v.a,v.ta)*k; v.spd=v.tspd||0; v.rpm=1;
       if(v.t==='jeep'||v.t==='tank') v.z=terrH(v.x,v.y); else { if(v.tz!=null) v.z+=(v.tz-v.z)*k; v.p+=((v.tp||0)-v.p)*k; } }
-    else { v.spd*=Math.exp(-dt*3); v.rpm=Math.max(0,v.rpm-dt/6);
+    else if(v.down) heliCrash(v,dt); else { v.spd*=Math.exp(-dt*3); v.rpm=Math.max(0,v.rpm-dt/6);
       if(v.t==='jeep'||v.t==='tank'){ v.z=terrH(v.x,v.y); v.vx*=Math.exp(-dt*3); v.vy*=Math.exp(-dt*3); }
       else { const g=vehGround(v); if(v.z>g+1){ v.vz-=GRAV*.8*dt; v.x+=v.vx*dt; v.y+=v.vy*dt; v.vx*=Math.exp(-dt*.4); v.vy*=Math.exp(-dt*.4); v.z+=v.vz*dt; v.roll+=dt*.6; if(v.z<=g){ const hard=-v.vz>420; v.z=g; v.vz=0; v.vx=v.vy=0; if(hard) vehDestroy(v,null); } } else { v.z=g; v.vx=v.vy=0; v.vz=0; v.p*=.9; v.roll*=.9; } } }
     for(let i=0;i<v.seats.length;i++){ const u=v.seats[i]; if(!u) continue; if(!u.alive||u.veh!==v){ v.seats[i]=null; continue; } if(u.remote) continue; const p=vehSeatPos(v,i); u.x=p.x; u.y=p.y; u.z=v.z+VT[v.t].seatH; u.vx=v.vx||Math.cos(v.a)*v.spd; u.vy=v.vy||Math.sin(v.a)*v.spd; }
@@ -4483,9 +4488,9 @@ function vehOverlay(c,cx,cy){ const p=player, v=p.veh; if(!v) return; if(wzVehOv
     c.fillStyle='rgba(180,255,190,.95)'; c.beginPath(); c.arc(bx+(v.cx||0)*30,by-(v.cy||0)*30,5,0,TAU); c.fill();
     const gx=cx-160, gy=cy+70; c.strokeStyle='rgba(180,255,190,.6)'; c.strokeRect(gx-6,gy-60,12,60); c.fillRect(gx-6,gy-60*(v.col||0),12,60*(v.col||0));
     c.font='700 13px "Barlow Condensed", sans-serif'; c.textAlign='center'; c.fillText('POWER',gx,gy+16); c.fillText('CYCLIC',bx,by+46);
-    if(v.rpm<.85){ c.fillStyle='#f0c04a'; c.font='800 20px "Barlow Condensed", sans-serif'; c.fillText('ROTOR SPINNING UP '+Math.round(v.rpm*100)+'%',cx,cy+110); } } }
+    { const w=[v.down&&'GOING DOWN — F TO BAIL',v.tailOut&&'TAIL ROTOR OUT',v.engD===2?'ENGINE OUT':v.engD===1&&'ENGINE DAMAGED',v.rotD&&'ROTOR DAMAGED'].filter(Boolean); if(w.length){ c.fillStyle=(performance.now()/300|0)%2?'#ff5a4a':'#ffb0a0'; c.font='800 22px "Barlow Condensed", sans-serif'; c.textAlign='center'; c.fillText('⚠ '+w.join(' · '),cx,cy-120); } } if(v.rpm<.85){ c.fillStyle='#f0c04a'; c.font='800 20px "Barlow Condensed", sans-serif'; c.fillText('ROTOR SPINNING UP '+Math.round(v.rpm*100)+'%',cx,cy+110); } } }
 function vehSync3D(){ const cx=camera.position.x, cz=camera.position.z;
-  for(const v of BR.veh){ const m=v.m; if(!m) continue; const vis=Math.hypot(v.x-cx,v.y-cz)<(v.t==='jeep'?3200:4800); m.g.visible=vis; if(!vis) continue;
+  for(const v of BR.veh){ const m=v.m; if(!m) continue; const vis=Math.hypot(v.x-cx,v.y-cz)<(v.t==='jeep'?3200:4800); m.g.visible=vis&&!m.gone; if(!m.g.visible) continue;
     m.g.position.set(v.x,v.z,v.y);
     if(v.t==='jeep'){ const c=Math.cos(v.a), s=Math.sin(v.a), hf=terrH(v.x+c*40,v.y+s*40), hb=terrH(v.x-c*40,v.y-s*40), hl=terrH(v.x-s*25,v.y+c*25), hr=terrH(v.x+s*25,v.y-c*25);
       m.g.rotation.order='YZX'; m.g.rotation.set(v.dead?.08:Math.atan2(hr-hl,50),-v.a,Math.atan2(hf-hb,80));
@@ -4524,6 +4529,42 @@ Object.assign(VT,{
   apache:{name:'Apache',hp:1150,r:58,h:84,seatH:44,seats:[[66,0],[112,0]],cam:[420,130],push:62,gunSeat:1,shield:true,arm:.45},
   tank:{name:'tank',hp:2100,r:66,h:66,seatH:26,seats:[[-6,0],[-24,12]],cam:[330,120],push:70,gunSeat:1,shield:true,arm:.03}});
 VT.heli.arm=.8; VT.jeep.arm=1; VT.jet.arm=.7;
+const AP_RK=16, AP_RK_T=25;   // Apache rocket pods: 16 rockets, 25 s to rearm
+// close-range bullets that pass through an Apache's canopy hit the crew member sitting there
+function apacheCockpit(v,b,hx,hy,hz){ if(v.t!=='apache'||!b.owner||Math.hypot(b.owner.x-v.x,b.owner.y-v.y)>1000) return;
+  const L=Math.hypot(b.vx,b.vy,b.vz)||1, dx=b.vx/L, dy=b.vy/L, dz=b.vz/L, c=Math.cos(v.a), s=Math.sin(v.a);
+  for(const [i,lx,lz] of [[1,118,66],[0,70,70]]){ const u=v.seats[i]; if(!u||!u.alive||u.team===b.team) continue;
+    const px=v.x+c*lx-hx, py=v.y+s*lx-hy, pz=v.z+lz-hz, t=px*dx+py*dy+pz*dz; if(t<-10||t>420) continue;
+    if(Math.hypot(px-dx*t,py-dy*t,pz-dz*t)<19){ damage(u,b.dmg*.9,b.owner,'COCKPIT SHOT',false); return; } } }
+/* ---- where a helicopter is hit matters ----
+   tail boom / tail rotor -> tail rotor fails, the torque spins the airframe (less power = slower spin)
+   engine (behind the cockpit, up top) -> smokes and loses power; destroyed = engine out, it sinks
+   main rotor -> shakes and loses some lift.  Shot down in the air -> spins all the way to the ground, then blows up. */
+const HZ_N=['','TAIL ROTOR','ENGINE','MAIN ROTOR'];
+function heliZone(v,hx,hy,hz){ const c=Math.cos(v.a), s=Math.sin(v.a), dx=hx-v.x, dy=hy-v.y, lx=dx*c+dy*s, lz=hz-v.z;
+  if(lx<-120) return 1; if(lz>VT[v.t].h*.95) return 3; if(lx<20&&lz>VT[v.t].h*.5) return 2; return 0; }
+function heliZoneHit(v,zn,dmg){ if(!zn||!HELI(v)||v.dead) return; v.dz=v.dz||[0,0,0,0]; v.dz[zn]+=dmg; const H=VT[v.t].hp, was=v.zs||0;
+  if(zn===1&&v.dz[1]>H*.22) v.tailOut=true;
+  if(zn===2) v.engD=v.dz[2]>H*.42?2:v.dz[2]>H*.18?1:(v.engD||0);
+  if(zn===3&&v.dz[3]>H*.2) v.rotD=true;
+  const now=(v.tailOut?1:0)+(v.engD||0)+(v.rotD?1:0); v.zs=now;
+  if(now>was&&v.seats.some(u=>u&&u.isPlayer)){ const m=v.tailOut&&!(was&1)?'TAIL ROTOR LOST — LOWER POWER TO SLOW THE SPIN':v.engD===2?'ENGINE FAILURE — AUTOROTATE DOWN':v.engD===1?'ENGINE HIT — POWER REDUCED':'MAIN ROTOR DAMAGED'; feedMsg('⚠ '+m); } }
+function heliFxTick(v,dt){ if(v.dead) return; const sm=v.down?14:v.engD===2?9:v.engD===1||v.tailOut?4:0; if(sm&&Math.random()<dt*sm){ const top=v.z+VT[v.t].h*.8;
+  pushPart({x:v.x+rand(-12,12),y:v.y+rand(-12,12),z:top,vx:rand(-15,15),vy:rand(-15,15),vz:rand(10,40),life:rand(2,3.5),max:3.5,s:rand(24,40),grow:2,c:v.down||v.engD===2?[.08,.08,.08]:[.3,.3,.3],a:.5});
+  if(v.down&&Math.random()<.6) pushPart({add:true,x:v.x,y:v.y,z:top-10,vx:rand(-20,20),vy:rand(-20,20),vz:rand(0,30),life:.35,max:.35,s:rand(18,30),c:[1,.55,.15],a:.9}); } }
+// shot down: power gone, torque spins it faster and faster, it falls and wobbles, then hits the ground and explodes
+function heliCrash(v,dt){ const g=vehGround(v), GR=196; v.downT=(v.downT||0)+dt; v.rpm=Math.max(.86,v.rpm-dt*.05);
+  v.yr=Math.min(7,(v.yr||0)+dt*(2.6+v.downT*.6)); v.a+=v.yr*dt;
+  v.roll+=(Math.sin(v.downT*2.3)*.35+.15-v.roll)*Math.min(1,dt*2); v.p+=(Math.cos(v.downT*1.7)*.25-.1-v.p)*Math.min(1,dt*2);
+  v.vz-=GR*.62*dt; v.vz=Math.max(v.vz,-900); const d=Math.exp(-dt*.5); v.vx*=d; v.vy*=d; v.vx+=Math.cos(v.a)*60*dt; v.vy+=Math.sin(v.a)*60*dt;
+  v.x+=v.vx*dt; v.y+=v.vy*dt; v.z+=v.vz*dt; v.spd=Math.hypot(v.vx,v.vy);
+  if(v.z<=g+2||v.downT>14||vehCollide(v,3,34)>60){ v.z=Math.max(g,Math.min(v.z,g+400)); v.down=false; vehDamage(v,99999,v.killer||null,true,9); } }
+function heliDebris(v){ if(!v.m) return; const g=vehGround(v), mat=VM.burnt; v.debris=[];
+  const parts=[[new THREE.BoxGeometry(110,46,56),0,0],[new THREE.BoxGeometry(150,6,10),rand(80,160),rand(0,TAU)],[new THREE.BoxGeometry(90,14,14),rand(90,170),rand(0,TAU)]];
+  if(Math.random()<.6) parts.push([new THREE.BoxGeometry(40,26,30),rand(60,140),rand(0,TAU)]);
+  for(const [geo,r,a] of parts){ const m=new THREE.Mesh(geo,mat); const x=v.x+Math.cos(a)*r, y=v.y+Math.sin(a)*r; m.position.set(x,terrH(x,y)+geo.parameters.height*.4,y); m.rotation.set(rand(-.3,.3),rand(0,TAU),rand(-.4,.4)); m.castShadow=true; scene.add(m); v.debris.push(m); }
+  v.m.g.visible=false; v.m.gone=true; }
+function heliClearDebris(v){ if(v.debris){ for(const m of v.debris){ scene.remove(m); m.geometry.dispose(); } v.debris=null; } }
 function HELI(v){ return v.t==='heli'||v.t==='apache'; }
 const vehCrew=u=>!!(u&&u.veh&&(u.seat===0||VT[u.veh.t].gunSeat===u.seat));
 // vehicle weapons fire through the rocket system (net event 'rk' carries the key)
@@ -4595,8 +4636,8 @@ function vehGunner(u,dt){ const v=u.veh, fire=mouse.down||touch.fire; v.mgT=(v.m
     else if(fire&&v.mgT<=0){ v.mgT=.1; v.m230--; const c=Math.cos(v.a), s=Math.sin(v.a); vehShot(u,'v:m230',v.x+c*150,v.y+s*150,v.z+14,u.a+gauss()*.01,u.pitch+gauss()*.008,0); if(u.isPlayer) flashT=.03; } }
   u.fired=false; }
 // Apache pilot: rocket pods fire where the nose points
-function apacheRockets(v,u,dt){ const fire=mouse.down||touch.fire; v.rkT=(v.rkT||0)-dt; v.hydra=v.hydra==null?38:v.hydra;
-  if(v.hydra<=0){ v.hyT=(v.hyT||12)-dt; if(v.hyT<=0){ v.hydra=38; v.hyT=12; } return; }
+function apacheRockets(v,u,dt){ const fire=mouse.down||touch.fire; v.rkT=(v.rkT||0)-dt; v.hydra=v.hydra==null?AP_RK:v.hydra;
+  if(v.hydra<=0){ v.hyT=(v.hyT||AP_RK_T)-dt; if(v.hyT<=0){ v.hydra=AP_RK; v.hyT=AP_RK_T; } return; }
   if(fire&&v.rkT<=0){ v.rkT=.16; v.hydra--; v.pod=-(v.pod||1); const c=Math.cos(v.a), s=Math.sin(v.a), side=v.pod*54;
     vehShot(u,'v:hydra',v.x+c*40-s*side,v.y+s*40+c*side,v.z+34,v.a+gauss()*.012,(v.p||0)-.05+gauss()*.01,Math.hypot(v.vx||0,v.vy||0)); } }
 function vehAimPoint(v,u){ // where the current seat's weapon is pointing, for the reticle
@@ -4609,11 +4650,11 @@ function wzVehOverlay(c,cx,cy,p,v){ if(v.t!=='tank'&&v.t!=='apache') return fals
   c.font='800 16px "Barlow Condensed", sans-serif'; c.textAlign='center'; c.fillStyle='rgba(180,255,190,.95)';
   const hp=Math.max(0,Math.round(v.hp/VT[v.t].hp*100)); let info='HULL '+hp+'%';
   if(v.t==='tank') info+=p.seat===0?(v.gunT>0?' · RELOADING '+v.gunT.toFixed(1):' · MAIN GUN READY'):' · ROOF MG';
-  else info+=p.seat===0?' · ROCKETS '+(v.hydra==null?38:v.hydra)+(v.hydra<=0?' · REARMING':''):' · 30MM '+(v.m230==null?300:v.m230)+(v.m230<=0?' · RELOADING':'');
+  else info+=p.seat===0?' · ROCKETS '+(v.hydra==null?AP_RK:v.hydra)+(v.hydra<=0?' · REARMING '+Math.ceil(v.hyT||AP_RK_T)+'s':''):' · 30MM '+(v.m230==null?300:v.m230)+(v.m230<=0?' · RELOADING':'');
   c.fillText(info,cx,cy-46);
   if(v.t==='apache'&&p.seat===0){ c.save(); const rl=v.roll, pl=v.p*160; c.beginPath(); c.moveTo(cx-90*Math.cos(rl),cy+pl-90*Math.sin(rl)); c.lineTo(cx-25*Math.cos(rl),cy+pl-25*Math.sin(rl)); c.moveTo(cx+25*Math.cos(rl),cy+pl+25*Math.sin(rl)); c.lineTo(cx+90*Math.cos(rl),cy+pl+90*Math.sin(rl)); c.stroke();
     const gx=cx-160, gy=cy+70; c.strokeStyle='rgba(180,255,190,.6)'; c.strokeRect(gx-6,gy-60,12,60); c.fillRect(gx-6,gy-60*(v.col||0),12,60*(v.col||0)); c.font='700 13px "Barlow Condensed", sans-serif'; c.fillText('POWER',gx,gy+16);
-    if(v.rpm<.85){ c.fillStyle='#f0c04a'; c.font='800 20px "Barlow Condensed", sans-serif'; c.fillText('ROTOR SPINNING UP '+Math.round(v.rpm*100)+'%',cx,cy+150); } c.restore(); }
+    { const w=[v.down&&'GOING DOWN — F TO BAIL',v.tailOut&&'TAIL ROTOR OUT',v.engD===2?'ENGINE OUT':v.engD===1&&'ENGINE DAMAGED',v.rotD&&'ROTOR DAMAGED'].filter(Boolean); if(w.length){ c.fillStyle=(performance.now()/300|0)%2?'#ff5a4a':'#ffb0a0'; c.font='800 22px "Barlow Condensed", sans-serif'; c.textAlign='center'; c.fillText('⚠ '+w.join(' · '),cx,cy-120); } } if(v.rpm<.85){ c.fillStyle='#f0c04a'; c.font='800 20px "Barlow Condensed", sans-serif'; c.fillText('ROTOR SPINNING UP '+Math.round(v.rpm*100)+'%',cx,cy+150); } c.restore(); }
   return true; }
 function wzVehHelp(p){ const v=p.veh; if(v.t!=='tank'&&v.t!=='apache') return null; const K=touch.on?'USE':'F', kmh=Math.round(Math.hypot(v.vx||0,v.vy||0)*.18), alt=Math.round((v.z-terrH(v.x,v.y))/20);
   const sw=v.seats.length>1?' · <kbd>1</kbd><kbd>2</kbd>SEAT':'';
@@ -4714,8 +4755,8 @@ function wzVehGen(){ BR.veh=[]; let id=0;
   const mk=(t,x,y,a,team)=>BR.veh.push({id:id++,t,x,y,z:terrH(x,y),a,p:0,roll:0,spd:0,vx:0,vy:0,vz:0,thr:0,rpm:0,steer:0,whl:0,susp:0,hp:VT[t].hp,col:0,tcol:team===1?0:1,
     seats:VT[t].seats.map(()=>null),tx:x,ty:y,ta:a,dead:false,hitT:{},rot:0,team,hx:x,hy:y,ha:a,idleT:-22,deadT:0,awayT:0,tt:a,te:0});
   for(const b of WZ.bases){ const a=b.face>0?0:Math.PI; for(const p of b.pads) mk('apache',p.x,p.y,a,b.team); mk('tank',b.tank.x,b.tank.y,a,b.team); } }
-function wzRespawnVeh(v){ if(v.m){ scene.remove(v.m.g); v.m=null; } for(let i=0;i<v.seats.length;i++){ const u=v.seats[i]; if(u){ if(u.isPlayer) vehExit(u,true); else u.veh=null; } v.seats[i]=null; }
-  Object.assign(v,{x:v.hx,y:v.hy,z:terrH(v.hx,v.hy),a:v.ha,tx:v.hx,ty:v.hy,ta:v.ha,p:0,roll:0,spd:0,vx:0,vy:0,vz:0,rpm:0,hp:VT[v.t].hp,dead:false,col:0,cx:0,cy:0,hydra:38,m230:300,gunT:0,tt:v.ha,te:0,idleT:0,deadT:0,awayT:0,ai:null});
+function wzRespawnVeh(v){ heliClearDebris(v); if(v.m){ scene.remove(v.m.g); v.m=null; } for(let i=0;i<v.seats.length;i++){ const u=v.seats[i]; if(u){ if(u.isPlayer) vehExit(u,true); else u.veh=null; } v.seats[i]=null; }
+  Object.assign(v,{x:v.hx,y:v.hy,z:terrH(v.hx,v.hy),a:v.ha,tx:v.hx,ty:v.hy,ta:v.ha,p:0,roll:0,spd:0,vx:0,vy:0,vz:0,rpm:0,hp:VT[v.t].hp,dead:false,col:0,cx:0,cy:0,hydra:AP_RK,m230:300,down:false,downT:0,tailOut:false,engD:0,rotD:false,dz:null,zs:0,killer:null,yr:0,gunT:0,tt:v.ha,te:0,idleT:0,deadT:0,awayT:0,ai:null});
   v.m=vehMesh(v); }
 const wzBase0=T=>WZ.bases.find(b=>b.team===T)||WZ.bases[0];
 function wzInEnemyBase(u){ const b=wzBase0(-u.team); return Math.abs(u.x-b.x)<500&&Math.abs(u.y-b.y)<500; }
@@ -4776,7 +4817,7 @@ function wzTankAI(v,u,dt,ai){ ai.zT=(ai.zT||0)-dt; if(!ai.z||ai.zT<=0){ ai.z=wzG
   if(t){ const tx=t.u.veh?t.u.veh.x:t.u.x, ty=t.u.veh?t.u.veh.y:t.u.y, d=Math.hypot(tx-v.x,ty-v.y), a=Math.atan2(ty-v.y,tx-v.x)+(ai.err||0), p=Math.atan2(t.z-(v.z+51),d)+d*d*1.1e-8;
     tankAim(v,a,p,dt); if(v.gunT<=0&&Math.abs(angDiff(v.tt,a))<.03&&Math.abs((v.te||0)-clamp(p,-.12,.36))<.03){ tankFire(v,u); ai.err=gauss()*.025; } }
   else tankAim(v,v.a,0,dt); }
-function wzHeliAI(v,u,dt,ai){ v.rpm=Math.min(1,v.rpm+dt/3); const g=terrH(v.x,v.y);
+function wzHeliAI(v,u,dt,ai){ if(v.tailOut&&!v.down&&v.z>terrH(v.x,v.y)+60){ v.down=true; v.downT=0; } if(v.down){ heliCrash(v,dt); return; } v.rpm=Math.min(1,v.rpm+dt/3); const g=terrH(v.x,v.y);
   if(v.rpm<.9){ v.vx=v.vy=v.vz=0; v.z=Math.max(v.z,g); return; }
   ai.zT=(ai.zT||0)-dt; if(!ai.z||ai.zT<=0){ ai.z=wzGoalZone(v,u); ai.zT=25; ai.orb=ai.orb==null?rand(0,TAU):ai.orb; }
   ai.sT=(ai.sT||0)-dt; if(ai.sT<=0){ ai.sT=.5; ai.t=wzTargets(v,u,1900,true); }
@@ -4784,13 +4825,13 @@ function wzHeliAI(v,u,dt,ai){ v.rpm=Math.min(1,v.rpm+dt/3); const g=terrH(v.x,v.
   if(t){ const ox=v.x-t.x, oy=v.y-t.y, od=Math.hypot(ox,oy)||1, R0=1150; dx=t.x+ox/od*R0-v.x; dy=t.y+oy/od*R0-v.y; }
   else { ai.orb+=dt*.16; dx=z.x+Math.cos(ai.orb)*1100-v.x; dy=z.y+Math.sin(ai.orb)*1100-v.y; }
   const dd=Math.hypot(dx,dy)||1, sp=Math.min(t?150:420,dd*.5), k=Math.min(1,dt*.7); v.vx+=(dx/dd*sp-v.vx)*k; v.vy+=(dy/dd*sp-v.vy)*k;
-  const ahead=terrH(v.x+v.vx*2,v.y+v.vy*2), want=Math.max(g,ahead)+(t?400:470), climb=v.z<g+120; v.vz=clamp((want-v.z)*.8,-150,200);
+  const ahead=terrH(v.x+v.vx*2,v.y+v.vy*2), want=Math.max(g,ahead)+(t?400:470), climb=v.z<g+120; v.vz=clamp((want-v.z)*.8,-150,200); if(v.engD===2){ v.vz=-120; v.vx*=.99; v.vy*=.99; }
   if(!climb){ v.x+=v.vx*dt; v.y+=v.vy*dt; } v.z+=v.vz*dt; v.x=clamp(v.x,300,W-300); v.y=clamp(v.y,300,H-300);
   const face=t?Math.atan2(t.y-v.y,t.x-v.x):Math.hypot(v.vx,v.vy)>60?Math.atan2(v.vy,v.vx):v.a; const da=angDiff(v.a,face); v.a+=clamp(da,-.9*dt,.9*dt);
   const c=Math.cos(v.a), s=Math.sin(v.a), fwd=v.vx*c+v.vy*s, lat=-v.vx*s+v.vy*c; v.p+=(-clamp(fwd/1300,-.3,.3)-v.p)*k*2; v.roll+=(clamp(lat/1300+da*.3,-.35,.35)-v.roll)*k*2; v.spd=Math.hypot(v.vx,v.vy); v.col=.55;
   // rocket runs in short bursts at whatever the gunner's not already busy with
-  v.rkT=(v.rkT||0)-dt; v.hydra=v.hydra==null?38:v.hydra; if(v.hydra<=0){ v.hyT=(v.hyT||12)-dt; if(v.hyT<=0){ v.hydra=38; v.hyT=12; } }
-  if(t&&v.hydra>0&&v.rkT<=0&&Math.abs(da)<.07){ const d=Math.hypot(t.x-v.x,t.y-v.y); if(d<1800){ ai.burst=(ai.burst||0)+1; v.rkT=ai.burst%6===0?rand(4,6):.18; v.hydra--; v.pod=-(v.pod||1);
+  v.rkT=(v.rkT||0)-dt; v.hydra=v.hydra==null?AP_RK:v.hydra; if(v.hydra<=0){ v.hyT=(v.hyT||AP_RK_T)-dt; if(v.hyT<=0){ v.hydra=AP_RK; v.hyT=AP_RK_T; } }
+  if(t&&v.hydra>0&&v.rkT<=0&&Math.abs(da)<.07){ const d=Math.hypot(t.x-v.x,t.y-v.y); if(d<1800){ ai.burst=(ai.burst||0)+1; v.rkT=ai.burst%4===0?rand(5,7):.2; v.hydra--; v.pod=-(v.pod||1);
       const side=v.pod*54, tl=d/1500, tx=t.x+t.vx*tl, ty=t.y+t.vy*tl, p=Math.atan2(t.z-(v.z+34),Math.hypot(tx-v.x,ty-v.y))+gauss()*.02;
       vehShot(u,'v:hydra',v.x+c*40-s*side,v.y+s*40+c*side,v.z+34,Math.atan2(ty-v.y,tx-v.x)+gauss()*.025,p,0); } } }
 // gunner seats run by bots (any driver)
@@ -4879,7 +4920,7 @@ function wzApplySnap(a){ if(!Array.isArray(a)) return;
     else if(Math.hypot(v.x-x,v.y-y)>25||Math.abs(v.z-e[3])>25){ v.x=v.tx=x; v.y=v.ty=y; v.z=e[3]; v.a=v.ta=NA(e[4]/100); v.vx=v.vy=v.vz=0; v.spd=0; } } }
 function wzNetHandle(e){ const T=e[1];
   if(T==='V'){ const v=BR.veh[e[2]|0]; if(v&&[e[3],e[4],e[5]].every(fin)){ v.x=v.tx=clamp(NX(e[3]),0,W); v.y=v.ty=clamp(e[4],0,H); v.a=v.ta=NA(e[5]/100); v.spd=0; if(fin(e[6])) v.z=e[6]; } return true; }
-  if(T==='vd'){ const v=BR.veh[e[2]|0]; if(v&&fin(e[3])) vehDamage(v,clamp(e[3],0,800),null,false); return true; }
+  if(T==='vd'){ const v=BR.veh[e[2]|0]; if(v&&fin(e[3])) vehDamage(v,clamp(e[3],0,800),null,false,e[4]|0,clamp(+e[5]||0,0,800)); return true; }
   return false; }
 
 /* --- battle royale online: the host runs the bots, the plane and the circle; everyone
@@ -4899,7 +4940,7 @@ function brNetHandle(e){ const T=e[1];
     BR.loot.push(it); return true; }
   if(T==='V'){ const v=BR.veh[e[2]|0]; if(v&&[e[3],e[4],e[5]].every(fin)){ v.x=v.tx=clamp(e[3],0,W); v.y=v.ty=clamp(e[4],0,H); v.a=v.ta=e[5]/100; v.spd=0; if(fin(e[6])) v.z=e[6]; } return true; }
   if(T==='B'){ if([e[2],e[3],e[4],e[5],e[6],e[7]].every(fin)) brBombs.push({x:e[2],y:e[3],z:e[4],vx:clamp(e[5],-3000,3000),vy:clamp(e[6],-3000,3000),vz:clamp(e[7],-3000,3000),owner:null,team:1}); return true; }
-  if(T==='vd'){ const v=BR.veh[e[2]|0]; if(v&&fin(e[3])) vehDamage(v,clamp(e[3],0,500),null,false); return true; }
+  if(T==='vd'){ const v=BR.veh[e[2]|0]; if(v&&fin(e[3])) vehDamage(v,clamp(e[3],0,500),null,false,e[4]|0,clamp(+e[5]||0,0,800)); return true; }
   return false; }
 // a teammate's vehicle seat, from their presence
 function brPeerVeh(u,vh){ if(u.veh&&(!Array.isArray(vh)||BR.veh[vh[0]|0]!==u.veh||u.seat!==(vh[1]|0))){ if(u.veh.seats[u.seat]===u) u.veh.seats[u.seat]=null; u.veh=null; }
@@ -4958,7 +4999,7 @@ const nregOwner=n=>{ const v=settings.nreg[unKey(n)]; return v?v[0]:null; };
 if(settings.uname) nregPut(settings.uname,settings.uid);
 const isFriend=id=>settings.friends.some(f=>f.id===id);
 const newUid=()=>Array.from({length:8},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.random()*31|0]).join('');
-const GAME_VER=42;
+const GAME_VER=43;
 let soLegacy=0, soMine=0;
 function lobbyPeers(){ let ps=[]; try{ ps=roomApi?roomApi.peers():[]; }catch(e){} const out=new Map(); soLegacy=0; soMine=0;
   for(const p of ps){ if(p.sameTab||p.kind!=='viewer') continue; const q=p.presence;

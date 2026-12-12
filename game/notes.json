@@ -1,5 +1,17 @@
 [
  {
+  "version": 43,
+  "date": "2026-12-12",
+  "title": "Helicopter damage & crashes",
+  "items": [
+   "Apache rocket pods: 16 rockets (was 38), 25 s to rearm (was 12)",
+   "Close-range shots through the Apache canopy now hurt the pilot or gunner",
+   "Where you hit a helicopter matters: tail rotor = it spins, engine = loses power, main rotor = shakes",
+   "Shot-down helicopters spin all the way to the ground, then explode, leaving only a few burnt parts",
+   "Crew get warnings on screen and can press F to bail out while going down"
+  ]
+ },
+ {
   "version": 42,
   "date": "2026-12-12",
   "title": "Warzone",
@@ -29,7 +41,7 @@
   "title": "Mac version",
   "items": [
    "Line of Contact now runs on Mac (Apple Silicon and Intel). Mac and Windows players can squad up together.",
-   "Mac shortcuts: Ctrl \u2318 F fullscreen, \u2318 R reload, \u2318 Q quit. Copy and paste work in text boxes."
+   "Mac shortcuts: Ctrl ⌘ F fullscreen, ⌘ R reload, ⌘ Q quit. Copy and paste work in text boxes."
   ]
  },
  {
@@ -49,7 +61,7 @@
   "date": "2026-12-11",
   "title": "Messages and new soldiers",
   "items": [
-   "Message your friends: Friends \u2192 MESSAGE. If they're offline, the message is kept and sent automatically the next time you're both online.",
+   "Message your friends: Friends → MESSAGE. If they're offline, the message is kept and sent automatically the next time you're both online.",
    "New message pop-up and a red unread count on the FRIENDS button.",
    "Soldiers look better: plate carrier vests with pouches, belts, knee pads, boots, gloves, and helmets with ear protection, goggles and a night-vision mount."
   ]
@@ -59,7 +71,7 @@
   "date": "2026-12-11",
   "title": "Open mic and party markers",
   "items": [
-   "Squad voice now has an Open mic mode: it sends automatically when you talk, no key needed. Settings \u2192 Squad voice \u2192 Open mic.",
+   "Squad voice now has an Open mic mode: it sends automatically when you talk, no key needed. Settings → Squad voice → Open mic.",
    "Open mic sensitivity (Low / Medium / High) in Settings. Holding B still works in Open mic mode.",
    "Your party members on your team show with a green marker and name in the world, a green dot on the minimap, and green on the scoreboard."
   ]
