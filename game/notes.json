@@ -1,5 +1,19 @@
 [
  {
+  "version": 42,
+  "date": "2026-12-12",
+  "title": "Warzone",
+  "items": [
+   "New mode: Warzone. 50 vs 50 on a big wooded valley with a city in the middle and a walled base for each side.",
+   "Seven sectors to capture and hold. Holding more than the enemy drains their tickets. Respawn at your base or any safe sector you hold.",
+   "Each side has two Apache helicopters and a tank. Apache pilot fires rockets, the front seat aims the 30 mm gun. Tank driver aims the main gun with the mouse, second seat mans the roof machine gun. Keys 1 and 2 switch seats.",
+   "Bots crew the vehicles too. Destroyed vehicles come back at base after 45 seconds.",
+   "New rocket launchers: RPG-7, AT4 and Carl Gustaf, in a new Launchers class. They're the best way to kill tanks and helicopters.",
+   "Loadouts are now just Loadout 1, 2 and 3.",
+   "Big maps load much faster."
+  ]
+ },
+ {
   "version": 41,
   "date": "2026-12-11",
   "title": "Usernames",
