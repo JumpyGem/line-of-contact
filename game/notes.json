@@ -1,5 +1,17 @@
 [
  {
+  "version": 49,
+  "date": "2026-12-12",
+  "title": "New mode: Survivor",
+  "items": [
+   "Survivor: three factions (Cobalt, Ember, Viper) of about 33 each fight over a Control Zone in the Warzone valley",
+   "Hold the zone to score; first faction to 100 wins. The zone moves every 5 minutes",
+   "Capture the three radio towers for code digits; holding all three activates the uplink (double scoring and enemies shown on the map)",
+   "Money: you start with $10,000 that carries between matches. Your loadout costs money on each deploy; earn cash from kills, the zone, towers and winning",
+   "Press N to build sandbag cover ($150)"
+  ]
+ },
+ {
   "version": 48,
   "date": "2026-12-12",
   "title": "Audio fix for big fights",
@@ -25,7 +37,7 @@
    "Guided missile every 10 kills: press 4, open the laptop and fly the missile with your mouse; click to boost",
    "Nuke every 25 kills: press 5, pick a spot on the map, watch the launch and the mushroom cloud. Enemies in the red circle die",
    "New grenades in the loadout editor: Semtex (sticky), Molotov (fire), Flashbang and Stun",
-   "Killstreak keys can be changed in Settings → KEYBINDS"
+   "Killstreak keys can be changed in Settings \u2192 KEYBINDS"
   ]
  },
  {
@@ -33,7 +45,7 @@
   "date": "2026-12-12",
   "title": "Custom keybinds",
   "items": [
-   "Settings → KEYBINDS: change the key for any action",
+   "Settings \u2192 KEYBINDS: change the key for any action",
    "Click an action and press a new key; mouse side buttons work too",
    "If the key is already used, the two actions swap. Right-click to unbind, RESET ALL for defaults",
    "On-screen key hints update to show your keys"
@@ -92,7 +104,7 @@
   "title": "Mac version",
   "items": [
    "Line of Contact now runs on Mac (Apple Silicon and Intel). Mac and Windows players can squad up together.",
-   "Mac shortcuts: Ctrl ⌘ F fullscreen, ⌘ R reload, ⌘ Q quit. Copy and paste work in text boxes."
+   "Mac shortcuts: Ctrl \u2318 F fullscreen, \u2318 R reload, \u2318 Q quit. Copy and paste work in text boxes."
   ]
  },
  {
@@ -112,7 +124,7 @@
   "date": "2026-12-11",
   "title": "Messages and new soldiers",
   "items": [
-   "Message your friends: Friends → MESSAGE. If they're offline, the message is kept and sent automatically the next time you're both online.",
+   "Message your friends: Friends \u2192 MESSAGE. If they're offline, the message is kept and sent automatically the next time you're both online.",
    "New message pop-up and a red unread count on the FRIENDS button.",
    "Soldiers look better: plate carrier vests with pouches, belts, knee pads, boots, gloves, and helmets with ear protection, goggles and a night-vision mount."
   ]
@@ -122,7 +134,7 @@
   "date": "2026-12-11",
   "title": "Open mic and party markers",
   "items": [
-   "Squad voice now has an Open mic mode: it sends automatically when you talk, no key needed. Settings → Squad voice → Open mic.",
+   "Squad voice now has an Open mic mode: it sends automatically when you talk, no key needed. Settings \u2192 Squad voice \u2192 Open mic.",
    "Open mic sensitivity (Low / Medium / High) in Settings. Holding B still works in Open mic mode.",
    "Your party members on your team show with a green marker and name in the world, a green dot on the minimap, and green on the scoreboard."
   ]
