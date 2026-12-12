@@ -1,5 +1,19 @@
 [
  {
+  "version": 50,
+  "date": "2026-12-12",
+  "title": "Survivor: shop, inventory and vehicles to buy",
+  "items": [
+   "Fixed Survivor getting stuck when starting with a friend in your squad",
+   "New Supply Shop: buy guns, attachments, grenades, armour, medkits, guided missiles and nukes. Open it from the lobby, the deploy screen, or the Supply Depot in your base (F)",
+   "Character inventory: what you carry into battle. You lose it all when you die; your stash and attachments stay safe",
+   "No free killstreaks or artillery in Survivor: everything is bought",
+   "Vehicles must be bought at your base's Supply Depot: jeep $1,500, helicopter $4,000, tank $8,000, Apache $10,000",
+   "Bigger Survivor map (about 900 m across) with two new towns and a village",
+   "Medkits: press X to heal"
+  ]
+ },
+ {
   "version": 49,
   "date": "2026-12-12",
   "title": "New mode: Survivor",

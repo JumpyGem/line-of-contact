@@ -710,7 +710,7 @@ const nadeNet=(kind,sb)=>{ const k=NADE_KEYS[sb|0]; return k&&NADES[k].slot===(k
    of the loadout you deploy with, and kills, captures, zone points and the result pay you back. N builds sandbags. */
 const SV={on:false,score:{1:0,'-1':0,2:0},cz:null,next:null,czT:0,up:0,digits:[0,0,0],earn:0,built:0,lastOwn:[0,0,0],holder:0,ended:false,wall:null,wallN:null,ptsAcc:0};
 const SV_FAC={1:{n:'COBALT',c:'#62a8ff'},'-1':{n:'EMBER',c:'#ff6b3d'},2:{n:'VIPER',c:'#5fd068'}};
-const SV_TEAMS=[1,-1,2], SV_WIN=100, SV_MOVE=300, SV_R=900;
+const SV_TEAMS=[1,-1,2], SV_WIN=100, SV_MOVE=300, SV_R=1100;
 // tower sites, as fractions of the map: between each pair of bases
 const SV_TOWERS=[['WEST TOWER','Radio Ridge',.27,.36,'radio'],['EAST TOWER','Pine Mast',.73,.36,'radio'],['SOUTH TOWER','Relay Hill',.5,.86,'radio']];
 const SV_BASES=()=>[{x:1250,y:H*.7,team:1,face:1},{x:W-1250,y:H*.7,team:-1,face:-1},{x:W/2-560,y:1250,team:2,face:1}];
@@ -719,13 +719,13 @@ const svName=T=>SV_FAC[T]?SV_FAC[T].n:'?';
 function svRoads(){ const pt=(x,y)=>({x,y}), C=pt(W/2,H/2);
   for(const b of WZ.bases) BR.roads.push({a:pt(b.gate.x,b.gate.y),b:C});
   for(const d of SV_TOWERS){ const t=pt(d[2]*W,d[3]*H); BR.roads.push({a:t,b:C}); } }
-function svPickSpot(avoid){ const L=SV_SPOTS(); for(let k=0;k<20;k++){ const s=L[Math.random()*L.length|0], x=s[0]+rand(-300,300), y=s[1]+rand(-300,300); if(!avoid||Math.hypot(x-avoid.x,y-avoid.y)>1600) return {x,y,r:SV_R}; } return {x:W/2,y:H/2,r:SV_R}; }
+function svPickSpot(avoid){ const L=SV_SPOTS(); for(let k=0;k<20;k++){ const s=L[Math.random()*L.length|0], x=s[0]+rand(-450,450), y=s[1]+rand(-450,450); if(!avoid||Math.hypot(x-avoid.x,y-avoid.y)>2600) return {x,y,r:SV_R}; } return {x:W/2,y:H/2,r:SV_R}; }
 function svInit(){ Object.assign(SV,{score:{1:0,'-1':0,2:0},up:0,earn:0,built:0,holder:0,ended:false,ptsAcc:0,czT:SV_MOVE,next:null,paidEnd:false}); svClearBags();
   SV.cz=svPickSpot(null); SV.digits=[0,1,2].map(()=>Math.random()*10|0); SV.lastOwn=[0,0,0];
   for(const z of zones){ z.prog=0; z.capT=0; z.tower=true; }
   for(const T of SV_TEAMS) tickets[T]=1e9;
-  svWall(); svBarShow(true); }
-function svLeave(){ SV.on=false; svBarShow(false); for(const k of ['wall','wallN']) if(SV[k]){ scene.remove(SV[k]); SV[k]=null; } }
+  svWall(); svBarShow(true); svData(); svSign3D(); SV.syncT=0; }
+function svLeave(){ SV.on=false; svBarShow(false); for(const q of svSigns) scene.remove(q); svSigns=[]; if(typeof svShopClose==='function') svShopClose(); for(const k of ['wall','wallN']) if(SV[k]){ scene.remove(SV[k]); SV[k]=null; } }
 
 /* ---- capture and scoring (host) ---- */
 function svCount(x,y,r){ const n={1:0,'-1':0,2:0}; for(const u of units) if(u.alive&&!(u.veh&&HELI(u.veh))&&n[u.team]!==undefined&&(u.x-x)**2+(u.y-y)**2<r*r) n[u.team]++; return n; }
@@ -764,9 +764,7 @@ const SV_BASIC={name:'Basic kit',wpn:'mp5',opt:'iron',att:{}};
 const svMoney=n=>'$'+Math.round(n).toLocaleString('en-US');
 function svPay(n,why){ if(!SV.on||!(n>0)) return; settings.cash=Math.round((settings.cash||0)+n); SV.earn+=n; saveSettings(); svFloat('+'+svMoney(n)+(why?' · '+why:'')); }
 function svPayZone(T,pts){ if(T!==1||!player||!player.alive) return; const cz=SV.cz; if((player.x-cz.x)**2+(player.y-cz.y)**2>cz.r*cz.r) return; SV.ptsAcc+=pts; if(SV.ptsAcc>=1){ const k=Math.floor(SV.ptsAcc); SV.ptsAcc-=k; svPay(40*k); } }
-function svCharge(){ if(!SV.on||!player) return; const lo=settings.loadouts[settings.active], c=svCost(lo);
-  if((settings.cash||0)>=c){ settings.cash-=c; saveSettings(); svFloat('−'+svMoney(c)+' · loadout'); }
-  else { setLoadout(player,validLoadout(SV_BASIC)); announce('NOT ENOUGH CASH','Deployed with a free basic kit · earn money to afford your loadout','#f0c04a'); } }
+function svCharge(){ if(!SV.on||!player) return; svData(); svApplyInv(player); if(!settings.svInv.w) announce('FREE BASIC KIT','Buy a gun at the Supply Depot or from the deploy screen','#f0c04a'); }
 function svOnKill(head){ if(SV.on) svPay(250+(head?100:0),head?'Headshot kill':'Kill'); }
 let svFloats=[]; function svFloat(t){ svFloats.push({t,at:performance.now()}); if(svFloats.length>4) svFloats.shift(); svBarDraw(true); }
 
@@ -796,7 +794,7 @@ function svSquad(sq,dt){ const T=sq.team; sq.svT=(sq.svT||0)-dt;
 function svWall(){ for(const k of ['wall','wallN']) if(SV[k]) scene.remove(SV[k]);
   const mk=op=>{ const m=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,96,1,true),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:op,side:THREE.DoubleSide,depthWrite:false})); scene.add(m); return m; };
   SV.wall=mk(.16); SV.wallN=mk(.1); }
-function svSync3D(){ if(!SV.wall) return; const z=SV.cz, h=900; SV.wall.position.set(z.x,terrH(z.x,z.y)-200+h/2,z.y); SV.wall.scale.set(z.r,h,z.r);
+function svSync3D(){ for(const v of BR.veh) if(v.stock&&v.m){ scene.remove(v.m.g); v.m=null; } if(!SV.wall) return; const z=SV.cz, h=900; SV.wall.position.set(z.x,terrH(z.x,z.y)-200+h/2,z.y); SV.wall.scale.set(z.r,h,z.r);
   SV.wall.material.color.set(SV.holder?SV_FAC[SV.holder].c:'#f2e6c0'); SV.wall.material.opacity=.12+.05*Math.sin(gt*2);
   const n=SV.next; SV.wallN.visible=!!n; if(n){ SV.wallN.position.set(n.x,terrH(n.x,n.y)-200+h/2,n.y); SV.wallN.scale.set(n.r,h,n.r); SV.wallN.material.color.set('#f0c04a'); } }
 function svZones3D(){ zones.forEach((z,i)=>{ const v=world3D.zs[i]; if(!v) return; v.ring.material.color.set(COLS[z.owner]||'#d8d5c2');
@@ -813,7 +811,7 @@ const SV_CSS=`#svBar{position:absolute;top:8px;left:50%;transform:translateX(-50
 #svBar .svinfo{margin-top:4px;font-size:13px;letter-spacing:.05em;background:rgba(12,14,13,.6);display:inline-flex;gap:10px;align-items:center;padding:2px 10px}#svBar .in{color:#f0c04a}
 #svBar .svt{border:1.5px solid;padding:0 5px;font-weight:800;font-size:12px}#svBar .svt small{margin-left:3px;color:#fff}#svBar .svcode{color:#f0c04a;font-weight:700}#svBar .svcash{color:#9fe08a;font-weight:800;font-size:15px}
 #svBar .svfl{font-size:15px;font-weight:800;color:#9fe08a;text-shadow:0 1px 3px #000}.svend{margin:6px 0 10px;color:#9fe08a;font-weight:700;letter-spacing:.04em}`;
-function svBarShow(on){ let el=$('svBar'); if(!el&&on){ if(!$('svCss')){ const st=document.createElement('style'); st.id='svCss'; st.textContent=SV_CSS; document.head.appendChild(st); } el=document.createElement('div'); el.id='svBar'; $('hud').appendChild(el); }
+function svBarShow(on){ { const f=$('fs'); if(f) f.style.display=on?'none':''; } let el=$('svBar'); if(!el&&on){ if(!$('svCss')){ const st=document.createElement('style'); st.id='svCss'; st.textContent=SV_CSS; document.head.appendChild(st); } el=document.createElement('div'); el.id='svBar'; $('hud').appendChild(el); }
   if(el) el.hidden=!on; const zs=$('zstrip'), bar=zs&&zs.parentElement; if(bar) bar.style.visibility=on?'hidden':''; svFloats=[]; }
 let svBarK='';
 function svBarDraw(force){ const el=$('svBar'); if(!el||!SV.on) return; const now=performance.now(); svFloats=svFloats.filter(f=>now-f.at<2600);
@@ -827,8 +825,8 @@ function svBarDraw(force){ const el=$('svBar'); if(!el||!SV.on) return; const no
   el.innerHTML=`<div class="svrow">${SV_TEAMS.map(fac).join('')}</div><div class="svinfo">${hold} · ${inside?'<b class="in">YOU ARE IN THE ZONE</b>':d+' m away'} · moves in ${tl}</div>`+
     `<div class="svinfo">${tw}<span class="svcode">UPLINK CODE ${code}</span><span class="svcash">${svMoney(settings.cash||0)}</span></div>`+svFloats.map(f=>`<div class="svfl">${esc(f.t)}</div>`).join(''); }
 function svHud(){ svBarDraw(false); const cz=SV.cz;
-  setT('objK','CONTROL ZONE'); setT('objV',SV.holder?svName(SV.holder):'CONTESTED'); setT('objS',player&&player.alive?Math.round(Math.hypot(player.x-cz.x,player.y-cz.y)/20)+' m · hold it to score':''); setT('objS2','N: build sandbags ($150)'); }
-function svEndPost(win){ const sc=SV_TEAMS.map(T=>`<span style="color:${SV_FAC[T].c}">${SV_FAC[T].n} ${Math.floor(SV.score[T])}</span>`).join(' · ');
+  setT('objK','CONTROL ZONE'); setT('objV',SV.holder?svName(SV.holder):'CONTESTED'); setT('objS',player&&player.alive?Math.round(Math.hypot(player.x-cz.x,player.y-cz.y)/20)+' m · hold it to score':''); setT('objS2',(player&&player.armor>0?'Armour '+Math.round(player.armor)+' · ':'')+(settings.svInv&&settings.svInv.med?'Medkits '+settings.svInv.med+' (X) · ':'')+'N: sandbags ($150)'); }
+function svEndPost(win){ svSyncInv(); const sc=SV_TEAMS.map(T=>`<span style="color:${SV_FAC[T].c}">${SV_FAC[T].n} ${Math.floor(SV.score[T])}</span>`).join(' · ');
   if(!SV.paidEnd){ SV.paidEnd=true; svPay(win?3000:800,win?'Victory bonus':'Match bonus'); }
   $('endE').innerHTML=`SURVIVOR · ${sc}`; $('endS').textContent=(win?'Your faction reached 100 points in the Control Zone first.':svName(SV_TEAMS.reduce((a,b)=>SV.score[b]>SV.score[a]?b:a,-1))+' reached 100 points in the Control Zone first.')+` Towers held at the end: ${zones.filter(z=>z.owner===1).length} of 3.`; let x=$('svEndCash'); if(!x){ x=document.createElement('div'); x.id='svEndCash'; x.className='svend'; $('endTeams').before(x); }
   x.textContent=`Earned this match: ${svMoney(SV.earn)} · Balance: ${svMoney(settings.cash||0)}`; x.hidden=false; }
@@ -839,6 +837,226 @@ function svApplySnap(a){ if(!a||!Array.isArray(a.s)) return; SV_TEAMS.forEach((T
   if(Array.isArray(a.t)) a.t.forEach((q,i)=>{ const z=zones[i]; if(!z||!Array.isArray(q)) return; const o=z.owner; z.owner=[1,-1,2,0].includes(q[0])?q[0]:0; z.prog=clamp(+q[1]||0,0,100); z.capT=[1,-1,2,0].includes(q[2])?q[2]:0; z.cap=z.owner===1?z.prog:z.owner?-z.prog:0; if(o!==z.owner) svTowerEvent(z,o,z.owner); });
   if(Array.isArray(a.c)){ if(SV.cz.x!==a.c[0]||SV.cz.y!==a.c[1]){ SV.cz={x:+a.c[0],y:+a.c[1],r:SV_R}; } }
   SV.next=Array.isArray(a.n)?{x:+a.n[0],y:+a.n[1],r:SV_R}:null; SV.czT=+a.m||0; SV.up=[1,-1,2].includes(a.u)?a.u:0; SV.holder=[1,-1,2].includes(a.h)?a.h:0; if(Array.isArray(a.d)) SV.digits=a.d.map(v=>(v|0)%10); }
+
+/* ===== Survivor economy: supply shop, stash, character inventory, bought vehicles ===== */
+const SVW=18000;
+const SV_NADE_P={frag:150,semtex:250,molotov:250,smoke:100,flash:150,stun:150};
+const SV_EQ=[
+  {k:'armor',name:'Armour vest',p:750,max:1,d:'Soaks up most of the damage from the next hits'},
+  {k:'med',name:'Medkit',p:150,max:3,d:'Press X to heal to full'},
+  {k:'ms',name:'Guided missile',p:4000,max:1,d:'Press 4 to fly a missile from a laptop'},
+  {k:'nk',name:'Nuke',p:35000,max:1,d:'Press 5 to wipe out part of the map'}];
+const SV_VEH=[
+  {t:'jeep',name:'Jeep',p:1500,d:'Fast 4-seat transport'},
+  {t:'heli',name:'Transport helicopter',p:4000,d:'4 seats, no weapons'},
+  {t:'tank',name:'Tank',p:8000,d:'Main gun and roof machine gun'},
+  {t:'apache',name:'Apache',p:10000,d:'Rocket pods and 30 mm chin gun'}];
+const SV_ATT_P=s=>s==='opt'?300:200;
+const svObj=o=>o&&typeof o==='object'&&!Array.isArray(o)?o:{};
+function svGunPrice(w){ const Wp=WEAPONS[w]; if(!Wp) return 0; const cat=WEAPON_CAT[w]||'none'; let c=SV_PRICE[cat]!=null?SV_PRICE[cat]:1800;
+  if(Wp.cls==='dmr'||/svd|mk14|m24|awm|m82/.test(w)) c=Math.max(c,2000); return c; }
+const svInvBlank=()=>({w:'',lt:'frag',ln:0,tt:'smoke',tn:0,armor:0,med:0,ms:0,nk:0});
+function svData(){ const s=settings;
+  const st=s.svStash=svObj(s.svStash); const w={}, n={};
+  for(const k in svObj(st.w)) if(WEAPONS[k]&&WEAPON_CAT[k]){ const c=Math.min(99,st.w[k]|0); if(c>0) w[k]=c; }
+  for(const k in svObj(st.n)) if(NADES[k]){ const c=Math.min(99,st.n[k]|0); if(c>0) n[k]=c; }
+  st.w=w; st.n=n; for(const k of ['armor','med','ms','nk']) st[k]=clamp(st[k]|0,0,99);
+  s.svUnl=Array.isArray(s.svUnl)?s.svUnl.filter(x=>typeof x==='string'&&x.length<40).slice(0,900):[];
+  s.svCfg=svObj(s.svCfg);
+  const iv=svObj(s.svInv), b=svInvBlank();
+  b.w=WEAPONS[iv.w]&&WEAPON_CAT[iv.w]?iv.w:''; b.lt=NADES[iv.lt]&&NADES[iv.lt].slot==='leth'?iv.lt:'frag'; b.tt=NADES[iv.tt]&&NADES[iv.tt].slot==='tac'?iv.tt:'smoke';
+  b.ln=clamp(iv.ln|0,0,2); b.tn=clamp(iv.tn|0,0,2); b.armor=clamp(iv.armor|0,0,100); b.med=clamp(iv.med|0,0,3); b.ms=clamp(iv.ms|0,0,1); b.nk=clamp(iv.nk|0,0,1);
+  s.svInv=b; }
+const svOwnsAtt=(w,sl,v)=>{ const Wp=WEAPONS[w]; return !!Wp&&((sl==='opt'&&v===Wp.optics[0])||settings.svUnl.includes(w+':'+sl+':'+v)); };
+function svGunCfg(w){ const Wp=WEAPONS[w], c=svObj(settings.svCfg[w]); let opt=Wp.optics.includes(c.opt)&&svOwnsAtt(w,'opt',c.opt)?c.opt:Wp.optics[0]; const att={};
+  for(const sl in svObj(c.att)){ const v=c.att[sl]; if(Wp.atts&&Wp.atts[sl]&&Wp.atts[sl].includes(v)&&svOwnsAtt(w,sl,v)) att[sl]=v; }
+  return {opt,att}; }
+function svInvLoadout(){ const iv=settings.svInv; if(!iv.w) return {name:'Basic kit',wpn:'mp5',opt:'iron',att:{},leth:iv.lt,tac:iv.tt};
+  const c=svGunCfg(iv.w); return {name:'Survivor',wpn:iv.w,opt:c.opt,att:c.att,leth:iv.lt,tac:iv.tt}; }
+function svApplyInv(u){ if(!u) return; const iv=settings.svInv; setLoadout(u,validLoadout(svInvLoadout()));
+  u.C.gren=u.gren=iv.ln; u.C.smoke=u.smoke=iv.tn; u.armor=iv.armor; u.svFree=!iv.w; KS.missiles=iv.ms; KS.nukes=iv.nk; }
+function svSyncInv(){ if(!SV.on||!player||!player.alive) return; const iv=settings.svInv, o=JSON.stringify(iv);
+  iv.ln=clamp(player.gren|0,0,2); iv.tn=clamp(player.smoke|0,0,2); iv.armor=clamp(Math.round(player.armor||0),0,100); iv.ms=clamp(KS.missiles|0,0,1); iv.nk=clamp(KS.nukes|0,0,1);
+  if(JSON.stringify(iv)!==o) saveSettings(); }
+function svInvText(iv){ const a=[]; if(iv.w) a.push(WEAPONS[iv.w].name); if(iv.ln) a.push(iv.ln+'× '+NADES[iv.lt].name); if(iv.tn) a.push(iv.tn+'× '+NADES[iv.tt].name);
+  if(iv.armor) a.push('Armour'); if(iv.med) a.push(iv.med+'× Medkit'); if(iv.ms) a.push('Guided missile'); if(iv.nk) a.push('Nuke'); return a; }
+function svOnPlayerDeath(){ if(!SV.on) return; const lost=svInvText(settings.svInv); settings.svInv=Object.assign(svInvBlank(),{lt:settings.svInv.lt,tt:settings.svInv.tt}); KS.missiles=KS.nukes=0; saveSettings();
+  if(lost.length) setTimeout(()=>announce('EQUIPMENT LOST',lost.join(' · '),'#ff8a6b'),900); }
+function svMedkit(){ const u=player; if(!SV.on||!u||!u.alive||state!=='play'||settings.svInv.med<=0||u.hp>=100||u.svHealT>0) return; u.svHealT=1.6; announce('HEALING','','#9fe08a'); }
+function svPlayerTick(dt){ const u=player; if(!SV.on||!u) return;
+  if(u.svHealT>0){ if(!u.alive){ u.svHealT=0; return; } u.svHealT-=dt; if(u.svHealT<=0){ u.hp=100; settings.svInv.med=Math.max(0,settings.svInv.med-1); saveSettings(); svFloat('Healed · '+settings.svInv.med+' medkit'+(settings.svInv.med===1?'':'s')+' left'); } }
+  SV.syncT=(SV.syncT||0)-dt; if(SV.syncT<=0){ SV.syncT=1; svSyncInv(); } }
+
+/* ---- buying ---- */
+function svSpend(n,what){ if((settings.cash||0)<n){ svToast('Not enough cash for '+what,'bad'); return false; } settings.cash-=n; saveSettings(); svFloat('−'+svMoney(n)+' · '+what); return true; }
+function svBuyGun(w){ const p=svGunPrice(w); if(!svSpend(p,WEAPONS[w].name)) return; const st=settings.svStash; st.w[w]=(st.w[w]||0)+1; if(!settings.svInv.w) svEquipGun(w); else saveSettings(); svShopRender(); }
+function svEquipGun(w){ const st=settings.svStash, iv=settings.svInv; if(!(st.w[w]>0)) return; if(iv.w) st.w[iv.w]=(st.w[iv.w]||0)+1; st.w[w]--; if(!st.w[w]) delete st.w[w]; iv.w=w; saveSettings(); svShopDirty(); svShopRender(); }
+function svUnequipGun(){ const st=settings.svStash, iv=settings.svInv; if(!iv.w) return; st.w[iv.w]=(st.w[iv.w]||0)+1; iv.w=''; saveSettings(); svShopDirty(); svShopRender(); }
+function svBuyAtt(w,sl,v){ if(svOwnsAtt(w,sl,v)){ svUseAtt(w,sl,v); return; } if(!svSpend(SV_ATT_P(sl),sl==='opt'?OPTICS[v].name:ATT[sl].opts[v].name)) return; settings.svUnl.push(w+':'+sl+':'+v); svUseAtt(w,sl,v); }
+function svUseAtt(w,sl,v){ const c=settings.svCfg[w]=svObj(settings.svCfg[w]); c.att=svObj(c.att); if(sl==='opt') c.opt=v; else if(c.att[sl]===v) delete c.att[sl]; else c.att[sl]=v; saveSettings(); svShopDirty(); svShopRender(); }
+function svBuyNade(k){ if(!svSpend(SV_NADE_P[k],NADES[k].name)) return; const st=settings.svStash; st.n[k]=(st.n[k]||0)+1; svAutoNade(k); saveSettings(); svShopRender(); }
+function svAutoNade(k){ const iv=settings.svInv, st=settings.svStash, L=NADES[k].slot==='leth', tk=L?'lt':'tt', nk=L?'ln':'tn';
+  if(iv[nk]>0&&iv[tk]!==k) return; iv[tk]=k; while(iv[nk]<2&&st.n[k]>0){ st.n[k]--; iv[nk]++; } if(!st.n[k]) delete st.n[k]; svShopDirty(); }
+function svEquipNade(k){ const iv=settings.svInv, st=settings.svStash, L=NADES[k].slot==='leth', tk=L?'lt':'tt', nk=L?'ln':'tn';
+  if(iv[tk]!==k&&iv[nk]>0){ st.n[iv[tk]]=(st.n[iv[tk]]||0)+iv[nk]; iv[nk]=0; } iv[tk]=k; while(iv[nk]<2&&st.n[k]>0){ st.n[k]--; iv[nk]++; } if(!st.n[k]) delete st.n[k]; saveSettings(); svShopDirty(); svShopRender(); }
+function svUnequipNade(L){ const iv=settings.svInv, st=settings.svStash, tk=L?'lt':'tt', nk=L?'ln':'tn'; if(!iv[nk]) return; st.n[iv[tk]]=(st.n[iv[tk]]||0)+iv[nk]; iv[nk]=0; saveSettings(); svShopDirty(); svShopRender(); }
+const svEqMax=k=>SV_EQ.find(e=>e.k===k).max;
+function svBuyEq(k){ const e=SV_EQ.find(q=>q.k===k); if(!svSpend(e.p,e.name)) return; settings.svStash[k]++; svEquipEq(k,true); saveSettings(); svShopRender(); }
+function svEquipEq(k,quiet){ const iv=settings.svInv, st=settings.svStash, max=svEqMax(k); let moved=false;
+  if(k==='armor'){ if(iv.armor<100&&st.armor>0){ st.armor--; iv.armor=100; moved=true; } } else while(iv[k]<max&&st[k]>0){ st[k]--; iv[k]++; moved=true; }
+  if(moved) svShopDirty(); if(!quiet){ saveSettings(); svShopRender(); } }
+function svUnequipEq(k){ const iv=settings.svInv, st=settings.svStash; if(k==='armor'){ if(iv.armor>=100){ st.armor++; } iv.armor=0; } else { st[k]+=iv[k]; iv[k]=0; } saveSettings(); svShopDirty(); svShopRender(); }
+
+/* ---- the supply depot in each base ---- */
+const svDepot=T=>{ const b=wzBase0(T); return b&&b.depot; };
+function svNearDepot(u){ const d=svDepot(u.team); return !!d&&u.alive&&!u.veh&&Math.hypot(u.x-d.x,u.y-d.y)<170; }
+function svInBase(u){ const b=wzBase0(u.team); return !!b&&Math.abs(u.x-b.x)<520&&Math.abs(u.y-b.y)<520; }
+function svDepotBuild(b){ const f=b.face, P=(lx,ly)=>({x:b.x+f*lx,y:b.y+ly}); b.depot=P(-20,-185);
+  addRect({x:b.depot.x-30,y:b.depot.y-22,w:60,h:44,t:'container',h3:44}); }
+let svSigns=[];
+function svSign3D(){ for(const s of svSigns) scene.remove(s); svSigns=[]; if(!SV.on) return;
+  for(const b of WZ.bases){ if(!b.depot) continue; const cv=document.createElement('canvas'); cv.width=256; cv.height=96; const c=cv.getContext('2d');
+    c.fillStyle='rgba(16,20,18,.86)'; c.fillRect(0,0,256,96); c.fillStyle=SV_FAC[b.team].c; c.fillRect(0,0,256,8);
+    c.fillStyle='#f0c04a'; c.font='700 40px "Barlow Condensed",system-ui,sans-serif'; c.textAlign='center'; c.fillText('SUPPLY DEPOT',128,52); c.fillStyle='#d8d5c2'; c.font='600 22px system-ui,sans-serif'; c.fillText('weapons · gear · vehicles',128,82);
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),depthWrite:false,fog:false})); sp.scale.set(84,32,1); sp.position.set(b.depot.x,terrH(b.depot.x,b.depot.y)+78,b.depot.y); scene.add(sp); svSigns.push(sp); } }
+
+/* ---- vehicles: every one has to be bought; each base has a fixed set of bays ---- */
+function svVehGen(){ BR.veh=[]; let id=0;
+  const mk=(t,x,y,a,team,ai)=>BR.veh.push({id:id++,t,x,y,z:terrH(x,y),a,p:0,roll:0,spd:0,vx:0,vy:0,vz:0,thr:0,rpm:0,steer:0,whl:0,susp:0,hp:VT[t].hp,col:0,tcol:team===1?0:1,
+    seats:VT[t].seats.map(()=>null),tx:x,ty:y,ta:a,dead:true,stock:true,aiBay:!!ai,owner:'',hitT:{},rot:0,team,hx:x,hy:y,ha:a,idleT:0,deadT:0,awayT:0,tt:a,te:0,aiT:rand(25,70)});
+  for(const b of WZ.bases){ const a=b.face>0?0:Math.PI, f=b.face, P=(lx,ly)=>({x:b.x+f*lx,y:b.y+ly});
+    for(const [t,q,ai] of [['heli',b.pads[0]],['apache',b.pads[1]],['tank',P(160,0)],['jeep',P(350,-55)],['jeep',P(350,55)],['apache',P(-250,0),1],['tank',P(-420,0),1]]) mk(t,q.x,q.y,a,b.team,ai); } }
+function svStock(v){ heliClearDebris(v); for(let i=0;i<v.seats.length;i++){ const u=v.seats[i]; if(u){ if(u.isPlayer) vehExit(u,true); else u.veh=null; } v.seats[i]=null; }
+  if(v.m){ scene.remove(v.m.g); v.m=null; } v.dead=true; v.stock=true; v.owner=''; v.ai=null; v.deadT=0; v.aiT=rand(110,170); }
+function svActivate(v,owner){ wzRespawnVeh(v); v.stock=false; v.owner=owner||''; v.idleT=0; v.awayT=0; }
+function svVehTick(v,dt){ // host only; returns true when the normal Warzone handling should be skipped
+  if(v.stock){ if(v.aiBay){ v.aiT-=dt; if(v.aiT<=0) svActivate(v,''); } return true; }
+  if(v.dead){ v.deadT+=dt; if(v.deadT>25){ svStock(v); if(net.on) net.sn=null; } return true; }
+  const crew=v.seats.some(q=>q); if(crew) v.idleT=0; else v.idleT+=dt;
+  if(!crew&&Math.hypot(v.x-v.hx,v.y-v.hy)>600){ v.awayT+=dt; if(v.awayT>240){ svStock(v); if(net.on) net.sn=null; } } else v.awayT=0;
+  return true; }
+const svBay=t=>BR.veh.find(v=>v.team===1&&v.t===t&&!v.aiBay&&v.stock&&!(v.pend&&performance.now()-v.pend<5000));
+function svBuyVeh(t){ const p=player, e=SV_VEH.find(q=>q.t===t); if(!SV.on||!p||!p.alive||state!=='play'){ svToast('Vehicles are bought at the Supply Depot in your base, during a match','bad'); return; }
+  if(!svInBase(p)){ svToast('Go to your base to buy vehicles','bad'); return; }
+  const v=svBay(t); if(!v){ svToast('No free '+e.name.toLowerCase()+' bay: the one you bought is still out','bad'); return; }
+  if(!svSpend(e.p,e.name)) return;
+  if(net.on&&!net.host){ netSend('vb',v.id); v.pend=performance.now(); } else { svActivate(v,player.nid); if(net.on) net.sn=null; }
+  announce(e.name.toUpperCase()+' READY','Waiting on its bay in your base','#9fe08a'); svShopRender(); }
+function svNetBuy(id,nid){ const v=BR.veh[id|0]; if(!SV.on||!net.host||!v||!v.stock||v.aiBay) return; svActivate(v,nid); net.sn=null; }
+
+/* ---- shop UI ---- */
+const SV_SHOP_CSS=`#svShop{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(6,8,7,.72);font-family:'Barlow Condensed',system-ui,sans-serif;color:#e8ebdc}
+#svShop[hidden]{display:none}
+#svShop .sw{width:min(1180px,96vw);height:min(720px,94vh);background:#121614;border:1px solid #2c332e;display:grid;grid-template-columns:1fr 330px;grid-template-rows:auto 1fr;overflow:hidden}
+#svShop .sh{grid-column:1/3;display:flex;align-items:center;gap:14px;padding:12px 16px;border-bottom:1px solid #2c332e;background:#171c19}
+#svShop .sh h2{margin:0;font-size:24px;letter-spacing:.06em}
+#svShop .sh .cash{margin-left:auto;font-size:24px;font-weight:700;color:#9fe08a}
+#svShop .sh button.x{background:none;border:1px solid #3a423c;color:#d8d5c2;font:inherit;font-size:16px;padding:6px 12px;cursor:pointer}
+#svShop .tabs{display:flex;gap:4px}
+#svShop .tabs button{background:#1d2320;border:1px solid #2c332e;color:#b9beb0;font:inherit;font-size:16px;letter-spacing:.06em;padding:6px 12px;cursor:pointer}
+#svShop .tabs button[aria-pressed=true]{background:#f0c04a;color:#141712;border-color:#f0c04a}
+#svShop .main{overflow:auto;padding:12px 16px}
+#svShop .cat{font-size:14px;letter-spacing:.12em;color:#8d9488;margin:12px 0 6px}
+#svShop .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:8px}
+#svShop .it{background:#181d1a;border:1px solid #2a312c;padding:8px 10px;display:flex;flex-direction:column;gap:3px}
+#svShop .it b{font-size:18px;font-weight:600}
+#svShop .it small{font-size:13px;color:#9aa192;font-family:system-ui,sans-serif}
+#svShop .it .row{display:flex;gap:6px;align-items:center;margin-top:4px}
+#svShop .it .pr{font-weight:700;color:#9fe08a;font-size:17px}
+#svShop .it .pr.no{color:#ff8a6b}
+#svShop .it .own{font-size:13px;color:#cfd3c4;font-family:system-ui,sans-serif}
+#svShop button.b{margin-left:auto;background:#2a332d;border:1px solid #3c463f;color:#e8ebdc;font:inherit;font-size:15px;letter-spacing:.05em;padding:4px 10px;cursor:pointer}
+#svShop button.b:hover{border-color:#f0c04a}
+#svShop button.b.y{background:#f0c04a;color:#141712;border-color:#f0c04a}
+#svShop button.b:disabled{opacity:.45;cursor:default}
+#svShop .it.on{border-color:#f0c04a}
+#svShop .side{border-left:1px solid #2c332e;overflow:auto;padding:12px 14px;background:#151a17}
+#svShop .side h3{margin:0 0 8px;font-size:17px;letter-spacing:.12em;color:#f0c04a}
+#svShop .svs{display:flex;align-items:center;gap:8px;padding:7px 8px;background:#1b211d;border:1px solid #2a312c;margin-bottom:5px;font-size:16px}
+#svShop .svs i{font-style:normal;font-size:12px;letter-spacing:.1em;color:#8d9488;width:68px;flex:none}
+#svShop .svs span{flex:1;min-width:0}
+#svShop .svs span small{display:block;font-size:12px;color:#9aa192;font-family:system-ui,sans-serif}
+#svShop .svs.empty span{color:#6f766c}
+#svShop .svs button{background:none;border:1px solid #3a423c;color:#b9beb0;font:inherit;font-size:13px;padding:2px 7px;cursor:pointer}
+#svShop .note{font-family:system-ui,sans-serif;font-size:13px;color:#9aa192;line-height:1.45;margin:8px 0}
+#svShop .stash .slot{background:#171c19}
+#svShop .toast{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);padding:8px 16px;background:#2a1a16;border:1px solid #ff8a6b;color:#ffd2c4;font-family:system-ui,sans-serif;font-size:14px}
+#svShop .toast.ok{background:#16261a;border-color:#9fe08a;color:#d6f5cc}
+@media (max-width:820px){#svShop .sw{grid-template-columns:1fr;grid-template-rows:auto 1fr 40%}#svShop .side{border-left:none;border-top:1px solid #2c332e}}`;
+let svTab='weapons', svOpen=false, svCtx='menu', svDirty=false, svWcat=null;
+function svShopDirty(){ svDirty=true; }
+function svShopEl(){ let el=$('svShop'); if(el) return el;
+  const st=document.createElement('style'); st.textContent=SV_SHOP_CSS; document.head.appendChild(st);
+  el=document.createElement('div'); el.id='svShop'; el.hidden=true; el.innerHTML=`<div class="sw" role="dialog" aria-label="Supply shop"><div class="sh"><h2>SUPPLY DEPOT</h2><div class="tabs"></div><span class="cash"></span><button class="x" data-close>CLOSE · ESC</button></div><div class="main"></div><div class="side"></div></div>`;
+  document.body.appendChild(el); el.addEventListener('click',svShopClick); el.addEventListener('mousedown',e=>{ if(e.target===el) svShopClose(); }); return el; }
+function svShopOpen(ctx){ svData(); svCtx=ctx||'menu'; svDirty=false; const el=svShopEl(); el.hidden=false; svOpen=true;
+  if(svCtx==='play'){ for(const k in keys) keys[k]=false; mouse.down=false; mouse.ads=false; unlockMouse(); if(svTab==='vehicles'||!svTab) svTab='weapons'; }
+  else if(svTab==='vehicles') svTab='weapons'; svShopRender(); }
+function svShopClose(){ const el=$('svShop'); if(!el||el.hidden) return; el.hidden=true; svOpen=false;
+  if(svCtx==='play'&&SV.on&&player&&player.alive){ if(svDirty&&svNearDepot(player)){ svSyncInvFromShop(); svApplyInv(player); player.ammo=player.C.mag; } if(state==='play') lockMouse(); }
+  if(svCtx==='pick') renderPick(); if(svCtx==='dead') renderDeploy(); if(svCtx==='menu') renderLobbyUI(); svDirty=false; }
+function svSyncInvFromShop(){ /* inventory already edited in place */ }
+let svToastT=0;
+function svToast(t,kind){ const el=$('svShop'); if(!el||el.hidden){ announce(t.toUpperCase(),'','#f0c04a'); return; } let q=el.querySelector('.toast'); if(!q){ q=document.createElement('div'); el.appendChild(q); }
+  q.className='toast'+(kind==='ok'?' ok':''); q.textContent=t; clearTimeout(svToastT); svToastT=setTimeout(()=>q.remove(),2400); }
+function svShopRender(){ const el=$('svShop'); if(!el||el.hidden) return; const cash=settings.cash||0, iv=settings.svInv, st=settings.svStash, can=n=>cash>=n;
+  const tabs=[['weapons','WEAPONS'],['attach','ATTACHMENTS'],['gear','GEAR'],['vehicles','VEHICLES']];
+  el.querySelector('.tabs').innerHTML=tabs.map(([k,n])=>`<button data-tab="${k}" aria-pressed="${svTab===k}">${n}</button>`).join('');
+  el.querySelector('.cash').textContent=svMoney(cash);
+  const pr=n=>`<span class="pr${can(n)?'':' no'}">${svMoney(n)}</span>`;
+  let h='';
+  if(svTab==='weapons'){ const cats=CATS.filter(c=>c.weapons.length);
+    for(const c of cats){ h+=`<div class="cat">${esc(c.name.toUpperCase())}</div><div class="grid">`;
+      for(const w of c.weapons){ if(!WEAPONS[w]) continue; const Wp=WEAPONS[w], p=svGunPrice(w), own=st.w[w]||0, eq=iv.w===w;
+        h+=`<div class="it${eq?' on':''}"><b>${esc(Wp.full||Wp.name)}</b><small>${esc((Wp.cal||'')+(Wp.mag?' · '+Wp.mag+' rds':''))}</small><div class="row">${pr(p)}<span class="own">${eq?'carrying':''}${own?(eq?' · ':'')+own+' in stash':''}</span>
+          ${own?`<button class="b" data-eqgun="${w}">EQUIP</button>`:''}<button class="b${own?'':' y'}" data-buygun="${w}" ${can(p)?'':'disabled'}>BUY</button></div></div>`; }
+      h+='</div>'; } }
+  else if(svTab==='attach'){ const w=iv.w; if(!w) h+=`<p class="note">Equip a gun first (WEAPONS tab). Attachments you buy are yours to keep for that gun, even when you lose the gun.</p>`;
+    else { const Wp=WEAPONS[w], c=svGunCfg(w); h+=`<p class="note">Attachments for your <b>${esc(Wp.full||Wp.name)}</b>. Bought once, kept for good, even if you die. Click one you own to switch it on or off.</p>`;
+      h+=`<div class="cat">OPTIC</div><div class="grid">`+Wp.optics.map(o=>{ const own=svOwnsAtt(w,'opt',o), on=c.opt===o; return `<div class="it${on?' on':''}"><b>${esc(OPTICS[o].name)}</b><div class="row">${own?'<span class="own">owned</span>':pr(SV_ATT_P('opt'))}<button class="b${own?'':' y'}" data-att="${w}|opt|${o}" ${own||can(SV_ATT_P('opt'))?'':'disabled'}>${on?'IN USE':own?'USE':'BUY'}</button></div></div>`; }).join('')+'</div>';
+      for(const sl in (Wp.atts||{})){ if(!ATT[sl]) continue; h+=`<div class="cat">${esc((ATT[sl].name||sl).toUpperCase())}</div><div class="grid">`+Wp.atts[sl].map(v=>{ const own=svOwnsAtt(w,sl,v), on=c.att[sl]===v, o=ATT[sl].opts[v]; if(!o) return '';
+          return `<div class="it${on?' on':''}"><b>${esc(o.name)}</b><div class="row">${own?'<span class="own">owned</span>':pr(SV_ATT_P(sl))}<button class="b${own?'':' y'}" data-att="${w}|${sl}|${v}" ${own||can(SV_ATT_P(sl))?'':'disabled'}>${on?'REMOVE':own?'USE':'BUY'}</button></div></div>`; }).join('')+'</div>'; } } }
+  else if(svTab==='gear'){ h+=`<div class="cat">LETHAL GRENADES · UP TO 2 CARRIED</div><div class="grid">`;
+    for(const k in NADES){ if(NADES[k].slot!=='leth') continue; const p=SV_NADE_P[k]||150, own=st.n[k]||0; h+=`<div class="it"><b>${esc(NADES[k].name)}</b><small>${esc((NADES[k].pros||[])[0]||'')}</small><div class="row">${pr(p)}<span class="own">${own?own+' in stash':''}</span>${own?`<button class="b" data-eqnade="${k}">EQUIP</button>`:''}<button class="b y" data-buynade="${k}" ${can(p)?'':'disabled'}>BUY</button></div></div>`; }
+    h+=`</div><div class="cat">TACTICAL GRENADES · UP TO 2 CARRIED</div><div class="grid">`;
+    for(const k in NADES){ if(NADES[k].slot!=='tac') continue; const p=SV_NADE_P[k]||150, own=st.n[k]||0; h+=`<div class="it"><b>${esc(NADES[k].name)}</b><small>${esc((NADES[k].pros||[])[0]||'')}</small><div class="row">${pr(p)}<span class="own">${own?own+' in stash':''}</span>${own?`<button class="b" data-eqnade="${k}">EQUIP</button>`:''}<button class="b y" data-buynade="${k}" ${can(p)?'':'disabled'}>BUY</button></div></div>`; }
+    h+=`</div><div class="cat">EQUIPMENT</div><div class="grid">`;
+    for(const e of SV_EQ){ const own=st[e.k]||0; h+=`<div class="it"><b>${esc(e.name)}</b><small>${esc(e.d)}</small><div class="row">${pr(e.p)}<span class="own">${own?own+' in stash':''}</span>${own?`<button class="b" data-eqeq="${e.k}">EQUIP</button>`:''}<button class="b y" data-buyeq="${e.k}" ${can(e.p)?'':'disabled'}>BUY</button></div></div>`; }
+    h+='</div>'; }
+  else { const inMatch=SV.on&&state==='play'&&player&&player.alive, inBase=inMatch&&svInBase(player);
+    h+=`<p class="note">${inBase?'Vehicles you buy appear on their bay in your base. If one is destroyed or left out in the field, its bay frees up and you can buy it again.':'Vehicles can only be bought at the Supply Depot in your base, during a Survivor match.'}</p><div class="grid">`;
+    for(const e of SV_VEH){ const free=inMatch?BR.veh.filter(v=>v.team===1&&v.t===e.t&&!v.aiBay&&v.stock).length:0, tot=inMatch?BR.veh.filter(v=>v.team===1&&v.t===e.t&&!v.aiBay).length:0;
+      h+=`<div class="it"><b>${esc(e.name)}</b><small>${esc(e.d)}</small><div class="row">${pr(e.p)}<span class="own">${inMatch?free+' of '+tot+' bays free':''}</span><button class="b y" data-buyveh="${e.t}" ${inBase&&free&&can(e.p)?'':'disabled'}>BUY</button></div></div>`; }
+    h+='</div>'; }
+  el.querySelector('.main').innerHTML=h;
+  // character inventory + stash
+  const c=iv.w?svGunCfg(iv.w):null, attN=c?[c.opt!=='iron'?OPTICS[c.opt].name:'',...Object.keys(c.att).map(s=>ATT[s].opts[c.att[s]].name)].filter(Boolean).join(' · '):'';
+  const slot=(lab,txt,sub,btn)=>`<div class="svs${txt?'':' empty'}"><i>${lab}</i><span>${txt||'empty'}${sub?`<small>${sub}</small>`:''}</span>${txt&&btn?btn:''}</div>`;
+  let s=`<h3>CHARACTER INVENTORY</h3><p class="note">What you carry into battle. <b>You lose all of it if you die.</b> Unused gear stays with you between matches.</p>`;
+  s+=slot('PRIMARY',iv.w?esc(WEAPONS[iv.w].full||WEAPONS[iv.w].name):'',iv.w?attN:'Empty: you deploy with a free MP5',`<button data-ungun>STASH</button>`);
+  s+=slot('LETHAL',iv.ln?iv.ln+'× '+esc(NADES[iv.lt].name):'','',`<button data-unnade="1">STASH</button>`);
+  s+=slot('TACTICAL',iv.tn?iv.tn+'× '+esc(NADES[iv.tt].name):'','',`<button data-unnade="0">STASH</button>`);
+  s+=slot('ARMOUR',iv.armor?'Armour vest':'',iv.armor&&iv.armor<100?iv.armor+'% left':'',`<button data-uneq="armor">${iv.armor>=100?'STASH':'DROP'}</button>`);
+  s+=slot('MEDKITS',iv.med?iv.med+'× Medkit':'','',`<button data-uneq="med">STASH</button>`);
+  s+=slot('MISSILE',iv.ms?'Guided missile':'','',`<button data-uneq="ms">STASH</button>`);
+  s+=slot('NUKE',iv.nk?'Nuke':'','',`<button data-uneq="nk">STASH</button>`);
+  const sl=[]; for(const w in st.w) sl.push(slot('GUN',st.w[w]+'× '+esc(WEAPONS[w].name),'',`<button data-eqgun="${w}">EQUIP</button>`));
+  for(const k in st.n) sl.push(slot(NADES[k].slot==='leth'?'LETHAL':'TACTICAL',st.n[k]+'× '+esc(NADES[k].name),'',`<button data-eqnade="${k}">EQUIP</button>`));
+  for(const e of SV_EQ) if(st[e.k]) sl.push(slot('GEAR',st[e.k]+'× '+esc(e.name),'',`<button data-eqeq="${e.k}">EQUIP</button>`));
+  s+=`<h3 style="margin-top:16px">STASH</h3><div class="stash">${sl.join('')||'<p class="note">Empty. Things you buy go here when your inventory slot is full, and stay safe when you die.</p>'}</div>`;
+  if(svCtx==='play'&&!svNearDepot(player)) s+=`<p class="note">Changes to what you carry apply when you next deploy. Stand at your Supply Depot to swap gear straight away.</p>`;
+  el.querySelector('.side').innerHTML=s; }
+function svShopClick(e){ const b=e.target.closest('button'); if(!b) return; const d=b.dataset;
+  if('close' in d) return svShopClose(); if(d.tab){ svTab=d.tab; return svShopRender(); }
+  if(d.buygun) return svBuyGun(d.buygun); if(d.eqgun) return svEquipGun(d.eqgun); if('ungun' in d) return svUnequipGun();
+  if(d.att){ const [w,sl,v]=d.att.split('|'); return svBuyAtt(w,sl,v); }
+  if(d.buynade) return svBuyNade(d.buynade); if(d.eqnade) return svEquipNade(d.eqnade); if(d.unnade) return svUnequipNade(d.unnade==='1');
+  if(d.buyeq) return svBuyEq(d.buyeq); if(d.eqeq) return svEquipEq(d.eqeq); if(d.uneq) return svUnequipEq(d.uneq);
+  if(d.buyveh) return svBuyVeh(d.buyveh); }
+// the deploy screens show what you carry instead of loadouts
+function svInvCard(el,onGo){ el.classList.remove('many'); const kia=el.parentElement&&el.parentElement.querySelector('.kia'); if(kia&&kia.firstChild&&kia.firstChild.nodeType===3) kia.firstChild.textContent='Your gear · deploying in '; const iv=settings.svInv, L=svInvLoadout(), Wp=WEAPONS[L.wpn], rest=svInvText(iv).filter(t=>!iv.w||t!==WEAPONS[iv.w].name);
+  el.innerHTML=`<button class="lcard" aria-pressed="true"><span class="ln">Your inventory</span><span class="lw">${esc(Wp.full||Wp.name)}${iv.w?'':' · <b style="color:#f0c04a">free basic kit</b>'}</span><span class="la">${rest.length?esc(rest.join(' · ')):'No grenades or gear'} · Cash ${svMoney(settings.cash||0)}</span></button><button class="lcard svShopBtn" style="max-width:220px"><span class="ln">Supply shop</span><span class="lw">Buy weapons and gear</span><span class="la">Opens the shop</span></button>`;
+  const [a,s]=el.querySelectorAll('.lcard'); if(onGo) a.addEventListener('dblclick',onGo); s.addEventListener('click',()=>svShopOpen(state==='pick'?'pick':state==='dead'?'dead':'menu')); }
 
 function finalStats(wpn,opt,att){ const Wp=WEAPONS[wpn], C=Object.assign({},Wp), fx={}; C.adsSpd=1+((OPTICS[opt]&&OPTICS[opt].ads)||0); C.quiet=false;
   for(const s in (att||{})){ const A=ATT[s]&&ATT[s].opts[att[s]]; if(!A) continue; for(const k in A.fx) fx[k]=(fx[k]||0)+A.fx[k]; if(A.quiet) C.quiet=true; if(s==='mag'&&att[s]==='ext') C.mag=Wp.extMag||Math.round(Wp.mag*1.5); }
@@ -912,12 +1130,12 @@ const FS_NEED=5;
 const RH={hedge:50,wall:44,wreck:30,crate:24,bags:22};
 
 const DEFAULTS={uid:'',friends:[],ignore:[],msgs:{},unread:{},map:'random',mode:'front',diff:'veteran',size:8,active:0,callsign:'Operator',xp:0,loadouts:[{name:'Assault',wpn:'m4',opt:'reddot',att:{under:'vgrip'}},{name:'Recon',wpn:'svd',opt:'pso',att:{}},{name:'Support',wpn:'m249',opt:'holo',att:{}},{name:'Breacher',wpn:'r870',opt:'iron',att:{muzzle:'choke'}},{name:'Close quarters',wpn:'mp5',opt:'holo',att:{muzzle:'supp'}},
-   {name:'Battle rifle',wpn:'scarh',opt:'acog',att:{muzzle:'flash',under:'vgrip'},fin:'fde'},{name:'Long shot',wpn:'awm',opt:'mildot',att:{under:'bipod'}},{name:'Run and gun',wpn:'p90',opt:'p90',att:{under:'laser'}},{name:'Heavy',wpn:'m60',opt:'holo',att:{under:'bipod'},fin:'od'},{name:'Room sweeper',wpn:'aa12',opt:'holo',att:{mag:'ext'},fin:'urban'}],sens:3,adsSens:.8,fov:80,invert:false,adsHold:true,shake:true,gfx:'high',fps:false,voice:true,vcVol:1,vcMode:'ptt',vcSens:'med',vol:.8,cash:10000,binds:{},crouchMode:'toggle',sprintMode:'hold'};
+   {name:'Battle rifle',wpn:'scarh',opt:'acog',att:{muzzle:'flash',under:'vgrip'},fin:'fde'},{name:'Long shot',wpn:'awm',opt:'mildot',att:{under:'bipod'}},{name:'Run and gun',wpn:'p90',opt:'p90',att:{under:'laser'}},{name:'Heavy',wpn:'m60',opt:'holo',att:{under:'bipod'},fin:'od'},{name:'Room sweeper',wpn:'aa12',opt:'holo',att:{mag:'ext'},fin:'urban'}],sens:3,adsSens:.8,fov:80,invert:false,adsHold:true,shake:true,gfx:'high',fps:false,voice:true,vcVol:1,vcMode:'ptt',vcSens:'med',vol:.8,cash:10000,svStash:{},svUnl:[],svCfg:{},svInv:{},binds:{},crouchMode:'toggle',sprintMode:'hold'};
 let settings={...DEFAULTS};
 try{ const s=JSON.parse(localStorage.getItem('loc3d-v3')||'null'); if(s) for(const k in DEFAULTS) if(typeof s[k]===typeof DEFAULTS[k]) settings[k]=s[k];
   if(!settings.binds||typeof settings.binds!=='object'||Array.isArray(settings.binds)) settings.binds={}; if(!['hold','toggle'].includes(settings.crouchMode)) settings.crouchMode='toggle'; if(!['hold','toggle'].includes(settings.sprintMode)) settings.sprintMode='hold';
   if(!DIFF[settings.diff]) settings.diff=DEFAULTS.diff; if(!SIZES.includes(settings.size)) settings.size=DEFAULTS.size; if(!['zombies','br','warzone','surv'].includes(settings.mode)) settings.mode='front'; }catch(e){}
-{ const src=Array.isArray(settings.loadouts)?settings.loadouts:[]; settings.loadouts=DEFAULTS.loadouts.map((d,k)=>validLoadout(src[k])||validLoadout(d)); settings.loadouts=settings.loadouts.slice(0,3).map((l,i)=>Object.assign(l,{name:'Loadout '+(i+1)})); settings.active=clamp(settings.active|0,0,settings.loadouts.length-1); }
+{ const src=Array.isArray(settings.loadouts)?settings.loadouts:[]; settings.loadouts=DEFAULTS.loadouts.map((d,k)=>validLoadout(src[k])||validLoadout(d)); settings.loadouts=settings.loadouts.slice(0,3).map((l,i)=>Object.assign(l,{name:'Loadout '+(i+1)})); settings.active=clamp(settings.active|0,0,settings.loadouts.length-1); } svData();
 const saveSettings=()=>{try{localStorage.setItem('loc3d-v3',JSON.stringify(settings));}catch(e){}};
 
 /* ---------- geometry ---------- */
@@ -2356,7 +2574,7 @@ function damage(u,dmg,src,tag,head){
     if(net.on&&src&&!src.remote){ netHit(u,dmg,src,tag,head); if(src.isPlayer){ hitMark=.18; hitHead=!!head; sfxTick(head); if(ZM.on&&u.zombie) zmPts(10); } } return; }
   if(u.downed) return;
   if(BR.on&&src&&src.bot&&u.bot) dmg*=.55;
-  if(BR.on&&src&&u.armor>0){ const a=Math.min(u.armor,dmg*.7); u.armor-=a; dmg-=a; }
+  if((BR.on||SV.on)&&src&&u.armor>0){ const a=Math.min(u.armor,dmg*.7); u.armor-=a; dmg-=a; }
   if(BR.on&&src&&src.isPlayer&&!u.isPlayer) BR.dmg+=dmg;
   if(ZM.on&&u.zombie&&ZM.insta>0) dmg=u.hp+1;
   if(src&&src.bot&&u.isPlayer) dmg*=DIFF[curDiff()].dmgMul;
@@ -2369,6 +2587,7 @@ function damage(u,dmg,src,tag,head){
   if(u.hp<=0){ if((ZM.on||BR.on)&&u.isPlayer&&!u.downed&&net.on&&units.some(o=>o.human&&o.alive&&!o.downed)) zmDown(u); else kill(u,src,tag,head); }
 }
 function kill(u,src,tag,head){
+  if(u.isPlayer&&SV.on&&u.alive) svOnPlayerDeath();
   u.alive=false;u.hp=0;u.deaths++;u.respawnT=5;tickets[u.team]=Math.max(0,tickets[u.team]-1);
   if(!u.isPlayer) addCorpse(u);
   if(u.isPlayer&&u.throwSt&&u.throwSt.pin&&u.throwSt.phase==='ready'){ const k=u.throwSt.kind; if(k==='frag') u.gren--; else u.smoke--; const sb=nadeSub(u,k), g={x:u.x,y:u.y,vx:0,vy:0,t:sb==='molotov'?.05:k==='frag'?1.2:1,age:1,team:u.team,owner:u,z0:3,kind:k,sub:sb}; grens.push(g); netGren(g); }
@@ -2581,9 +2800,10 @@ function lockMouse(){ if(touch.on||!cv.requestPointerLock) return;
   const plain=()=>{ try{ const q=cv.requestPointerLock(); if(q&&q.catch) q.catch(()=>{}); }catch(e){} };
   try{ const p=cv.requestPointerLock({unadjustedMovement:true}); if(p&&p.catch) p.catch(plain); }catch(e){ plain(); } }
 function unlockMouse(){ try{ if(document.pointerLockElement) document.exitPointerLock(); }catch(e){} }
-document.addEventListener('pointerlockchange',()=>{ locked=document.pointerLockElement===cv; lockAt=performance.now(); lastMag=0; if(!locked&&state==='play'&&!touch.on&&!KS.pick) pause(); });
+document.addEventListener('pointerlockchange',()=>{ locked=document.pointerLockElement===cv; lockAt=performance.now(); lastMag=0; if(!locked&&state==='play'&&!touch.on&&!KS.pick&&!svOpen) pause(); });
 addEventListener('keydown',e=>{
   if(e.target&&e.target.tagName==='INPUT') return;
+  if(svOpen){ if(e.code==='Escape'||(e.code==='KeyF'&&svCtx==='play')) svShopClose(); return; }
   keys[e.code]=true;
   if(state==='title'&&!e.repeat){ initAudio(); showLobby(); return; }
   if(e.code==='Escape'){ if(!$('setModal').hidden){ $('setModal').hidden=true; return; } if(!$('modeModal').hidden){ $('modeModal').hidden=true; return; } if(!$('mapModal').hidden){ $('mapModal').hidden=true; return; } if(!$('frModal').hidden){ $('frModal').hidden=true; return; } if(state==='loadouts'){ showLobby(); return; } if(state==='lobby'){ showTitle(); return; } }
@@ -2594,7 +2814,8 @@ addEventListener('keydown',e=>{
     if(e.code==='KeyH'&&player.reloadT<=0&&!player.throwSt&&!player.vault) player.inspT=player.inspT>0?0:INSP;
     if(e.code==='KeyG') startThrow('frag');
     if(e.code==='KeyT') startThrow('smoke');
-    if(e.code==='KeyF'){ if(ladderUse()){} else if(BR.on){ if(!vehUse()) brUse(); } else if(WZ.on){ if(!vehUse()) playerStrike(); } else if(ZM.on) zmUse(); else playerStrike(); }
+    if(e.code==='KeyX'&&SV.on) svMedkit();
+    if(e.code==='KeyF'){ if(SV.on&&svNearDepot(player)) svShopOpen('play'); else if(ladderUse()){} else if(BR.on){ if(!vehUse()) brUse(); } else if(WZ.on){ if(!vehUse()&&!SV.on) playerStrike(); } else if(ZM.on) zmUse(); else playerStrike(); }
     if(WZ.on&&player.veh){ if(e.code==='Digit1') vehSwapSeat(player,0); if(e.code==='Digit2') vehSwapSeat(player,1); }
     if(BR.on){ if(e.code==='KeyX') brHeal(); if(e.code==='Digit1') brSwap(0); if(e.code==='Digit2') brSwap(1); }
     if(e.code==='KeyV') spotAim(); if(e.code==='Digit4') ksUseMissile(); if(e.code==='Digit5') ksUseNuke();
@@ -2745,7 +2966,7 @@ function collide(u){
       if(m===l)u.x=r.x-R;else if(m===rr)u.x=r.x+r.w+R;else if(m===t)u.y=r.y-R;else u.y=r.y+r.h+R;}
   }
 }
-function update(dt){
+function update(dt){ if(SV.on) svPlayerTick(dt);
   gt+=dt;
   for(const sq of squads) updateSquad(sq,dt);
   updatePlayer(dt);
@@ -3299,7 +3520,8 @@ function hud(){
   $('lockHint').hidden=!(state==='play'&&!locked&&!touch.on);
   const mv=Math.hypot(p.mx,p.my)>.1;
   { let ph=''; if(state==='play'&&p.alive&&!p.vault){ const K=k=>`<kbd>${k}</kbd>`;
-      if(p.climb) ph=K(touch.on?'▲▼':'W')+(touch.on?'':K('S'))+'CLIMB  '+K(touch.on?'JUMP':'SPACE')+'LET GO';
+      if(SV.on&&svNearDepot(p)) ph=K(touch.on?'USE':'F')+'SUPPLY DEPOT · buy weapons, gear and vehicles';
+      else if(p.climb) ph=K(touch.on?'▲▼':'W')+(touch.on?'':K('S'))+'CLIMB  '+K(touch.on?'JUMP':'SPACE')+'LET GO';
       else { const nl=nearLadder(p); if(nl) ph=K(touch.on?(ZM.on?'USE':'ARTY'):'F')+(nl.at==='top'?'CLIMB DOWN':'CLIMB LADDER');
         else if(!touch.on&&canVaultAhead(p,mv?p.mx:Math.cos(p.a),mv?p.my:Math.sin(p.a))) ph=K('SPACE')+'VAULT'; } }
     const pe=$('prompt'); if(pe._h!==ph){ pe._h=ph; pe.innerHTML=ph; pe.hidden=!ph; } }
@@ -3437,7 +3659,7 @@ function showLobby(){ hideAllUI(); state='lobby'; $('lobby').hidden=false; $('hu
    game handler keeps working unchanged. Mouse side buttons (Mouse4/Mouse5) can be bound too. */
 const KB_ACTIONS=[
  ['Movement',[['KeyW','Move forward'],['KeyS','Move back'],['KeyA','Move left / turn left'],['KeyD','Move right / turn right'],['ShiftLeft','Sprint'],['Space','Jump / vault / helicopter up'],['KeyC','Crouch / helicopter down'],['ControlLeft','Stance (double-tap = lie down)'],['KeyZ','Lie down'],['KeyQ','Lean left'],['KeyE','Lean right']]],
- ['Combat',[['KeyR','Reload'],['KeyF','Use / vehicle / melee / revive'],['KeyG','Grenade'],['KeyT','Smoke grenade'],['KeyV','Spot enemy'],['KeyH','Inspect weapon'],['KeyX','Heal (Battle Royale)'],['Digit1','Weapon slot / seat 1'],['Digit2','Weapon slot / seat 2'],['Digit4','Killstreak: guided missile'],['Digit5','Killstreak: nuke'],['KeyN','Build sandbags (Survivor)']]],
+ ['Combat',[['KeyR','Reload'],['KeyF','Use / vehicle / melee / revive'],['KeyG','Grenade'],['KeyT','Smoke grenade'],['KeyV','Spot enemy'],['KeyH','Inspect weapon'],['KeyX','Heal / medkit (BR, Survivor)'],['Digit1','Weapon slot / seat 1'],['Digit2','Weapon slot / seat 2'],['Digit4','Killstreak: guided missile'],['Digit5','Killstreak: nuke'],['KeyN','Build sandbags (Survivor)']]],
  ['Other',[['KeyB','Push to talk'],['Tab','Scoreboard'],['KeyM','Mute sound'],['KeyP','Pause']]]];
 const KB_ALL=KB_ACTIONS.flatMap(g=>g[1].map(a=>a[0]));
 let KB_MAP={}, kbCap=null;
@@ -3488,7 +3710,7 @@ function openKeybinds(){ kbCap=null; kbRender(); $('kbModal').hidden=false; }
 const KS={kills:0,m10:0,n25:0,missiles:0,nukes:0,st:null,t:0,m:null,netT:0,rm:new Map(),pick:false};
 const MS_EVERY=10, NK_EVERY=25;
 function ksReset(){ ksEnd(true); KS.m10=KS.n25=KS.missiles=KS.nukes=0; for(const r of KS.rm.values()) scene.remove(r.mesh); KS.rm.clear(); nkClear(); nkMapClose(); }
-function ksOnKill(){ if(ZM.on||!player) return; const k=player.kills;
+function ksOnKill(){ if(ZM.on||SV.on||!player) return; const k=player.kills;
   if(k>=MS_EVERY*(KS.m10+1)){ KS.m10++; KS.missiles++; ksAnnounce('GUIDED MISSILE READY','PRESS '+kbName(kbEff('Digit4'))); }
   if(k>=NK_EVERY*(KS.n25+1)){ KS.n25++; KS.nukes++; ksAnnounce('☢ NUKE READY','PRESS '+kbName(kbEff('Digit5'))); } }
 function ksAnnounce(a,b){ KS.ann={a,b,t:3.5}; feedMsg(a+' — '+b); if(AC&&settings.vol>0){ const t=AC.currentTime,o=outChain(0,.18,t); tone(t,.12,'square',660,0,1,o); tone(t+.14,.12,'square',880,0,1,o); tone(t+.28,.25,'square',1320,0,1,o); } }
@@ -3560,8 +3782,8 @@ function ksOverlay(c){ if(!KS.st) return false; const cx=VW/2, cy=VH/2;
   const alt=Math.max(0,(m.z-terrH(m.x,m.y))/20); c.fillStyle='#fff'; c.font='700 18px "Barlow Condensed", monospace'; c.textAlign='left';
   c.fillText(`ALT ${alt.toFixed(0)} m`,cx-L,cy+L*.62+30); c.fillText(`SPD ${Math.round(m.spd*.18)} km/h`,cx-L,cy+L*.62+52); c.textAlign='right'; c.fillText(m.boost?'BOOST ENGAGED':'CLICK: BOOST',cx+L,cy+L*.62+30); c.fillText(`T-${Math.max(0,16-m.t).toFixed(1)}`,cx+L,cy+L*.62+52);
   c.textAlign='center'; c.font='800 20px "Barlow Condensed", sans-serif'; c.fillText('GUIDED MISSILE · MOUSE TO STEER',cx,cy-L*.62-18); return true; }
-function ksHud(c){ if(ZM.on||!player) return; const x=VW-18, y=VH*.42; c.textAlign='right'; c.font='700 15px "Barlow Condensed", sans-serif'; const k=player.kills;
-  const row=(i,label,have,next,key)=>{ const yy=y+i*22; c.fillStyle=have?'#f0c04a':'rgba(230,235,225,.55)'; c.fillText(have?`[${kbName(kbEff(key))}] ${label}${have>1?' ×'+have:''}`:`${label} ${k}/${next}`,x,yy); };
+function ksHud(c){ if(ZM.on||!player) return; if(SV.on){ if(!KS.missiles&&!KS.nukes) return; } const x=VW-18, y=VH*.42; c.textAlign='right'; c.font='700 15px "Barlow Condensed", sans-serif'; const k=player.kills;
+  const row=(i,label,have,next,key)=>{ const yy=y+i*22; c.fillStyle=have?'#f0c04a':'rgba(230,235,225,.55)'; if(SV.on&&!have) return; c.fillText(have?`[${kbName(kbEff(key))}] ${label}${have>1?' ×'+have:''}`:`${label} ${k}/${next}`,x,yy); };
   row(0,'GUIDED MISSILE',KS.missiles,MS_EVERY*(KS.m10+1),'Digit4'); row(1,'☢ NUKE',KS.nukes,NK_EVERY*(KS.n25+1),'Digit5');
   if(KS.ann){ const a=Math.min(1,KS.ann.t); c.textAlign='center'; c.fillStyle=`rgba(240,192,74,${a})`; c.font='800 34px "Barlow Condensed", sans-serif'; c.fillText(KS.ann.a,VW/2,VH*.28); c.font='700 18px "Barlow Condensed", sans-serif'; c.fillText(KS.ann.b,VW/2,VH*.28+26); } }
 function sfxLaptop(){ if(!AC||settings.vol<=0) return; const t=AC.currentTime,o=outChain(0,.25,t); noiseBurst(t,.08,'bandpass',1800,3,.8,o); for(let i=0;i<6;i++) tone(t+.3+i*.09,.05,'square',1200+i*180,0,.4,o); }
@@ -3691,7 +3913,7 @@ addEventListener('keydown',e=>{ if(KS.pick&&e.code==='Escape'){ nkMapClose(); e.
 function openSettings(){ renderSettings($('sSet'),'s'); $('setModal').hidden=false; }
 function loCardInner(lo,i){ const Wp=WEAPONS[lo.wpn], at=Object.keys(lo.att).map(s=>ATT[s].opts[lo.att[s]].name);
   return `<span class="ln">${esc(lo.name)}${i!==undefined?`<kbd>${(i+1)%10}</kbd>`:''}</span><span class="lw">${Wp.full}${(SV.on||settings.mode==='surv')?` · <b style="color:${(settings.cash||0)>=svCost(lo)?'#9fe08a':'#ff8a6b'}">${svMoney(svCost(lo))}</b>`:''}</span><span class="la">${OPTICS[lo.opt].name}${at.length?' · '+at.join(' · '):''}</span>`; }
-function renderLoadCards(el,sel,onPick,onGo){ el.classList.add('many');
+function renderLoadCards(el,sel,onPick,onGo){ if(SV.on){ svInvCard(el,onGo); return; } el.classList.add('many');
   el.innerHTML=settings.loadouts.map((lo,i)=>`<button class="lcard" data-i="${i}" aria-pressed="${i===sel}">${loCardInner(lo,i)}</button>`).join('');
   el.querySelectorAll('.lcard').forEach(b=>{ b.addEventListener('click',()=>onPick(+b.dataset.i)); if(onGo) b.addEventListener('dblclick',()=>{ onPick(+b.dataset.i); onGo(); }); }); }
 function levelOf(xp){ let L=1,need=250,rest=xp; while(rest>=need){ rest-=need; L++; need=Math.round(need*1.18); } return {L,rest,need}; }
@@ -3705,6 +3927,7 @@ function renderLobbyUI(){
   $('mmFront').classList.toggle('sel',!zmM&&!brM&&!wzM); $('mmWZ').classList.toggle('sel',wzM&&!svM); $('mmSV').classList.toggle('sel',svM); $('mmZombie').classList.toggle('sel',zmM); $('mmBR').classList.toggle('sel',brM);
   const lo=settings.loadouts[settings.active];
   $('lbCur').innerHTML=`<span class="eqk">EQUIPPED LOADOUT ›</span><span class="eqn">${esc(lo.name)}</span><span class="eqw">${WEAPONS[lo.wpn].full} · ${OPTICS[lo.opt].name}</span>`;
+  if(svM){ const iv=settings.svInv, t=svInvText(iv); $('lbCur').innerHTML=`<span class="eqk">SURVIVOR SHOP & INVENTORY ›</span><span class="eqn">${svMoney(settings.cash||0)}</span><span class="eqw">${esc(t.length?t.join(' · '):'Nothing carried · free basic kit')}</span>`; }
   if(document.activeElement!==$('tbName')) $('tbName').value=settings.callsign;
   renderMapBtn(); const v=levelOf(settings.xp); $('tbLv').textContent='LV '+v.L; $('tbXp').style.width=(v.rest/v.need*100).toFixed(1)+'%'; $('tbXpN').textContent=v.rest+' / '+v.need+' XP'; }
 
@@ -3805,7 +4028,7 @@ function openMaps(){ if(settings.mode!=='front') return; const el=$('mpGrid'), c
   el.querySelectorAll('.mpc').forEach(b=>b.addEventListener('click',()=>{ settings.map=b.dataset.id; saveSettings(); renderMapBtn(); $('mapModal').hidden=true; netLobbyStat(); }));
   $('mapModal').hidden=false; const s=el.querySelector('[aria-pressed="true"]'); if(s) s.focus(); }
 $('lbMap').addEventListener('click',openMaps); $('mpClose').addEventListener('click',()=>{ $('mapModal').hidden=true; });
-$('lbCur').addEventListener('click',()=>openLoadouts()); $('lbMode').addEventListener('click',()=>{ $('modeModal').hidden=false; });
+$('lbCur').addEventListener('click',()=>{ if(settings.mode==='surv') svShopOpen('menu'); else openLoadouts(); }); $('lbMode').addEventListener('click',()=>{ $('modeModal').hidden=false; });
 $('mmClose').addEventListener('click',()=>{ $('modeModal').hidden=true; });
 for(const [id,m] of [['mmFront','front'],['mmZombie','zombies'],['mmWZ','warzone'],['mmSV','surv'],['mmBR','br']]) $(id).addEventListener('click',()=>{ settings.mode=m; saveSettings(); renderLobbyUI(); netLobbyStat(); $('modeModal').hidden=true; });
 $('tbName').readOnly=true; $('tbName').title='Your username: click to change'; $('tbName').addEventListener('click',()=>openUsername(true));
@@ -4922,7 +5145,7 @@ function bombUpdate(dt){ for(let i=brBombs.length-1;i>=0;i--){ const b=brBombs[i
   bombMeshes.forEach((m,i)=>{ const b=brBombs[i]; m.visible=!!b; if(b){ m.position.set(b.x,b.z,b.y); m.rotation.set(0,-Math.atan2(b.vy,b.vx),Math.atan2(b.vz,Math.hypot(b.vx,b.vy))); } }); }
 /* ---- everyone's view of every vehicle ---- */
 function vehUpdate(dt){
-  for(const v of BR.veh){ if(v.dead){ if(Math.random()<dt*6) pushPart({x:v.x+rand(-20,20),y:v.y+rand(-20,20),z:v.z+20,vx:rand(-10,10),vy:rand(-10,10),vz:rand(30,60),life:rand(2,3.5),max:3.5,s:rand(26,44),grow:1.8,c:[.12,.12,.12],a:.45}); continue; }
+  for(const v of BR.veh){ if(v.dead){ if(!v.stock&&Math.random()<dt*6) pushPart({x:v.x+rand(-20,20),y:v.y+rand(-20,20),z:v.z+20,vx:rand(-10,10),vy:rand(-10,10),vz:rand(30,60),life:rand(2,3.5),max:3.5,s:rand(26,44),grow:1.8,c:[.12,.12,.12],a:.45}); continue; }
     if(HELI(v)) heliFxTick(v,dt); const drv=v.seats[0];
     if(drv&&drv.isPlayer){ /* flown in updatePlayer */ }
     else if(drv&&WZ.on&&drv.bot&&!drv.remote) wzBotDrive(v,drv,dt);
@@ -5197,11 +5420,12 @@ function genWZ(sd){
   WZ.bases=SV.on?SV_BASES():[{x:1250,y:H/2,team:1,face:1},{x:W-1250,y:H/2,team:-1,face:-1}];
   const city={n:'Central City',k:'city',x:W/2,y:H/2,r:1000};
   const fl=[{x:city.x,y:city.y,r:1020,blend:800}]; for(const b of WZ.bases) fl.push({x:b.x,y:b.y,r:640,blend:520});
+  const svT=SV.on?[{n:'Ashford',k:'town',x:W*.3,y:H*.6,r:650},{n:'Millbrook',k:'town',x:W*.7,y:H*.6,r:650},{n:'Northgate',k:'village',x:W*.5,y:H*.18,r:450}]:[]; for(const t of svT) fl.push({x:t.x,y:t.y,r:t.r+80,blend:500});
   for(const d of (SV.on?SV_TOWERS:WZ_ZONES)) if(d[4]){ const [x,y]=wzZXY(d); fl.push({x,y,r:340,blend:420}); }
   flattenTerrain(fl);
   const lev=(fn,x,y)=>{ ZOFF=terrH(x,y); const n0=blds.length; fn(); for(let i=n0;i<blds.length;i++) blds[i].zo=ZOFF; ZOFF=0; };
-  lev(()=>brTown(city),city.x,city.y); BR.towns.push(city);
-  for(const b of WZ.bases) lev(()=>wzBase(b),b.x,b.y);
+  lev(()=>brTown(city),city.x,city.y); BR.towns.push(city); for(const t of svT){ lev(()=>brTown(t),t.x,t.y); BR.towns.push(t); }
+  for(const b of WZ.bases) lev(()=>wzBase(b),b.x,b.y); if(SV.on) for(const b of WZ.bases) lev(()=>svDepotBuild(b),b.x,b.y);
   (SV.on?SV_TOWERS:WZ_ZONES).forEach((d,i)=>{ const own=SV.on?0:i<2?1:i>4?-1:0, [zx,zy]=wzZXY(d), z={i,name:d[0],place:d[1],x:zx,y:zy,r:d[4]?210:175,cap:own*100,owner:own,bc:0,rc:0,grid:'GR '+(30+i*7)+' '+(40+i*3)};
     z.zo=terrH(z.x,z.y); zones.push(z); if(d[4]){ lev(()=>wzSite(z,d[4]),z.x,z.y); BR.towns.push({n:d[1],k:'site',x:z.x,y:z.y,r:300}); } });
   // roads: from each gate to its two near sectors and into the city
@@ -5218,7 +5442,7 @@ function genWZ(sd){
   const at=(x,y,sink)=>{ ZOFF=terrH(x,y)-(sink||4); };
   // the woods: dense clumps plus scattered trees everywhere else
   let nt=0;
-  const AK=(W/8000)**2; for(let f=0;f<260*AK&&nt<5200*AK;f++){ const fx=sr(300,W-300), fy=sr(300,H-300); if(inTown(fx,fy,150)) continue; const n=16+(srand()*26|0), rad=sr(240,560);
+  const AK=(W/8000)**2*(SV.on?.72:1); for(let f=0;f<260*AK&&nt<5200*AK;f++){ const fx=sr(300,W-300), fy=sr(300,H-300); if(inTown(fx,fy,150)) continue; const n=16+(srand()*26|0), rad=sr(240,560);
     BR.paint.push({k:'forest',x:fx,y:fy,r:rad});
     for(let i=0;i<n;i++){ const a=srand()*TAU, d=Math.sqrt(srand())*rad, x=fx+Math.cos(a)*d, y=fy+Math.sin(a)*d; if(!inTown(x,y,60)&&!nearRoad(x,y,90)&&free(x,y,34)){ at(x,y,6); brTree(x,y,sr(.85,1.6)); nt++; } } }
   for(let i=0;i<2200*AK&&nt<6200*AK;i++){ const x=sr(200,W-200), y=sr(200,H-200); if(!inTown(x,y,80)&&!nearRoad(x,y,90)&&free(x,y,34)){ at(x,y,6); brTree(x,y,sr(.75,1.4)); nt++; } }
@@ -5237,7 +5461,7 @@ function wzMirror(){ mirrorWorld();
   const pts=new Set(); for(const r of BR.roads){ pts.add(r.a); pts.add(r.b); } for(const p of pts) p.x=W-p.x;
   for(const t of BR.towns) t.x=W-t.x;
   for(const b of WZ.bases){ b.x=W-b.x; b.team=-b.team; b.face=-b.face; for(const p of b.pads) p.x=W-p.x; b.tank.x=W-b.tank.x; b.gate.x=W-b.gate.x; } }
-function wzVehGen(){ BR.veh=[]; let id=0;
+function wzVehGen(){ if(SV.on) return svVehGen(); BR.veh=[]; let id=0;
   const mk=(t,x,y,a,team)=>BR.veh.push({id:id++,t,x,y,z:terrH(x,y),a,p:0,roll:0,spd:0,vx:0,vy:0,vz:0,thr:0,rpm:0,steer:0,whl:0,susp:0,hp:VT[t].hp,col:0,tcol:team===1?0:1,
     seats:VT[t].seats.map(()=>null),tx:x,ty:y,ta:a,dead:false,hitT:{},rot:0,team,hx:x,hy:y,ha:a,idleT:-22,deadT:0,awayT:0,tt:a,te:0});
   for(const b of WZ.bases){ const a=b.face>0?0:Math.PI; for(const p of b.pads) mk('apache',p.x,p.y,a,b.team); mk('tank',b.tank.x,b.tank.y,a,b.team); } }
@@ -5276,7 +5500,7 @@ function wzLeg(u,g){ const dx=g.x-u.x, dy=g.y-u.y, d=Math.hypot(dx,dy); if(d>650
 
 /* ---- bots crewing vehicles ---- */
 function wzBotRespawn(u){ if(Math.random()<.35) return; const b=wzBase0(u.team);
-  for(const v of BR.veh){ if(v.dead||v.team!==u.team||v.idleT<0||Math.hypot(v.x-v.hx,v.y-v.hy)>450) continue;
+  for(const v of BR.veh){ if(v.dead||v.owner||v.t==='jeep'||v.t==='heli'||v.team!==u.team||v.idleT<0||Math.hypot(v.x-v.hx,v.y-v.hy)>450) continue;
     if(v.seats.some(q=>q&&(q.isPlayer||q.human))) continue;
     if(units.some(h=>(h.isPlayer||h.human)&&h.alive&&h.team===u.team&&!h.veh&&Math.hypot(h.x-v.x,h.y-v.y)<380)) continue;
     const i=v.seats.findIndex(q=>!q); if(i<0||(i>0&&!v.seats[0])) continue;
@@ -5333,6 +5557,7 @@ function wzVehTick(dt,auth){
   for(const v of BR.veh){
     if(!v.dead){ for(let i=1;i<v.seats.length;i++){ const q=v.seats[i]; if(q&&q.bot&&!q.remote&&q.alive) wzBotGunner(v,q,dt); } }
     if(!auth) continue;
+    if(SV.on&&svVehTick(v,dt)) continue;
     if(v.dead){ v.deadT+=dt; if(v.deadT>45){ wzRespawnVeh(v); if(net.on) net.sn=null; } continue; }
     const crew=v.seats.some(q=>q); if(crew) v.idleT=0; else v.idleT+=dt;
     // abandoned away from home: bring it back after a while
@@ -5366,7 +5591,7 @@ function setupWarzone(mp){
   $('zstrip').hidden=false; $('tFs').textContent='ARTY'; $('fs').firstChild.textContent='ARTY ';
   for(const u of units) if(u.vis) scene.remove(u.vis.g);
   for(const c of corpses){c.on=false;c.o.visible=false;} for(const d of decals) d.visible=false;
-  vehClear3D(); setMapSize(WZW,WZW); WZ.on=true; MAP=WZ_MAP; DECO=[]; GP=[]; MIRRORED=false;
+  vehClear3D(); setMapSize(SV.on?SVW:WZW,SV.on?SVW:WZW); WZ.on=true; MAP=WZ_MAP; DECO=[]; GP=[]; MIRRORED=false;
   genWZ(mp?mp.seed:0); NZ=zones.length; if(mp&&mp.side===-1) wzMirror();
   wzVehGen(); buildRGrid(); brGround(); wzAtmos(); buildWorld3D(); vehBuild3D(); wzMiniBg=null; net.botSeq=0;
   units=[];bullets=[];grens=[];rockets=[];parts=[];strikes=[];feed=[];hitDirs=[];smokes=[];fires=[];ksReset();
@@ -5393,9 +5618,10 @@ function wzPeerVeh(u,vh){ if(u.veh&&(!Array.isArray(vh)||BR.veh[vh[0]|0]!==u.veh
   if(i===0){ v.tx=clamp(NX(vh[2]),0,W); v.ty=clamp(vh[3],0,H); v.ta=NA(vh[4]/100); v.tspd=vh[5]; v.tz=vh[6]; v.tp=vh[7]/100; if(fin(vh[8])){ v.tt=NA(vh[8]/100); v.te=(vh[9]||0)/100; v.roll=(vh[10]||0)/100*net.side; v.col=(vh[11]||0)/100; } } }
 function wzSnap(){ return BR.veh.map(v=>{ const d=v.seats[0], hum=d&&(d.isPlayer||d.human);
   return [v.id,Math.round(NX(v.x)),Math.round(v.y),Math.round(v.z),Math.round(NA(v.a)*100),Math.round(v.spd||0),Math.round(v.hp),v.dead?1:0,Math.round(NA(v.tt==null?v.a:v.tt)*100),Math.round((v.te||0)*100),Math.round((v.p||0)*100),Math.round((v.roll||0)*100*net.side),
-    d&&d.bot?d.nid:'',v.seats[1]&&v.seats[1].bot?v.seats[1].nid:'',Math.round((v.rpm||0)*100),hum?1:0]; }); }
+    d&&d.bot?d.nid:'',v.seats[1]&&v.seats[1].bot?v.seats[1].nid:'',Math.round((v.rpm||0)*100),hum?1:0,v.stock?1:0]; }); }
 function wzApplySnap(a){ if(!Array.isArray(a)) return;
   for(const e of a){ if(!Array.isArray(e)||e.length<16) continue; const v=BR.veh[e[0]|0]; if(!v||![e[1],e[2],e[3],e[4],e[6]].every(fin)) continue;
+    if(SV.on&&e.length>16){ if(e[16]&&!v.stock){ svStock(v); continue; } if(!e[16]&&v.stock){ wzRespawnVeh(v); v.stock=false; v.pend=0; } if(v.stock) continue; }
     if(e[7]&&!v.dead) vehDestroy(v,null); else if(!e[7]&&v.dead) wzRespawnVeh(v); if(v.dead) continue;
     v.hp=Math.min(v.hp,e[6]+40); if(e[6]>v.hp+200) v.hp=e[6];
     for(let i=0;i<2&&i<v.seats.length;i++){ const nid=e[12+i], q=v.seats[i];
@@ -5486,7 +5712,7 @@ const nregOwner=n=>{ const v=settings.nreg[unKey(n)]; return v?v[0]:null; };
 if(settings.uname) nregPut(settings.uname,settings.uid);
 const isFriend=id=>settings.friends.some(f=>f.id===id);
 const newUid=()=>Array.from({length:8},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.random()*31|0]).join('');
-const GAME_VER=49;
+const GAME_VER=50;
 let soLegacy=0, soMine=0;
 function lobbyPeers(){ let ps=[]; try{ ps=roomApi?roomApi.peers():[]; }catch(e){} const out=new Map(); soLegacy=0; soMine=0;
   for(const p of ps){ if(p.sameTab||p.kind!=='viewer') continue; const q=p.presence;
@@ -5901,7 +6127,7 @@ function netBuildSnap(){
   for(let ci=0;ci<NZ&&zones.length;ci++){ const q=zones[NZi(ci)]; z.push([Math.round(q.cap*net.side),q.owner*net.side,net.side===1?q.bc:q.rc,net.side===1?q.rc:q.bc]); }
   const hum=(BR.on||WZ.on)?units.filter(q=>(q.isPlayer||q.human)&&q.alive):null, near=u=>!(BR.on||WZ.on)||u.alive&&hum.some(h=>Math.hypot(h.x-u.x,h.y-u.y)<(WZ.on?3600:4200)), bcap=WZ.on?72:38;
   for(const u of units) if(u.bot&&!u.remote&&near(u)&&b.length<bcap) b.push([+u.nid.slice(1),Math.round(NX(u.x)),Math.round(u.y),Math.round(NA(u.a)*100),netFlags(u),WKEYS.indexOf(u.wpn),OKEYS.indexOf(u.opt),u.team*net.side,u.zombie?(u.runner?1:0):u.ni|0,Math.round((u.ai.pitch||0)*100),u.shotN||0,Math.round(u.z)]);
-  const sn={t:net.side===1?[tickets[1],tickets[-1]]:[tickets[-1],tickets[1]],z,b}; if(ZM.on) Object.assign(sn,zmSnap()); if(BR.on) sn.br=brSnap(); if(WZ.on) sn.wv=wzSnap(); if(SV.on) sn.sv=svSnap(); if(net.en) sn.en=net.en; return sn;
+  const sn={t:net.side===1?[tickets[1],tickets[-1]]:[tickets[-1],tickets[1]],z,b}; if(ZM.on) Object.assign(sn,zmSnap()); if(BR.on) sn.br=brSnap(); if(WZ.on) sn.wv=wzSnap(); if(SV.on&&SV.cz) sn.sv=svSnap(); if(net.en) sn.en=net.en; return sn;
 }
 function netPublish(){
   if(!net.room) return;
@@ -5989,6 +6215,7 @@ function netHandle(e,srcU){
     callStrike(tm*net.side,clamp(NX(x),0,W),clamp(y,0,H),unitByNid(own)); }
   else if(ksNet(T,e)){}
   else if(BR.on&&brNetHandle(e)){}
+  else if(T==='vb'&&SV.on){ if(fin(e[2])&&srcU) svNetBuy(+e[2],srcU.nid); }
   else if(T==='fb'&&SV.on){ if(e.length>=6&&[e[2],e[3],e[4],e[5]].every(fin)) svPlaceBags(+e[2],+e[3],clamp(+e[4],10,100),clamp(+e[5],10,100)); }
   else if(WZ.on&&wzNetHandle(e)){}
   else if(T==='sp'){ const v=unitByNid(e[2]); if(v&&srcU&&srcU.team===1&&v.team!==1){ v.spotT=gt+8; v.spotBy=srcU.name; } }
