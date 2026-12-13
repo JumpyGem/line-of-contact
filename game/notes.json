@@ -1,5 +1,20 @@
 [
  {
+  "version": 54,
+  "date": "2026-12-13",
+  "title": "Navy mode",
+  "items": [
+   "New mode: Navy, 50 vs 50 on the open ocean",
+   "Two aircraft carriers, each with 4 escort destroyers",
+   "Sink the enemy carrier, or hold the island fort in the middle to win",
+   "Drivable torpedo boats you can stand on, with a gunner seat",
+   "Naval guns and machine guns on the ships",
+   "Jets, Apaches and a helicopter on each carrier; jets carry 6 bombs (G)",
+   "Swim, and climb ladders up the ship sides",
+   "Jets turn faster"
+  ]
+ },
+ {
   "version": 53,
   "date": "2026-12-13",
   "title": "Hide your IP when playing online",
