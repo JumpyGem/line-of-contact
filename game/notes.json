@@ -1,5 +1,16 @@
 [
  {
+  "version": 51,
+  "date": "2026-12-13",
+  "title": "Nuke cinematic and smoother big maps",
+  "items": [
+   "Nuke launch cinematic: watch the missile leave its silo, climb into space, drop its first stage and re-enter, then cut back to your soldier looking up as it falls (Space to skip)",
+   "Much bigger, more realistic nuke fireball that cools from white to orange to red before turning into the mushroom cloud",
+   "Faster on big maps: far-away soldiers use less detail and no shadows, shadows update less often",
+   "New setting: Auto-lower graphics (on by default) drops the graphics level if the frame rate stays below 30"
+  ]
+ },
+ {
   "version": 50,
   "date": "2026-12-12",
   "title": "Survivor: shop, inventory and vehicles to buy",
