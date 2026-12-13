@@ -1,5 +1,16 @@
 [
  {
+  "version": 52,
+  "date": "2026-12-13",
+  "title": "Better nuke stage separation",
+  "items": [
+   "Stage separation: the camera now watches from the side as the first stage drops away and the rocket burns on",
+   "The rocket stays a rocket on the way down (it used to turn into a small cone), and it's bigger and easier to see from the ground",
+   "Faster fall: the nuke now hits about 5 seconds sooner, speeding up as it dives",
+   "Fixed the rocket jumping sideways at stage separation"
+  ]
+ },
+ {
   "version": 51,
   "date": "2026-12-13",
   "title": "Nuke cinematic and smoother big maps",
