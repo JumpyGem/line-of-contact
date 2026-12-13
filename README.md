@@ -40,6 +40,13 @@ If `version.json` is higher than what a player has, the launcher downloads `game
 
 This repository must stay **public** so the app can download updates without a password.
 
+## Online privacy (IP hiding)
+
+Online play can go through Cloudflare's relay (TURN) servers, so players only see the relay's
+address, never each other's home IP. `relay/worker.js` is a small Cloudflare Worker that hands the
+game short-lived relay passwords; the secret API token stays on the Worker.
+Players can turn it off in **Settings → Hide my IP online** to connect directly.
+
 ## Source for the app
 
 `app/` holds the desktop app (Electron 33): `main.js` (windows and updater), `preload.js`, `launcher.html`, `package.json`, `icon.png`. `build/` has the Windows installer script (`installer.nsi`, built with NSIS), `stamp.js` (puts the icon into the exe), `icon.ico`, and `pack.js` / `packmac.js` (build the Windows and Mac apps; `icon.icns` is the Mac icon). To build it yourself, put `game/index.html`, `game/version.json` and `game/notes.json` into `app/`, then:

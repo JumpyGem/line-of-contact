@@ -241,6 +241,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid
 .unw{max-width:440px} #unMsg{min-height:18px} #unMsg.bad{color:#ff7a6b} #unMsg.ok{color:#7be08a}
 .frcode{display:flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.2em;color:rgba(255,255,255,.7);font-weight:700;margin:2px 0 8px} .frcode b{font:800 22px var(--f-display);letter-spacing:.12em;color:var(--acc)}
 .fradd{display:flex;gap:6px;margin:4px 0} .fradd input{flex:1;min-width:0;font:700 15px var(--f-ui);letter-spacing:.12em;text-transform:uppercase;color:#fff;background:rgba(0,0,0,.35);border:1px solid var(--edge);padding:8px 10px} .fradd input:focus{outline:1px solid var(--acc)}
+.frok{color:#9fe08a} .frwarn{color:#f0c04a}
 .frnote{font-size:13px;color:rgba(255,255,255,.7);margin:4px 0;line-height:1.35}
 @media (max-width:560px){ .frs{display:none} .frb2 span{display:none} .frb2{padding:0 11px} }
 .mpgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0 14px;max-height:min(62vh,560px);overflow:auto}
@@ -1130,7 +1131,7 @@ const FS_NEED=5;
 const RH={hedge:50,wall:44,wreck:30,crate:24,bags:22};
 
 const DEFAULTS={uid:'',friends:[],ignore:[],msgs:{},unread:{},map:'random',mode:'front',diff:'veteran',size:8,active:0,callsign:'Operator',xp:0,loadouts:[{name:'Assault',wpn:'m4',opt:'reddot',att:{under:'vgrip'}},{name:'Recon',wpn:'svd',opt:'pso',att:{}},{name:'Support',wpn:'m249',opt:'holo',att:{}},{name:'Breacher',wpn:'r870',opt:'iron',att:{muzzle:'choke'}},{name:'Close quarters',wpn:'mp5',opt:'holo',att:{muzzle:'supp'}},
-   {name:'Battle rifle',wpn:'scarh',opt:'acog',att:{muzzle:'flash',under:'vgrip'},fin:'fde'},{name:'Long shot',wpn:'awm',opt:'mildot',att:{under:'bipod'}},{name:'Run and gun',wpn:'p90',opt:'p90',att:{under:'laser'}},{name:'Heavy',wpn:'m60',opt:'holo',att:{under:'bipod'},fin:'od'},{name:'Room sweeper',wpn:'aa12',opt:'holo',att:{mag:'ext'},fin:'urban'}],sens:3,adsSens:.8,fov:80,invert:false,adsHold:true,shake:true,gfx:'high',autoGfx:true,fps:false,voice:true,vcVol:1,vcMode:'ptt',vcSens:'med',vol:.8,cash:10000,svStash:{},svUnl:[],svCfg:{},svInv:{},binds:{},crouchMode:'toggle',sprintMode:'hold'};
+   {name:'Battle rifle',wpn:'scarh',opt:'acog',att:{muzzle:'flash',under:'vgrip'},fin:'fde'},{name:'Long shot',wpn:'awm',opt:'mildot',att:{under:'bipod'}},{name:'Run and gun',wpn:'p90',opt:'p90',att:{under:'laser'}},{name:'Heavy',wpn:'m60',opt:'holo',att:{under:'bipod'},fin:'od'},{name:'Room sweeper',wpn:'aa12',opt:'holo',att:{mag:'ext'},fin:'urban'}],sens:3,adsSens:.8,fov:80,invert:false,adsHold:true,shake:true,gfx:'high',autoGfx:true,hideIp:true,fps:false,voice:true,vcVol:1,vcMode:'ptt',vcSens:'med',vol:.8,cash:10000,svStash:{},svUnl:[],svCfg:{},svInv:{},binds:{},crouchMode:'toggle',sprintMode:'hold'};
 let settings={...DEFAULTS};
 try{ const s=JSON.parse(localStorage.getItem('loc3d-v3')||'null'); if(s) for(const k in DEFAULTS) if(typeof s[k]===typeof DEFAULTS[k]) settings[k]=s[k];
   if(!settings.binds||typeof settings.binds!=='object'||Array.isArray(settings.binds)) settings.binds={}; if(!['hold','toggle'].includes(settings.crouchMode)) settings.crouchMode='toggle'; if(!['hold','toggle'].includes(settings.sprintMode)) settings.sprintMode='hold';
@@ -3583,7 +3584,7 @@ function autoGfxTick(now){ if(settings.autoGfx===false||state!=='play'||document
 function fpsTick(now){ autoGfxTick(now); if(!settings.fps) return; fpsN++; if(now-fpsT>=500){ $('fpsC').textContent=Math.round(fpsN*1000/(now-fpsT))+' FPS'; fpsN=0; fpsT=now; } }
 function renderSettings(el,p){
   el.innerHTML=SLIDERS.map(([k,l,mn,mx,st,fmt])=>`<label class="sl" for="${p}-${k}"><span>${l} <b id="${p}-${k}-v">${fmt(settings[k])}</b></span><input type="range" id="${p}-${k}" min="${mn}" max="${mx}" step="${st}" value="${settings[k]}"></label>`).join('')+
-   `<div><div class="label">AIM BUTTON</div><div class="seg" id="${p}-aim"></div></div><div><div class="label">CROUCH</div><div class="seg" id="${p}-cro"></div></div><div><div class="label">SPRINT</div><div class="seg" id="${p}-spr"></div></div><div><div class="label">LOOK</div><div class="seg" id="${p}-inv"></div></div><div><div class="label">CAMERA SHAKE</div><div class="seg" id="${p}-shk"></div></div><div><div class="label">GRAPHICS</div><div class="seg" id="${p}-gfx"></div></div><div><div class="label">FPS COUNTER</div><div class="seg" id="${p}-fps"></div></div><div><div class="label">AUTO-LOWER GRAPHICS</div><div class="seg" id="${p}-agx"></div></div><div><div class="label">SQUAD VOICE</div><div class="seg" id="${p}-vc"></div></div><div><div class="label">OPEN MIC SENSITIVITY</div><div class="seg" id="${p}-vcs"></div></div><div><div class="label">VOICE VOLUME</div><div class="seg" id="${p}-vcv"></div></div>`;
+   `<div><div class="label">AIM BUTTON</div><div class="seg" id="${p}-aim"></div></div><div><div class="label">CROUCH</div><div class="seg" id="${p}-cro"></div></div><div><div class="label">SPRINT</div><div class="seg" id="${p}-spr"></div></div><div><div class="label">LOOK</div><div class="seg" id="${p}-inv"></div></div><div><div class="label">CAMERA SHAKE</div><div class="seg" id="${p}-shk"></div></div><div><div class="label">GRAPHICS</div><div class="seg" id="${p}-gfx"></div></div><div><div class="label">FPS COUNTER</div><div class="seg" id="${p}-fps"></div></div><div><div class="label">AUTO-LOWER GRAPHICS</div><div class="seg" id="${p}-agx"></div></div><div><div class="label">HIDE MY IP ONLINE (RESTART TO APPLY)</div><div class="seg" id="${p}-hip"></div></div><div><div class="label">SQUAD VOICE</div><div class="seg" id="${p}-vc"></div></div><div><div class="label">OPEN MIC SENSITIVITY</div><div class="seg" id="${p}-vcs"></div></div><div><div class="label">VOICE VOLUME</div><div class="seg" id="${p}-vcv"></div></div>`;
   for(const [k,,,,,fmt] of SLIDERS){ const inp=$(`${p}-${k}`); inp.addEventListener('input',()=>{ settings[k]=+inp.value; $(`${p}-${k}-v`).textContent=fmt(settings[k]); if(k==='vol') applyVol(); saveSettings(); }); }
   const segs=()=>{ renderSeg($(`${p}-aim`),[['hold','Hold'],['toggle','Toggle']],settings.adsHold?'hold':'toggle',v=>{settings.adsHold=v==='hold';adsToggle=false;saveSettings();segs();});
     renderSeg($(`${p}-cro`),[['hold','Hold'],['toggle','Toggle']],settings.crouchMode,v=>{settings.crouchMode=v;crouchToggle=false;saveSettings();segs();});
@@ -3591,6 +3592,7 @@ function renderSettings(el,p){
     renderSeg($(`${p}-inv`),[['n','Normal'],['i','Inverted']],settings.invert?'i':'n',v=>{settings.invert=v==='i';saveSettings();segs();});
     renderSeg($(`${p}-shk`),[['on','On'],['off','Off']],settings.shake?'on':'off',v=>{settings.shake=v==='on';saveSettings();segs();});
     renderSeg($(`${p}-gfx`),[['low','Low'],['med','Medium'],['high','High']],settings.gfx||'high',v=>{settings.gfx=v;saveSettings();applyGfx();segs();});
+    renderSeg($(`${p}-hip`),[['on','On'],['off','Off']],settings.hideIp===false?'off':'on',v=>{settings.hideIp=v==='on';saveSettings();segs();});
     renderSeg($(`${p}-agx`),[['on','On'],['off','Off']],settings.autoGfx===false?'off':'on',v=>{settings.autoGfx=v==='on';AG.bad=0;saveSettings();segs();});
     renderSeg($(`${p}-fps`),[['on','On'],['off','Off']],settings.fps?'on':'off',v=>{settings.fps=v==='on';saveSettings();applyGfx();segs();});
     renderSeg($(`${p}-vc`),[['off','Off'],['ptt','Hold B'],['open','Open mic']],settings.voice===false?'off':settings.vcMode==='open'?'open':'ptt',v=>{settings.voice=v!=='off'; if(v!=='off') settings.vcMode=v; saveSettings();vcSync();vcGate();segs();});
@@ -5827,7 +5829,7 @@ const nregOwner=n=>{ const v=settings.nreg[unKey(n)]; return v?v[0]:null; };
 if(settings.uname) nregPut(settings.uname,settings.uid);
 const isFriend=id=>settings.friends.some(f=>f.id===id);
 const newUid=()=>Array.from({length:8},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.random()*31|0]).join('');
-const GAME_VER=52;
+const GAME_VER=53;
 let soLegacy=0, soMine=0;
 function lobbyPeers(){ let ps=[]; try{ ps=roomApi?roomApi.peers():[]; }catch(e){} const out=new Map(); soLegacy=0; soMine=0;
   for(const p of ps){ if(p.sameTab||p.kind!=='viewer') continue; const q=p.presence;
@@ -5907,10 +5909,11 @@ function renderSocial(P){ P=P||lobbyPeers(); const uid=settings.uid, sq=squadInf
   if(!$('frModal').hidden) renderFriends(P,reqs,sq); }
 function renderFriends(P,reqs,sq){ const uid=settings.uid, el=$('frBody');
   $('frMe').textContent=settings.uname?'':netName();
+  if(!roomApi&&!window.claude&&RELAY.st==='fail'){ el.innerHTML='<div class="frh">NOT CONNECTED</div><p class="frnote">The relay that hides your IP address couldn\'t be reached, so online play is off to keep your IP private. Check this computer is online and restart the game. To connect directly instead, turn off <b>Settings → Hide my IP</b> (players you connect with will then be able to see your IP). Solo play still works.</p>'; return; }
   if(!roomApi&&!window.claude){ el.innerHTML='<div class="frh">NOT CONNECTED</div><p class="frnote">The game could not reach the matchmaking server, so it cannot connect to friends. Check that this computer is online, then reload the game. Solo play still works.</p>'; return; }
   if(!roomApi){ el.innerHTML='<div class="frh">NOT CONNECTED</div><p class="frnote">This copy of the page can\'t reach the online lobby, so nobody can see you and you can\'t see them. Online play works only when the page is opened on claude.ai while signed in, from an invitation to this artifact (its owner adds you in the Share menu). Opening it from a public link, while signed out, or as a downloaded file keeps you offline.</p>'; return; }
   const canInv=(!soc.sq||soc.sq===uid)&&(!sq||sq.mem.length+soc.inv.length<SQ_MAX);
-  let h='';
+  let h=relayNote();
   if(reqs.length) h+='<div class="frh">FRIEND REQUESTS</div>'+reqs.map(o=>personRow(o.id,o.n,stDot(o),`<button class="frbt acc" data-acc="${o.id}">ACCEPT</button><button class="frbt" data-dec="${o.id}">DECLINE</button>`)).join('');
   h+=`<div class="frh">FRIENDS · ${settings.friends.length}</div>`;
   if(!settings.friends.length) h+='<p class="frnote">No friends yet. Add someone from the list below; once they add you back you can invite them to your squad.</p>';
@@ -6034,10 +6037,30 @@ if(window.locApp&&typeof locApp.onUpdate==='function') locApp.onUpdate(v=>{ if(d
 const P2P_LIB=['https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'];
 const PID=id=>'loc3d-'+id;
 function loadScript(urls){ return new Promise(res=>{ const go=i=>{ if(i>=urls.length) return res(false); const s=document.createElement('script'); s.src=urls[i]; s.onload=()=>res(true); s.onerror=()=>{ s.remove(); go(i+1); }; document.head.appendChild(s); }; go(0); }); }
+// IP hiding: a Cloudflare Worker hands out short-lived passwords for Cloudflare's relay (TURN) servers.
+// With 'relay' only, other players only ever see the relay's address, never your home IP.
+const LOC_RELAY_URL=''; // the Worker address, e.g. https://loc-relay.NAME.workers.dev
+const RELAY={st:'none',cfg:null,t:0,used:false};
+async function relayOpts(){ RELAY.used=true; if(window.LOC_PEER_OPTS&&window.LOC_PEER_OPTS.config){ RELAY.st='test'; return {}; }
+  const url=window.LOC_RELAY_URL||LOC_RELAY_URL;
+  if(settings.hideIp===false){ RELAY.st='off'; return {}; }
+  if(!url){ RELAY.st='none'; return {}; }
+  if(RELAY.cfg&&performance.now()-RELAY.t<6*3600e3){ RELAY.st='on'; return {config:RELAY.cfg}; }
+  try{ const ac=new AbortController(), to=setTimeout(()=>ac.abort(),7000); const r=await fetch(url.replace(/\/+$/,'')+'/ice',{signal:ac.signal,cache:'no-store'}); clearTimeout(to);
+    const j=await r.json(); let ice=(j&&j.iceServers)||[]; if(!Array.isArray(ice)) ice=[ice];
+    ice=ice.filter(v=>v&&v.urls&&[].concat(v.urls).some(u=>/^turns?:/.test(u)));
+    if(!ice.length) throw 0; RELAY.cfg={iceServers:ice,iceTransportPolicy:'relay'}; RELAY.t=performance.now(); RELAY.st='on'; return {config:RELAY.cfg}; }
+  catch(e){ RELAY.st='fail'; return null; } }
+function relayNote(){ if(!RELAY.used) return ''; const st=RELAY.st;
+  if(st==='on') return '<p class="frnote frok">🔒 Your IP is hidden: online play goes through a relay.</p>';
+  if(st==='off') return '<p class="frnote frwarn">⚠ Hide my IP is off: players you connect with can see your IP address.</p>';
+  if(st==='none') return '<p class="frnote frwarn">⚠ Direct connections: players you connect with can see your IP address.</p>';
+  return ''; }
 function startP2P(){ return new Promise(async res=>{
   if(typeof window.Peer!=='function'&&!await loadScript(window.LOC_P2P_LIB||P2P_LIB)) return res(null);
+  const ro=await relayOpts(); if(ro===null) return res(null);
   let done=false, tries=0; const end=v=>{ if(!done){ done=true; res(v); } };
-  const mk=()=>{ let pr; try{ pr=new Peer(PID(settings.uid),Object.assign({debug:0},window.LOC_PEER_OPTS||{})); }catch(e){ return end(null); }
+  const mk=()=>{ let pr; try{ pr=new Peer(PID(settings.uid),Object.assign({debug:0},ro,window.LOC_PEER_OPTS||{})); }catch(e){ return end(null); }
     pr.on('open',()=>end(p2pApi(pr)));
     pr.on('error',e=>{ const t=e&&e.type;
       if(t==='unavailable-id'&&!done&&tries++<3){ pr.destroy(); settings.uid=newUid(); try{ sessionStorage.setItem('loc-uid',settings.uid); }catch(_){} mk(); }
@@ -6125,7 +6148,7 @@ function p2pApi(pr){
     // refuses a second holder, so two players online can't share a name, and connecting to it asks who owns it.
     claimName(key){ return new Promise(res=>{ if(api._np&&api._nk===key&&!api._np.destroyed) return res('ok');
       let fin=false; const end=v=>{ if(!fin){ fin=true; res(v); } };
-      let np; try{ np=new Peer('loc3d-n-'+key,Object.assign({debug:0},window.LOC_PEER_OPTS||{})); }catch(e){ return end('error'); }
+      let np; try{ np=new Peer('loc3d-n-'+key,Object.assign({debug:0},RELAY.st==='on'?{config:RELAY.cfg}:{},window.LOC_PEER_OPTS||{})); }catch(e){ return end('error'); }
       np.on('open',()=>{ if(api._np&&api._np!==np) try{ api._np.destroy(); }catch(_){} api._np=np; api._nk=key; end('ok'); });
       np.on('error',e=>{ const t=e&&e.type; if(!fin){ try{ np.destroy(); }catch(_){} end(t==='unavailable-id'?'taken':'error'); } });
       np.on('connection',c=>{ c.on('open',()=>{ try{ c.send({t:'who',id:settings.uid,n:netName(),v:GAME_VER}); }catch(_){} setTimeout(()=>{ try{ c.close(); }catch(_){} },3000); }); });

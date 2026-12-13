@@ -1,5 +1,15 @@
 [
  {
+  "version": 53,
+  "date": "2026-12-13",
+  "title": "Hide your IP when playing online",
+  "items": [
+   "New setting: Hide my IP online (on by default). Online play goes through a relay so other players can't see your home IP address",
+   "The Friends window shows whether your IP is hidden",
+   "If the relay can't be reached, online play stays off instead of connecting directly"
+  ]
+ },
+ {
   "version": 52,
   "date": "2026-12-13",
   "title": "Better nuke stage separation",
