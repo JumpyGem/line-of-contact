@@ -1,5 +1,18 @@
 [
  {
+  "version": 55,
+  "date": "2026-12-15",
+  "title": "Duels",
+  "items": [
+   "New mode: Duels, fight your party on a small arena",
+   "Your party is the duel room: the leader picks the arena, the kill target and who is on which side",
+   "First to 5, 10, 15, 20, 25 or 30 kills wins",
+   "Three arenas: Courtyard, Warehouse and Ruins, with towers, ladders and a catwalk to climb",
+   "Quick respawns, no killstreaks or artillery",
+   "Solo, you duel a bot"
+  ]
+ },
+ {
   "version": 54,
   "date": "2026-12-13",
   "title": "Navy mode",
