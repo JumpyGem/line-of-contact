@@ -1,5 +1,16 @@
 [
  {
+  "version": 61,
+  "title": "Realistic guns and aiming",
+  "notes": [
+   "12 guns rebuilt to match the real ones: M4A1, HK416, AK-74M, AK-12, MP5, SVD, M24, AWM, 870, M1014, SCAR-H and G36C",
+   "All guns get small real parts: triggers, pins, selector switches, sling loops, engraved markings and seam lines",
+   "Guns in first person and the loadout screen have proper metal, polymer and wood surfaces",
+   "Aiming now feels like a real person: the gun lifts to your eye, your head tilts onto the stock, and the sights sway slightly as you breathe",
+   "Settings: AIM STYLE switches between Realistic and Classic aiming"
+  ]
+ },
+ {
   "version": 60,
   "title": "Better finishes",
   "notes": [
