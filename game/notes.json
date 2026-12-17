@@ -1,5 +1,18 @@
 [
  {
+  "version": 56,
+  "date": "2026-12-17",
+  "title": "Knockdowns, better deaths and downed in Warzone",
+  "items": [
+   "Explosions throw soldiers off their feet, even when they survive. You land on the ground, then get back up",
+   "Soldiers killed by a blast go flying",
+   "Deaths follow the hit: shot from the front, you fall backward; shot from behind, you fall forward",
+   "Your own death camera falls backward, forward or gets thrown by the blast",
+   "Warzone and Survivor: you get downed instead of dying. Teammates (and bots) can revive you; hold Space to give up",
+   "Downed enemies can be finished off; you get the kill when they die"
+  ]
+ },
+ {
   "version": 55,
   "date": "2026-12-15",
   "title": "Duels",

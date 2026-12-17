@@ -1674,7 +1674,7 @@ function newUnit(team,isPlayer,name,cls){
   randomKit(u,cls); return u;
 }
 function equip(u){const C=u.C;u.ammo=C.mag;u.gren=C.gren;u.smoke=C.smoke;u.reloadT=0;u.fireT=0;}
-function spawnAt(u,p){u.x=p.x;u.y=p.y;u.z=p.z!=null?p.z:(TER.on?terrH(p.x,p.y):0);u.veh=null;u.vz=0;u.climb=null;u.sup=null;u.vx=u.vy=0;u.hp=100;u.alive=true;u.inv=1.5;u.a=u.team===1?0:Math.PI;u.pitch=0;u.lastHit=-99;u.crouch=false;u.h=UH;u.eye=EYE;u.lean=0;u.supp=0;u.vault=null;u.pThrow=null;u.throwSt=null;u.throwAnim=0;u.drawT=0;u.inspT=0;equip(u);
+function spawnAt(u,p){u.downed=false;u.knockT=0;u.knockNet=false;u.wasDowned=false;u.blastImp=null;u.hitA=null;u.dnBy=null;u.x=p.x;u.y=p.y;u.z=p.z!=null?p.z:(TER.on?terrH(p.x,p.y):0);u.veh=null;u.vz=0;u.climb=null;u.sup=null;u.vx=u.vy=0;u.hp=100;u.alive=true;u.inv=1.5;u.a=u.team===1?0:Math.PI;u.pitch=0;u.lastHit=-99;u.crouch=false;u.h=UH;u.eye=EYE;u.lean=0;u.supp=0;u.vault=null;u.pThrow=null;u.throwSt=null;u.throwAnim=0;u.drawT=0;u.inspT=0;equip(u);
   const ai=u.ai;ai.target=null;ai.wp=null;ai.detourT=0;ai.cover=null;ai.threat=null;
   if(u.isPlayer) buildVM(u); else if(!u.zombie&&!u.turret) setVisGun(u); }
 function randomClass(){if(WZ.on&&Math.random()<.14) return 'at';const r=Math.random();return r<.45?'rifle':r<.65?'lmg':r<.8?'dmr':'sg';}
@@ -1904,6 +1904,16 @@ function addCorpse(u){
   c.on=true; c.t=12; c.age=0; c.h0=u.h; const r=Math.random(); c.mode=r<.45?'back':r<.75?'fwd':'side'; c.side=Math.random()<.5?1:-1;
   c.gx=rand(8,22); c.gz=rand(-14,14); c.gr=rand(-1,1);
   c.o.visible=true; c.z0=u.z||0; c.o.position.set(u.x,c.z0,u.y); c.o.rotation.y=-u.a+rand(-.3,.3);
+  c.fly=null; c.sp=1; c.slide=0; c.bx=u.x; c.by=u.y; c.slideA=u.a+Math.PI;
+  const fromDown=!!(u.downed||u.wasDowned); u.wasDowned=false; const bi=u.blastImp, hi=u.hitA;
+  if(fromDown){ c.mode='back'; c.age=2; }
+  else if(bi&&gt-bi.t<.6){ const l=Math.hypot(bi.dx,bi.dy)||1, s=bi.s, hs=190+330*s, vz=250+260*s; c.mode='back';
+    c.fly={vx:bi.dx/l*hs,vy:bi.dy/l*hs,vz,air:true,spin:s>.55?1:0}; c.fly.rate=(Math.PI/2*.95+TAU*c.fly.spin)/Math.max(.3,2*vz/GRAV); c.o.rotation.y=-(Math.atan2(bi.dy,bi.dx)+Math.PI); c.o.position.y=c.z0+2; }
+  else if(hi&&gt-hi.t<.6){ const rel=hi.a-u.a, fw=Math.cos(rel), sd=Math.sin(rel);
+    if(fw<-.35) c.mode='back'; else if(fw>.55) c.mode='fwd'; else { c.mode='side'; c.side=sd>0?1:-1; }
+    c.slideA=hi.a; c.slide=hi.head?3:rand(7,14); c.sp=hi.head?1.7:1; }
+  else c.slide=rand(2,6);
+  if(u.isPlayer&&deathPos&&deathPos.cm){ c.mode=deathPos.cm; c.fly=null; c.slide=0; c.o.position.set(deathPos.lx,c.z0,deathPos.ly); c.o.rotation.y=deathPos.cy; }
   c.s.g.rotation.set(0,0,0); c.s.g.position.set(0,0,0); c.s.a1.rotation.z=0; c.s.a2.rotation.z=0; c.s.nade.visible=false;
   return c;
 }
@@ -2589,10 +2599,10 @@ function tryFire(u){ if(u.blindT>0&&!u.isPlayer) return false; if(u.swim) return
   return true;
 }
 function damage(u,dmg,src,tag,head){
-  if(!u.alive||u.inv>0) return; if(u.veh&&VT[u.veh.t]&&VT[u.veh.t].shield&&tag!=='COCKPIT SHOT') return;
+  if(!u.alive||u.inv>0) return; if(src&&src!==u) u.hitA={a:Math.atan2(u.y-src.y,u.x-src.x),t:gt,head:!!head}; if(u.veh&&VT[u.veh.t]&&VT[u.veh.t].shield&&tag!=='COCKPIT SHOT') return;
   if(u.remote){ // someone else's soldier: report the hit, their machine applies it
     if(net.on&&src&&!src.remote){ netHit(u,dmg,src,tag,head); if(src.isPlayer){ hitMark=.18; hitHead=!!head; sfxTick(head); if(ZM.on&&u.zombie) zmPts(10); } } return; }
-  if(u.downed) return;
+  if(u.downed){ if(dnOn()) dnHit(u,dmg,src,tag,head); return; }
   if(BR.on&&src&&src.bot&&u.bot) dmg*=.55;
   if((BR.on||SV.on)&&src&&u.armor>0){ const a=Math.min(u.armor,dmg*.7); u.armor-=a; dmg-=a; }
   if(BR.on&&src&&src.isPlayer&&!u.isPlayer) BR.dmg+=dmg;
@@ -2604,6 +2614,7 @@ function damage(u,dmg,src,tag,head){
   if(src&&src.isPlayer){ hitMark=.18; hitHead=!!head; sfxTick(head); }
   for(let i=0;i<4;i++) pushPart({x:u.x,y:u.y,z:u.z+(head?u.h-3:u.h*.6),vx:rand(-40,40),vy:rand(-40,40),vz:rand(10,50),grav:200,life:.5,max:.5,s:3.5,c:[.45,.05,.04],a:.9});
   if(!u.isPlayer&&src){ u.ai.threat={x:src.x,y:src.y,t:gt}; if(src.alive&&!u.ai.target){u.ai.target=src;u.ai.react=DIFF[curDiff()].react*.6;} }
+  if(u.hp<=0&&dnOn()&&dnCan(u,dmg,tag)){ dnDown(u,src,tag,head); return; }
   if(u.hp<=0){ if((ZM.on||BR.on)&&u.isPlayer&&!u.downed&&net.on&&units.some(o=>o.human&&o.alive&&!o.downed)) zmDown(u); else kill(u,src,tag,head); }
 }
 function kill(u,src,tag,head){
@@ -2637,7 +2648,10 @@ function updateThrow(u,dt){ const th=u.throwSt; if(!th) return; th.t+=dt;
   else if(th.t>=.32) u.throwSt=null; }
 function explode(x,y,team,owner,r,maxD,tag,zz){ const gz0=zz!==undefined?zz:terrH(x,y); if(NV.on) nvBlast(x,y,gz0,team,owner,tag,r);
   if((BR.on||WZ.on)&&BR.veh) for(const v of BR.veh){ if(v.dead) continue; const d=Math.hypot(v.x-x,v.y-y,(v.z+VT[v.t].h*.4-gz0)*.6); if(d<r&&d>1){ const dd=maxD*(1-d/r)*1.6; vehDamage(v,dd,owner,false,HELI(v)?heliZone(v,x,y,gz0):0,dd); } }
-  for(const u of units){ if(!u.alive||u.team===team||u.remote) continue; const d=Math.hypot(u.x-x,u.y-y,u.z-gz0); if(d<r&&losZ(x,y,gz0+6,u.x,u.y,u.z+u.h*.5)) damage(u,maxD*Math.pow(1-d/r,.7)+6,owner,tag);
+  for(const u of units){ if(!u.alive||u.team===team) continue; const d=Math.hypot(u.x-x,u.y-y,u.z-gz0); const hitB=d<r&&losZ(x,y,gz0+6,u.x,u.y,u.z+u.h*.5);
+    if(hitB) u.blastImp={dx:u.x-x,dy:u.y-y,s:1-d/r,t:gt};
+    if(u.remote) continue;
+    if(hitB){ damage(u,maxD*Math.pow(1-d/r,.7)+6,owner,tag); if(u.alive&&!u.downed&&1-d/r>.22) knockUnit(u,u.x-x,u.y-y,1-d/r); }
     else if(d<r*1.8) u.supp=Math.min(1,u.supp+.4); }
   scorch(x,y,r*.5);
   pushPart({add:true,x,y,z:gz0+14,life:.3,max:.3,s:r*1.4,c:[1,.75,.4],a:1});
@@ -2752,6 +2766,7 @@ const burstLen=c=>c==='rifle'?3+(Math.random()*4|0):c==='lmg'?6+(Math.random()*9
 function updateBot(u,dt){
   if(u.veh){ u.mx=u.my=0; return; }
   if(NV.on&&nvBotPre(u,dt)) return;
+  if(dnOn()&&dnMedic(u,dt)) return;
   const ai=u.ai,C=u.C,D=DIFF[settings.diff],sq=u.squad;
   ai.goal=null; if(sq&&sq.goal){ const k=u.slot, off=k?55:0, ang=k*2.1; ai.goal={x:clamp(sq.goal.x+Math.cos(ang)*off,R,W-R),y:clamp(sq.goal.y+Math.sin(ang)*off,R,H-R)}; if(WZ.on) wzLeg(u,ai.goal); }
   if(NV.on) nvBotGoal(u,ai);
@@ -2951,6 +2966,7 @@ function updatePlayer(dt){
   const ca=Math.cos(u.a),sa=Math.sin(u.a);
   u.mx=ca*f-sa*s; u.my=sa*f+ca*s;
   if(u.para){ brPara(u,dt,u.mx,u.my); u.fired=false; u.sprint=false; return; }
+  if(u.knockT>0&&!u.veh){ u.mx=u.my=0; u.sprint=false; u.ads=false; u.fired=false; return; }
   if(u.veh){ u.mx=u.my=0; u.sprint=false; u.lean=0; u.crouch=true; if(u.seat===0){ vehPilot(u,f,s,dt); u.ads=false; return; } if(VT[u.veh.t].gunSeat===u.seat){ vehGunner(u,dt); u.ads=false; return; } }
   if(u.climb){ const l=u.climb; u.mx=u.my=0; u.vx=u.vy=0; u.x=l.x; u.y=l.y; u.vz=0; u.sprint=false; u.ads=false; u.lean=0; u.crouch=false;
     const oz=u.z; u.z=clamp(u.z+f*95*dt,l.z0||0,l.top); if(Math.floor(oz/8)!==Math.floor(u.z/8)) sfxStep(u.x,u.y,.6,true);
@@ -2975,7 +2991,7 @@ function updatePlayer(dt){
 function moveUnit(u,dt){
   const C=u.C; let mx=u.mx,my=u.my; const l=Math.hypot(mx,my); if(l>1){mx/=l;my/=l;}
   if(u.sprint&&u.lastShot>gt-.3) u.sprint=false;
-  const sp=SPEED*C.move*(u.sprint?1.5:1)*(u.crouch?.55:1)*(u.prone?.45:1)*(u.ads?.6:1)*(u.reloadT>0?.85:1)*(u.lean?.7:1)*(u.downed?.3:1)*(u.stunT>0?.45:1)*(u.swim?.5:1), k=Math.min(1,dt*12); const ox=u.x, oy=u.y;
+  const sp=SPEED*C.move*(u.sprint?1.5:1)*(u.crouch?.55:1)*(u.prone?.45:1)*(u.ads?.6:1)*(u.reloadT>0?.85:1)*(u.lean?.7:1)*(u.downed?.3:1)*(u.stunT>0?.45:1)*(u.swim?.5:1), k=Math.min(1,dt*(u.knockT>0?2.5:12)); const ox=u.x, oy=u.y;
   u.vx+=(mx*sp-u.vx)*k; u.vy+=(my*sp-u.vy)*k; u.x+=u.vx*dt; u.y+=u.vy*dt; collide(u); if(NV.on) nvMoveGuard(u,ox,oy);
 }
 function collide(u){
@@ -2991,7 +3007,7 @@ function collide(u){
 function update(dt){ if(SV.on) svPlayerTick(dt);
   gt+=dt;
   for(const sq of squads) updateSquad(sq,dt);
-  updatePlayer(dt);
+  updatePlayer(dt); if(dnOn()) dnTick(dt);
   for(const u of units){
     if(u.turret){ if(u.remote) netProxy(u,dt); else zmTurret(u,dt); continue; }
     if(u.remote){ netProxy(u,dt); continue; }
@@ -2999,14 +3015,14 @@ function update(dt){ if(SV.on) svPlayerTick(dt);
       if(u.bot&&!u.zombie&&!BR.on){ u.respawnT-=dt; if(u.respawnT<=0&&tickets[u.team]>0){ if(Math.random()<.5) randomKit(u,randomClass()); spawnAt(u,botSpawnPoint(u)); if(NV.on) nvBotRespawn(u); else if(WZ.on) wzBotRespawn(u); } }
       continue;
     }
-    u.supp=Math.max(0,u.supp-dt*.35); u.flinch=Math.max(0,u.flinch-dt);
+    u.supp=Math.max(0,u.supp-dt*.35); u.flinch=Math.max(0,u.flinch-dt); if(u.knockT>0) u.knockT-=dt;
     if(u.throwAnim>0) u.throwAnim-=dt;
     if(u.pThrow){ u.pThrow.t-=dt; if(u.pThrow.t<=0){ const q=u.pThrow; u.pThrow=null; u.throwAnim=.25; throwGrenade(u,q.tx,q.ty,q.kind); sfxWhoosh(u.x,u.y,false); } }
-    if(!u.isPlayer&&!u.vault){ if(u.zombie) updateZombie(u,dt); else if(BR.on) brBot(u,dt); else updateBot(u,dt); }
+    if(!u.isPlayer&&!u.vault){ if(u.knockT>0||(u.downed&&!u.zombie&&dnOn())){ u.mx=u.my=0; u.sprint=false; } else if(u.zombie) updateZombie(u,dt); else if(BR.on) brBot(u,dt); else updateBot(u,dt); }
     u.fireT-=dt; u.inv-=dt;
     if(u.reloadT>0){u.reloadT-=dt; if(u.reloadT<=0){ const C=u.C; if(C.perRound){ const zr=(ZM.on||BR.on)&&u.isPlayer; if(!zr||ZM.reserve>0){ u.ammo=Math.min(C.mag,u.ammo+1); if(zr) ZM.reserve--; } if(u.isPlayer) sfxShell(); if(u.ammo<C.mag&&!(zr&&ZM.reserve<=0)){u.reloadT=u.reloadDur=C.reload;u.shellFirst=false;} else { u.reloadT=0; if(u.reloadEmpty){ u.fireT=C.rate; if(u.isPlayer) sfxCycle(C.action,C.rate); } } } else {u.reloadT=0;const full=C.mag+(!u.reloadEmpty&&!C.belt?1:0); if((ZM.on||BR.on)&&u.isPlayer){ const k=Math.max(0,Math.min(full-u.ammo,ZM.reserve)); ZM.reserve-=k; u.ammo+=k; } else u.ammo=full;} }}
     if(!u.zombie&&!u.downed&&!BR.on){ const mh=u.maxHp||100; if(gt-u.lastHit>(ZM.on?4:5)&&u.hp<mh) u.hp=Math.min(mh,u.hp+(ZM.on?35:14)*dt); }
-    u.h=lerp(u.h,u.downed?12:u.prone?UH_P:u.crouch?UH_C:UH,Math.min(1,dt*(u.prone?6:12))); u.eye=lerp(u.eye,u.downed?11:u.prone?EYE_P:u.crouch?EYE_C:EYE,Math.min(1,dt*(u.prone?6:12)));
+    u.h=lerp(u.h,u.downed||u.knockT>0||u.knockNet?12:u.prone?UH_P:u.crouch?UH_C:UH,Math.min(1,dt*(u.prone?6:12))); u.eye=lerp(u.eye,u.downed||u.knockT>0||u.knockNet?11:u.prone?EYE_P:u.crouch?EYE_C:EYE,Math.min(1,dt*(u.prone?6:12)));
     if(!ZM.on&&!BR.on&&!NV.on&&!DU.on&&(WZ.on?!u.veh&&wzInEnemyBase(u):((u.team===1&&u.x>W-HQ)||(u.team===-1&&u.x<HQ)))){ u.inv=0; damage(u,45*dt,null,'ZONE'); if(!u.alive) continue; }
     if(u.vault){ const v=u.vault; v.t+=dt; const k=Math.min(1,v.t/v.d); u.vx=(v.tx-v.sx)/v.d; u.vy=(v.ty-v.sy)/v.d; u.x=lerp(v.sx,v.tx,k); u.y=lerp(v.sy,v.ty,k); if(k>=1){ u.vault=null; collide(u); } }
     else if(!u.para&&!u.veh) moveUnit(u,dt);
@@ -3019,6 +3035,10 @@ function update(dt){ if(SV.on) svPlayerTick(dt);
     for(let j=i+1;j<units.length;j++){ const b=units[j]; if(!b.alive||b.vault||b.turret||b.para||b.veh) continue; const dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy;
       if(d2<(2*R)**2&&d2>0&&Math.abs(a.z-b.z)<30){ const d=Math.sqrt(d2),o=(2*R-d)/2,nx=dx/d,ny=dy/d; if(!a.remote){a.x-=nx*o;a.y-=ny*o;} if(!b.remote){b.x+=nx*o;b.y+=ny*o;} } } }
   updateBullets(dt); updateRockets(dt); updateGrens(dt); updateStrikes(dt); updateSmokes(dt); updateParts(dt);
+  for(const c of corpses) if(c.on&&c.fly&&c.fly.air){ const f=c.fly, P=c.o.position; let nx=P.x+f.vx*dt, ny=P.z+f.vy*dt;
+    if(solidAt(nx,ny,6)){ nx=P.x; ny=P.z; f.vx*=-.25; f.vy*=-.25; }
+    f.vz-=GRAV*dt; let z=P.y+f.vz*dt; const g=supportAt(nx,ny,P.y,6).g; if(z<=g&&f.vz<0){ z=g; f.air=false; c.z0=g; }
+    P.set(nx,z,ny); }
   for(const c of corpses) if(c.on){ c.t-=dt; c.age+=dt; if(c.t<1) c.o.position.y=(c.z0||0)-(1-c.t)*10; if(c.t<=0){c.on=false;c.o.visible=false;} }
   const auth=!net.on||net.host; // online, the host owns sectors, tickets and the end of the match
   if(auth&&!ZM.on&&!BR.on) updateCapture(dt);
@@ -3138,8 +3158,8 @@ function enemyArtillery(T){ T=T||1; // shell a cluster of team T
 
 /* ---------- player life ---------- */
 function onPlayerDeath(src,tag){
-  if(ZM.on){ state='dead'; killer=src&&src.alive?src:null; deathPos={x:player.x,y:player.y,a:player.a,eye:player.z+player.eye,fz:player.z,pitch:player.pitch,roll:Math.random()<.5?-1:1}; deathAt=gt; mouse.down=false; mouse.ads=false; adsToggle=false; unlockMouse(); player.downed=false; if(ZM.turret){ removeUnit(ZM.turret); ZM.turret=null; } announce('YOU DIED',net.on?'You come back at the start of the next wave':'','#ff4d3a'); return; }
-  state='dead'; deployT=DU.on?2:5; killer=src&&src.alive?src:null; deploySel.load=settings.active; deathPos={x:player.x,y:player.y,a:player.a,eye:player.z+player.eye,fz:player.z,pitch:player.pitch,roll:Math.random()<.5?-1:1}; deathAt=gt; deployShown=false;
+  if(ZM.on){ state='dead'; killer=src&&src.alive?src:null; deathPos=mkDeathPos(); deathAt=gt; mouse.down=false; mouse.ads=false; adsToggle=false; unlockMouse(); player.downed=false; if(ZM.turret){ removeUnit(ZM.turret); ZM.turret=null; } announce('YOU DIED',net.on?'You come back at the start of the next wave':'','#ff4d3a'); return; }
+  state='dead'; deployT=DU.on?2:5; killer=src&&src.alive?src:null; deploySel.load=settings.active; deathPos=mkDeathPos(); deathAt=gt; deployShown=false;
   mouse.down=false; mouse.ads=false; adsToggle=false; unlockMouse();
   $('kia').innerHTML=src?`Killed by <span class="cr">${esc(src.name)}</span> · ${tag==='FRAG'?'frag grenade':tag==='ARTY'?'artillery':src.C.full}`:(tag==='ZONE'?'Killed in the enemy staging area':'Killed by artillery');
   spawnList=null;
@@ -3347,7 +3367,7 @@ function updateCamera(dt){
     if(vq>=0){ vk=vq<.8?Math.sin(Math.PI*vq/.8)*10:-Math.sin(Math.PI*(vq-.8)/.2)*2.5; vp=-Math.sin(Math.PI*Math.min(1,vq/.7))*.22; vr=Math.sin(Math.PI*vq)*.1; vs=Math.sin(Math.PI*Math.min(1,vq/.85)); }
     const bp=bodyPos(player);
     camera.position.set(bp.x,player.z+player.eye+vk+Math.abs(Math.sin(cam.bob))*1.6*bobA-.8*bobA,bp.y);
-    camera.rotation.set(player.pitch+vp+(Math.random()-.5)*sh+Math.sin(gt*7)*sway,-player.a-Math.PI/2+(Math.random()-.5)*sh+Math.cos(gt*5)*sway,-player.lean*.13+vr);
+    camera.rotation.set(player.pitch+vp+knockCam(0)+(Math.random()-.5)*sh+Math.sin(gt*7)*sway,-player.a-Math.PI/2+(Math.random()-.5)*sh+Math.cos(gt*5)*sway,-player.lean*.13+vr+knockCam(1));
     if(vehCrew(player)) vehCam(player,dt);
     const fov=lerp(baseFov,Math.min(baseFov,C.O.adsFov),adsT); if(Math.abs(camera.fov-fov)>.01){camera.fov=fov;camera.updateProjectionMatrix();}
     vmKick*=Math.exp(-dt*14); flashT-=dt;
@@ -3370,10 +3390,8 @@ function updateCamera(dt){
   } else {
     if(vm) vm.visible=false; nadeVM.visible=false; vaultVM.visible=false; muzzleLight.intensity=0; vmFlashLight.intensity=0;
     if(camera.fov!==baseFov){camera.fov=baseFov;camera.updateProjectionMatrix();}
-    if(player&&deathPos&&state!=='end'&&gt-deathAt<1.4){ // collapse to the ground
-      const k=clamp((gt-deathAt)/.8,0,1), e=k*k;
-      camera.position.set(deathPos.x-Math.cos(deathPos.a)*e*8,lerp(deathPos.eye,(deathPos.fz||0)+6,e),deathPos.y-Math.sin(deathPos.a)*e*8);
-      camera.rotation.set(lerp(deathPos.pitch,.3,e),-deathPos.a-Math.PI/2,deathPos.roll*e*1.2);
+    if(player&&deathPos&&state!=='end'&&gt-deathAt<1.4){ // fall back, forward, or get thrown
+      deathCam();
       cam.shake*=Math.exp(-dt*9); boomLight.intensity*=Math.exp(-dt*10); return; }
     let px,py,pz,lx,ly,lz;
     if(player&&deathPos){
@@ -3404,6 +3422,7 @@ function sync3D(dt){
     else { v.a1.rotation.z=u.throwAnim>0?-.6*u.throwAnim/.25:0; v.nade.visible=false; }
     if(u.zombie) zmPose(u,v);
     if(u.downed){ v.g.rotation.set(0,-u.a,1.4); v.g.position.y=u.z+3; }
+    else if(u.knockT>0||u.knockNet){ const q=u.knockNet?1:knockQ(u); v.g.rotation.set(0,-u.a,(u.knockFwd?-1:1)*1.45*q); v.g.position.y=u.z+3*q; }
     if(v.gun) v.gun.position.set(1.6,29.4,3.0);
     if(u.prone&&!u.downed&&!u.climb){ const ca=Math.cos(u.a), sa=Math.sin(u.a), cr=Math.sin(u.walk*1.6)*.35*Math.min(1,sp/40);
       v.g.position.set(u.x-ca*20,u.z+5,u.y-sa*20); v.g.rotation.set(0,-u.a,-1.5);
@@ -3412,10 +3431,16 @@ function sync3D(dt){
     if(v.gun&&!u.zombie&&!(u.climb||u.climbing)){ const st=!(u.prone&&!u.downed); v.up.rotation.y=st?-BLADE:0; v.gun.rotation.y=st?BLADE:0; armsOnGun(v,!(u.pThrow||u.throwAnim>0),true,rs>.15); } else if(!u.zombie) v.up.rotation.y=0;
     if(u.climb||u.climbing){ v.a1.rotation.z=1.5+Math.sin(gt*9)*.4; v.a2.rotation.z=1.5-Math.sin(gt*9)*.4; v.legL.rotation.z=Math.sin(gt*9)*.5; v.legR.rotation.z=-Math.sin(gt*9)*.5; }
   }
-  for(const c of corpses) if(c.on){ const a=c.age, k1=clamp(a/.28,0,1), q=clamp((a-.16)/.5,0,1), e=q*q*(3-2*q), s=c.s;
+  for(const c of corpses) if(c.on&&c.fly){ const f=c.fly, s=c.s, fin=Math.PI/2*.95+TAU*f.spin, r=f.air?Math.min(fin,c.age*f.rate):fin, e2=Math.min(1,r/(Math.PI/2)), a=c.age;
+    s.g.rotation.set(0,0,r); s.g.position.set(-3*e2,4*e2,0); s.up.position.y=-(UH-c.h0)-6; s.legL.position.y=s.legR.position.y=12;
+    s.legL.rotation.z=f.air?.9+Math.sin(a*14)*.5:.55; s.legR.rotation.z=f.air?-.3+Math.cos(a*12)*.5:-.25;
+    s.a1.rotation.z=f.air?-1.5+Math.sin(a*17)*.9:-1.9; s.a2.rotation.z=f.air?1.3+Math.cos(a*13)*.9:1.7;
+    if(c.dg){ const gq=clamp(a/.7,0,1); c.dg.position.set(lerp(12,c.gx+14,gq),lerp(27,2.2,gq)+Math.sin(Math.PI*gq)*16,lerp(1.5,c.gz*1.6,gq)); c.dg.rotation.set(gq*3,gq*c.gr*4,0); } }
+  for(const c of corpses) if(c.on&&!c.fly){ const a=c.age*c.sp, k1=clamp(a/.28,0,1), q=clamp((a-.16)/.5,0,1), e=q*q*(3-2*q), s=c.s;
+    if(c.slide&&c.age<1.2){ const sl=c.slide*Math.min(1,a/.66); c.o.position.x=c.bx+Math.cos(c.slideA)*sl; c.o.position.z=c.by+Math.sin(c.slideA)*sl; }
     // knees buckle first, then the body topples
     s.up.position.y=-(UH-c.h0)*(1-k1)-10*k1; s.legL.position.y=s.legR.position.y=17-10*k1; s.legL.rotation.z=1.2*k1; s.legR.rotation.z=-1*k1;
-    s.a1.rotation.z=-.6*e; s.a2.rotation.z=.8*e;
+    s.a1.rotation.z=(c.mode==='back'?-1.25:-.6)*e; s.a2.rotation.z=(c.mode==='back'?1.4:.8)*e;
     if(c.mode==='back'){ s.g.rotation.set(0,0,e*Math.PI/2*.95); s.g.position.set(-3*e,4*e,0); }
     else if(c.mode==='fwd'){ s.g.rotation.set(0,0,-e*Math.PI/2*.95); s.g.position.set(4*e,4*e,0); }
     else { s.g.rotation.set(c.side*e*Math.PI/2*.95,0,0); s.g.position.set(0,4*e,-c.side*3*e); }
@@ -3499,7 +3524,7 @@ function drawOverlay(){
     c.fillStyle='rgba(240,244,230,.95)'; c.fillRect(cx-1,cy-1,2,2);
     if(player.reloadT>0){ c.strokeStyle='rgba(240,192,74,.9)'; c.beginPath(); c.arc(cx,cy,gap+16,-Math.PI/2,-Math.PI/2+TAU*(C.perRound?player.ammo/C.mag:1-player.reloadT/player.reloadDur)); c.stroke(); }
   }
-  if(ZM.on||BR.on) zmOverlay(c,cx,cy);
+  if(ZM.on||BR.on||dnOn()) zmOverlay(c,cx,cy);
   if((BR.on||WZ.on)&&player.veh) vehOverlay(c,cx,cy);
   if(hitMark>0){ c.strokeStyle=hitKill?'rgba(255,90,60,.95)':hitHead?'rgba(255,214,90,.95)':'rgba(255,255,255,.95)'; c.lineWidth=2.5; const s=9;
     c.beginPath(); c.moveTo(cx-s-7,cy-s-7); c.lineTo(cx-s,cy-s); c.moveTo(cx+s+7,cy-s-7); c.lineTo(cx+s,cy-s); c.moveTo(cx-s-7,cy+s+7); c.lineTo(cx-s,cy+s); c.moveTo(cx+s+7,cy+s+7); c.lineTo(cx+s,cy+s); c.stroke(); }
@@ -4699,10 +4724,12 @@ function zmOverlay(c,cx,cy){ const p=player;
   c.textAlign='left'; c.font='800 22px "Barlow Condensed", sans-serif';
   ZM.pops.forEach((q,i)=>{ c.globalAlpha=clamp(q.t*1.6,0,1); c.fillStyle=q.bad?'#ff6b3d':'#ffd54a'; c.fillText(q.txt,cx+46,cy-14-(1-q.t)*34-(ZM.pops.length-1-i)*20); });
   c.globalAlpha=1; c.textAlign='center';
-  for(const u of units) if(u.human&&u.alive&&u.downed){ const q=project(u.x,u.z+16,u.y); if(!q.front) continue; c.fillStyle='#ff4d3a'; c.font='800 16px "Barlow Condensed", sans-serif'; c.fillText('✚ REVIVE '+u.name,q.x,q.y-10); }
+  for(const u of units) if((u.human||(dnOn()&&p&&u.team===p.team&&u!==p&&Math.hypot(u.x-p.x,u.y-p.y)<700))&&u.alive&&u.downed){ const q=project(u.x,u.z+16,u.y); if(!q.front) continue; c.fillStyle='#ff4d3a'; c.font='800 16px "Barlow Condensed", sans-serif'; c.fillText('✚ REVIVE '+u.name,q.x,q.y-10); }
   if(ZM.revT>0){ c.fillStyle='rgba(0,0,0,.55)'; c.fillRect(cx-110,cy+60,220,10); c.fillStyle='#62a8ff'; c.fillRect(cx-110,cy+60,220*ZM.revT/3,10); c.fillStyle='#fff'; c.font='700 14px "Barlow Condensed", sans-serif'; c.fillText('REVIVING '+(ZM.revTgt?ZM.revTgt.name:''),cx,cy+50); }
   if(p&&p.downed){ const g=c.createRadialGradient(cx,cy,Math.min(VW,VH)*.2,cx,cy,Math.max(VW,VH)*.7); g.addColorStop(0,'rgba(120,0,0,.15)'); g.addColorStop(1,'rgba(120,0,0,.75)'); c.fillStyle=g; c.fillRect(0,0,VW,VH);
-    c.fillStyle='#fff'; c.font='800 30px "Barlow Condensed", sans-serif'; c.fillText('DOWNED',cx,VH*.3); c.font='600 16px "Barlow Condensed", sans-serif'; c.fillText('Keep shooting · a teammate can revive you · '+Math.ceil(ZM.bleed)+'s',cx,VH*.3+26); }
+    c.fillStyle='#fff'; c.font='800 30px "Barlow Condensed", sans-serif'; c.fillText('DOWNED',cx,VH*.3); c.font='600 16px "Barlow Condensed", sans-serif'; c.fillText(dnOn()?'A teammate can revive you · bleeding out '+Math.ceil(p.bleed)+'s':'Keep shooting · a teammate can revive you · '+Math.ceil(ZM.bleed)+'s',cx,VH*.3+26);
+    if(dnOn()){ const bw=240, by=VH*.72; c.fillStyle='rgba(0,0,0,.6)'; c.fillRect(cx-bw/2,by,bw,34); c.fillStyle='#ff4d3a'; c.fillRect(cx-bw/2,by,bw*clamp(dnGiveT/DN_GIVE,0,1),34);
+      c.strokeStyle='rgba(255,255,255,.5)'; c.strokeRect(cx-bw/2+.5,by+.5,bw-1,33); c.fillStyle='#fff'; c.font='800 18px "Barlow Condensed", sans-serif'; c.fillText('HOLD '+kbName(kbEff('Space'))+' · GIVE UP',cx,by+23); } }
 }
 function zmMini(c,s){
   for(const st of ZM.st){ if(st.k==='door'){ if(ZM.open[st.i+1]) continue; c.fillStyle='#f0c04a'; c.fillRect(st.x*s-3,st.y*s-6,6,12); continue; }
@@ -6270,6 +6297,82 @@ function duHud(){ const us=Math.max(0,DU.target-tickets[-1]), them=Math.max(0,DU
 function duTeams(sq){ const t=sqTeams(sq); if(!sq) return t; for(const m of sq.mem) if(soc.dt&&(soc.dt[m.id]===1||soc.dt[m.id]===-1)) t[m.id]=soc.dt[m.id];
   const ids=sq.mem.map(m=>m.id); if(ids.length>1&&ids.every(id=>t[id]===t[ids[0]])){ const o=ids.find(id=>id!==(sq.lead&&sq.lead.id)); if(o) t[o]=-t[ids[0]]; } return t; }
 
+/* ---- v56: blast knockdowns, falls that follow the hit, downed in Warzone/Survivor ---- */
+const DN_BLEED=30, DN_BOT_BLEED=22, DN_HP=35, DN_GIVE=1.2;
+let dnGiveT=0, knockRoll=1;
+function dnOn(){ return WZ.on&&!NV.on; }
+// a blast throws a soldier who survives it off their feet for a moment
+function knockUnit(u,dx,dy,s){
+  if(!u.alive||u.veh||u.climb||u.para||u.turret||u.downed||u.swim) return;
+  const l=Math.hypot(dx,dy)||1, hs=170+280*s;
+  u.vx=dx/l*hs; u.vy=dy/l*hs; u.vz=Math.max(u.vz||0,150+210*s); u.z+=.5;
+  u.knockT=u.knockDur=1+.8*s; u.knockFwd=(Math.cos(u.a)*dx+Math.sin(u.a)*dy)/l>0;
+  if(u.isPlayer){ mouse.ads=false; adsToggle=false; u.ads=false; u.sprint=false; proneOn=false; knockRoll=Math.random()<.5?-1:1; if(settings.shake) cam.shake=Math.max(cam.shake,12); }
+}
+function knockQ(u){ if(!(u.knockT>0)) return 0; return clamp((u.knockDur-u.knockT)/.18,0,1)*clamp(u.knockT/.45,0,1); }
+function knockCam(i){ const p=player; if(!p||!(p.knockT>0)) return 0; const q=knockQ(p); return i?knockRoll*.55*q:(p.knockFwd?-.55:.75)*q; }
+// first-person death: where the camera falls, and how the body lies afterwards
+function mkDeathPos(){ const p=player, D={x:p.x,y:p.y,a:p.a,eye:p.z+p.eye,fz:p.z,pitch:p.pitch,roll:Math.random()<.5?-1:1,yaw:rand(-.35,.35),rr:.4,cy:-p.a};
+  const bi=p.blastImp, h=p.hitA;
+  if(p.downed||p.wasDowned){ D.eye=p.z+11; D.lp=1.1; D.dist=0; D.fa=p.a; D.cm='back'; D.lx=p.x; D.ly=p.y; D.down=true; return D; }
+  if(bi&&gt-bi.t<.6){ const l=Math.hypot(bi.dx,bi.dy)||1, s=bi.s, hs=170+260*s, vz=230+220*s, T=clamp(2*vz/GRAV,.4,1.05);
+    D.fly={vx:bi.dx/l*hs,vy:bi.dy/l*hs,vz,T,yaw:rand(-1.4,1.4)};
+    let lx=p.x+D.fly.vx*T, ly=p.y+D.fly.vy*T; for(let i=0;i<6&&solidAt(lx,ly,R);i++){ lx=lerp(p.x,lx,.6); ly=lerp(p.y,ly,.6); }
+    D.fly.vx=(lx-p.x)/T; D.fly.vy=(ly-p.y)/T; D.lx=lx; D.ly=ly; D.cm='back'; D.cy=-(Math.atan2(bi.dy,bi.dx)+Math.PI); return D; }
+  let fwd=false; if(h&&gt-h.t<.6){ fwd=Math.cos(h.a-p.a)>.55; D.head=h.head; }
+  D.fa=fwd?p.a:p.a+Math.PI; D.lp=fwd?-1.05:1.15; D.dist=fwd?16:22; D.cm=fwd?'fwd':'back'; D.rr=fwd?.45:.35;
+  for(let i=0;i<4&&solidAt(p.x+Math.cos(D.fa)*D.dist,p.y+Math.sin(D.fa)*D.dist,R*.6);i++) D.dist*=.5;
+  D.lx=p.x+Math.cos(D.fa)*D.dist*.55; D.ly=p.y+Math.sin(D.fa)*D.dist*.55; return D; }
+function deathCam(){ const D=deathPos, t=gt-deathAt;
+  if(D.fly){ const f=D.fly, tt=Math.min(t,f.T), q=tt/f.T, air=t<f.T;
+    camera.position.set(D.x+f.vx*tt, lerp(D.eye,D.fz+5,q)+f.vz*tt-GRAV*.5*tt*tt, D.y+f.vy*tt);
+    camera.rotation.set(lerp(D.pitch,1.05,Math.min(1,q*1.3))+(air?Math.sin(t*11)*.3:0), -D.a-Math.PI/2+f.yaw*q, D.roll*(air?q*2.6:2.6*.55)); return; }
+  const k=clamp(t/(D.head?.45:D.down?.6:.8),0,1), e=D.down?k:k*k, b=k>.9&&!D.down?Math.sin((k-.9)*31)*.03:0;
+  camera.position.set(D.x+Math.cos(D.fa)*e*D.dist, lerp(D.eye,(D.fz||0)+5,e)+b*20, D.y+Math.sin(D.fa)*e*D.dist);
+  camera.rotation.set(lerp(D.pitch,D.lp,e), -D.a-Math.PI/2+D.yaw*e, D.roll*e*D.rr); }
+// going down instead of dying (Warzone and Survivor)
+function dnCan(u,dmg,tag){ return !u.veh&&!u.zombie&&!u.turret&&!u.swim&&!u.para&&!u.remote&&u.hp>-70&&!['ZONE','FALL','DROWNED','NUKE','BLED OUT','GAVE UP'].includes(tag); }
+function dnDown(u,src,tag,head){
+  u.downed=true; u.hp=1; u.dnHp=DN_HP; u.dnBy=src&&src!==u?src:null; u.dnTag=tag; u.bleed=u.isPlayer?DN_BLEED:DN_BOT_BLEED; u.medic=null;
+  u.knockT=0; u.prone=false; u.sprint=false; u.ads=false; u.reloadT=0; u.throwSt=null; u.pThrow=null; u.revT=0;
+  if(u.ai){ u.ai.target=null; } u.medT=0;
+  if(u.isPlayer){ proneOn=false; crouchToggle=false; mouse.ads=false; adsToggle=false; ZM.revT=0; dnGiveT=0; sfxHurt(); }
+  if(src&&src.isPlayer){ hitMark=.3; hitKill=true; stats.score+=25; pushFeed(src,u,'DOWNED'); }
+}
+function dnHit(u,dmg,src,tag,head){
+  if(src&&src.isPlayer){ hitMark=.18; hitHead=!!head; sfxTick(head); }
+  u.dnHp-=dmg; u.lastHit=gt;
+  if(u.dnHp<=0){ u.downed=false; u.wasDowned=true; kill(u,src||u.dnBy,tag,head); }
+}
+function dnRevive(t,by){ if(!t||!t.alive||!t.downed) return;
+  if(t.remote){ netSend('rv',t.nid); t.downed=false; }
+  else if(t.isPlayer) zmRevived();
+  else { t.downed=false; t.hp=45; t.inv=1; t.medic=null; }
+  if(by&&by.isPlayer){ stats.score+=50; } }
+function dnTick(dt){
+  for(const u of units){ if(!u.alive||!u.downed||u.remote) continue; u.bleed-=dt;
+    if(u.bleed<=0){ u.downed=false; u.wasDowned=true; kill(u,u.dnBy,'BLED OUT'); } }
+  const p=player; if(!p) return;
+  if(p.alive&&p.downed&&state==='play'){ if(keys.Space){ dnGiveT+=dt; if(dnGiveT>=DN_GIVE){ dnGiveT=0; p.downed=false; p.wasDowned=true; kill(p,p.dnBy,'GAVE UP'); } } else dnGiveT=0; }
+  else dnGiveT=0;
+  ZM.revTgt=null;
+  if(p.alive&&!p.downed&&!p.veh&&!p.climb&&!p.para&&state==='play'){ let bd=46;
+    for(const u of units) if(u!==p&&u.alive&&u.downed&&u.team===p.team){ const d=Math.hypot(u.x-p.x,u.y-p.y); if(d<bd&&Math.abs(u.z-p.z)<30){ bd=d; ZM.revTgt=u; } }
+    if(ZM.revTgt&&(keys.KeyF||touch.use)){ ZM.revT+=dt; if(ZM.revT>=3){ ZM.revT=0; dnRevive(ZM.revTgt,p); } } else ZM.revT=0; }
+  else ZM.revT=0; }
+// bots run over to pick up a downed teammate when nothing is shooting at them
+function dnMedic(u,dt){
+  if(u.ai.target&&u.ai.target.alive&&!u.ai.target.downed) { u.medT=0; return false; }
+  let f=null, bd=340;
+  for(const o of units){ if(o===u||!o.alive||!o.downed||o.team!==u.team) continue; const d=Math.hypot(o.x-u.x,o.y-u.y);
+    const m=o.medic; if(m&&m!==u&&m.alive&&!m.downed&&gt-o.medicT<1&&Math.hypot(m.x-o.x,m.y-o.y)<=d) continue;
+    if(d<bd&&Math.abs(o.z-u.z)<40){ bd=d; f=o; } }
+  if(!f){ u.medT=0; return false; }
+  f.medic=u; f.medicT=gt; const dx=f.x-u.x, dy=f.y-u.y, d=Math.hypot(dx,dy)||1;
+  if(d>36){ u.mx=dx/d; u.my=dy/d; u.a=Math.atan2(dy,dx); u.sprint=d>110; u.crouch=false; u.medT=0; return true; }
+  u.mx=u.my=0; u.sprint=false; u.crouch=true; u.a=Math.atan2(dy,dx); u.medT=(u.medT||0)+dt;
+  if(u.medT>=3.2){ u.medT=0; dnRevive(f,u); } return true; }
+
 /* ---- online: vehicles ---- */
 function wzPresVh(p){ const v=p&&p.veh; return v?[v.id,p.seat,Math.round(NX(v.x)),Math.round(v.y),Math.round(NA(v.a)*100),Math.round(v.spd||0),Math.round(v.z),Math.round((v.p||0)*100),Math.round(NA(v.tt==null?v.a:v.tt)*100),Math.round((v.te||0)*100),Math.round((v.roll||0)*100*net.side),Math.round((v.col||0)*100)]:null; }
 function wzPeerVeh(u,vh){ if(u.veh&&(!Array.isArray(vh)||BR.veh[vh[0]|0]!==u.veh||u.seat!==(vh[1]|0))){ if(u.veh.seats[u.seat]===u) u.veh.seats[u.seat]=null; u.veh=null; }
@@ -6372,7 +6475,7 @@ const nregOwner=n=>{ const v=settings.nreg[unKey(n)]; return v?v[0]:null; };
 if(settings.uname) nregPut(settings.uname,settings.uid);
 const isFriend=id=>settings.friends.some(f=>f.id===id);
 const newUid=()=>Array.from({length:8},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.random()*31|0]).join('');
-const GAME_VER=55;
+const GAME_VER=56;
 let soLegacy=0, soMine=0;
 function lobbyPeers(){ let ps=[]; try{ ps=roomApi?roomApi.peers():[]; }catch(e){} const out=new Map(); soLegacy=0; soMine=0;
   for(const p of ps){ if(p.sameTab||p.kind!=='viewer') continue; const q=p.presence;
@@ -6805,7 +6908,7 @@ function netHit(u,dmg,src,tag,head){ const sn=src.creditNid||src.nid, k=u.nid+'|
 function netGren(g){ if(!net.on||!g.owner||g.owner.remote) return;
   netSend('g',Math.round(NX(g.x)),Math.round(g.y),Math.round(g.vx*net.side),Math.round(g.vy),g.kind==='smoke'?1:0,g.team*net.side,g.owner.nid||'',Math.round(g.z0),Math.round(g.t*10),Math.round(g.age*10),NADE_KEYS.indexOf(g.sub)); }
 function netStrike(team,x,y,owner){ callStrike(team,x,y,owner); if(net.on) netSend('a',Math.round(NX(x)),Math.round(y),team*net.side,owner&&owner.nid||''); }
-const netFlags=u=>(u.climb?256:0)|(u.alive?1:0)|(u.crouch?2:0)|(u.reloadT>0?8:0)|((u.pThrow||u.throwSt)?16:0)|(u.sprint?32:0)|(u.atk?64:0)|(u.downed?128:0)|(u.prone?512:0);
+const netFlags=u=>(u.climb?256:0)|(u.alive?1:0)|(u.crouch?2:0)|(u.reloadT>0?8:0)|((u.pThrow||u.throwSt)?16:0)|(u.sprint?32:0)|(u.atk?64:0)|(u.downed?128:0)|(u.prone?512:0)|(u.knockT>0?1024:0);
 function netBuildSnap(){
   const z=[], b=[];
   for(let ci=0;ci<NZ&&zones.length;ci++){ const q=zones[NZi(ci)]; z.push([Math.round(q.cap*net.side),q.owner*net.side,net.side===1?q.bc:q.rc,net.side===1?q.rc:q.bc]); }
@@ -6841,7 +6944,7 @@ function netApplyState(u,st){
   u.hp=clamp(st[4],0,100); u.crouch=!!(f&2); u.prone=!!(f&512); u.sprint=!!(f&32); u.reloadT=(f&8)?.5:0; u.reloadDur=1;
   if(f&16){ if(!u.pThrow) u.pThrow={t:.55,d:.55}; }
   if(f&64){ if(!u.atk){ u.atk={t:0}; if(u.zombie) sfxSwipe(u.x,u.y,false); } }
-  u.downed=!!(f&128); u.climbing=!!(f&256); u.nz=st.length>9&&fin(st[9])?clamp(st[9],-50,4000):0;
+  u.downed=!!(f&128); u.knockNet=!!(f&1024); u.climbing=!!(f&256); u.nz=st.length>9&&fin(st[9])?clamp(st[9],-50,4000):0;
   const sn=st[8]|0; if(u.shotSeen===undefined) u.shotSeen=sn; const d=(sn-u.shotSeen+1000)%1000; if(d>0&&d<60&&u.alive) u.pendShots=Math.min(4,(u.pendShots||0)+d); u.shotSeen=sn;
 }
 function netProxy(u,dt){
@@ -6852,7 +6955,7 @@ function netProxy(u,dt){
   u.a+=angDiff(u.a,u.na)*Math.min(1,dt*14);
   if(u.nz!==undefined){ if(Math.abs(u.nz-u.z)>120) u.z=u.nz; else u.z+=(u.nz-u.z)*Math.min(1,dt*12); }
   u.sup=u.z>4?supportAt(u.x,u.y,u.z+2,R*.45).r:null;
-  u.h=lerp(u.h,u.downed?12:u.prone?UH_P:u.crouch?UH_C:UH,Math.min(1,dt*(u.prone?6:12))); u.eye=lerp(u.eye,u.downed?11:u.prone?EYE_P:u.crouch?EYE_C:EYE,Math.min(1,dt*(u.prone?6:12)));
+  u.h=lerp(u.h,u.downed||u.knockT>0||u.knockNet?12:u.prone?UH_P:u.crouch?UH_C:UH,Math.min(1,dt*(u.prone?6:12))); u.eye=lerp(u.eye,u.downed||u.knockT>0||u.knockNet?11:u.prone?EYE_P:u.crouch?EYE_C:EYE,Math.min(1,dt*(u.prone?6:12)));
   u.flinch=Math.max(0,u.flinch-dt); u.supp=Math.max(0,u.supp-dt*.35); u.fireT-=dt;
   if(u.pThrow){ u.pThrow.t-=dt; if(u.pThrow.t<=0) u.pThrow=null; }
   if(u.atk){ u.atk.t+=dt; if(u.atk.t>.75) u.atk=null; }
@@ -6903,7 +7006,7 @@ function netHandle(e,srcU){
   else if(T==='fb'&&SV.on){ if(e.length>=6&&[e[2],e[3],e[4],e[5]].every(fin)) svPlaceBags(+e[2],+e[3],clamp(+e[4],10,100),clamp(+e[5],10,100)); }
   else if(WZ.on&&wzNetHandle(e)){}
   else if(T==='sp'){ const v=unitByNid(e[2]); if(v&&srcU&&srcU.team===1&&v.team!==1){ v.spotT=gt+8; v.spotBy=srcU.name; } }
-  else if(T==='rv'){ if((ZM.on||BR.on)&&e[2]===net.myId) zmRevived(); }
+  else if(T==='rv'){ if((ZM.on||BR.on||WZ.on)&&e[2]===net.myId) zmRevived(); else if(dnOn()&&typeof e[2]==='string'){ const u=unitByNid(e[2]); if(u&&u.bot&&!u.remote&&u.downed){ u.downed=false; u.hp=45; u.inv=1; } } }
   else if(T==='d'){ if(ZM.on&&(e[2]===0||e[2]===1)) zmOpenDoor(e[2]); }
   else if(T==='pk'){ if(ZM.on&&net.host){ const d=ZM.drops.find(q=>q.id===e[2]); if(d) zmActivate(d); } }
   else if(T==='P'){ if(ZM.on&&fin(e[2])) zmEffect('AIDN'[e[2]|0]); }
