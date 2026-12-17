@@ -1,5 +1,13 @@
 [
  {
+  "version": 62,
+  "title": "Every gun rebuilt",
+  "notes": [
+   "The other 15 guns are now rebuilt to match the real ones: AUG, FAMAS, P90, Vector, UMP45, MP7, Uzi, MPX, M249, PKM, RPK, M60, Mk 14, M82 and AA-12",
+   "That's every gun in the game (except the rocket launchers) with accurate low-poly shapes: real stocks, grips, trigger guards, sights and muzzle devices"
+  ]
+ },
+ {
   "version": 61,
   "title": "Realistic guns and aiming",
   "notes": [
