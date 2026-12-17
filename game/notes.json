@@ -1,5 +1,15 @@
 [
  {
+  "version": 60,
+  "title": "Better finishes",
+  "notes": [
+   "Finishes now use real materials: metallic shine, matte paint and reflections",
+   "New Royal purple finish (unlocks at level 2)",
+   "New camo and pattern finishes: Woodland, Digital urban, Arctic white, Tiger stripe, Carbon fibre, Nebula and Gilded gold",
+   "Finish options show a proper preview swatch of the pattern"
+  ]
+ },
+ {
   "version": 59,
   "date": "2026-12-17",
   "title": "Easier loadout screen",
