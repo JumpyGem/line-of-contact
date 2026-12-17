@@ -1,5 +1,18 @@
 [
  {
+  "version": 59,
+  "date": "2026-12-17",
+  "title": "Easier loadout screen",
+  "items": [
+   "Loadouts 1\u20133 are now tabs across the top; keys 1\u20133 switch between them",
+   "Clear USE THIS LOADOUT button (shows \u2713 IN USE for the one you'll deploy with)",
+   "Numbered steps: 1 pick a weapon, 2 pick a part, 3 choose an option",
+   "All parts, grenades and the gun finish in one tidy list instead of labels floating over the gun",
+   "The gun is framed in the middle of the screen and no longer hides behind the panels",
+   "The option you have fitted is marked \u2713 FITTED; point at any option to compare stats"
+  ]
+ },
+ {
   "version": 58,
   "date": "2026-12-17",
   "title": "Username fix, new mode picker, bigger Superyacht",

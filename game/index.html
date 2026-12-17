@@ -328,7 +328,33 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid
 .slotTabs button{font:700 14px var(--f-ui);letter-spacing:.04em;color:rgba(255,255,255,.7);background:var(--glass);border:1px solid var(--edge);padding:8px 14px;cursor:pointer;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%)}
 .slotTabs button[aria-pressed="true"]{color:var(--acc-ink);background:var(--acc);border-color:var(--acc)}
 .ldtb .startb.sm{margin-left:auto}
-.ldl{position:fixed;left:max(16px,env(safe-area-inset-left,0px));top:calc(84px + env(safe-area-inset-top,0px));bottom:calc(250px + env(safe-area-inset-bottom,0px));width:250px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:12px;background:var(--glass);border:1px solid var(--edge)}
+.ldbk{display:flex;align-items:center;gap:4px;font:700 14px var(--f-ui);letter-spacing:.12em;color:#fff;background:rgba(255,255,255,.06);border:1px solid var(--edge);padding:8px 12px 8px 6px;cursor:pointer}
+.ldbk svg{width:22px;height:22px}.ldbk:hover{background:rgba(255,255,255,.14)}
+.ldtabs{display:flex;gap:6px;margin-left:10px;min-width:0;flex-wrap:wrap}
+.ltab{display:flex;align-items:center;gap:8px;text-align:left;font:inherit;color:var(--text);background:rgba(255,255,255,.05);border:1px solid var(--edge);border-bottom:3px solid transparent;padding:5px 12px 4px 8px;cursor:pointer;min-width:150px}
+.ltab:hover{background:rgba(255,255,255,.1)}
+.ltab kbd{font:700 12px var(--f-mono);color:var(--muted);border:1px solid var(--line-hi);min-width:18px;text-align:center;padding:1px 3px}
+.ltab .lt{display:flex;flex-direction:column;min-width:0} .ltab .lt b{font:800 17px/1.1 var(--f-display)} .ltab .lt small{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.ltab .eqd{font:700 10px var(--f-ui);letter-spacing:.12em;color:#7fd67f;font-style:normal;margin-left:auto;padding-left:6px}
+.ltab[aria-pressed="true"]{background:linear-gradient(180deg,rgba(255,197,49,.24),rgba(255,197,49,.06));border-color:var(--acc);border-bottom-color:var(--acc)} .ltab[aria-pressed="true"] kbd{color:var(--acc);border-color:var(--acc)}
+#ldEquip.done{background:rgba(127,214,127,.16);color:#7fd67f;border:1px solid rgba(127,214,127,.5);opacity:1}
+.ldstep{display:flex;align-items:center;gap:8px;font:700 12px var(--f-ui);letter-spacing:.18em;color:var(--muted);margin:2px 0 6px}
+.ldstep i{font-style:normal;width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;background:var(--acc);color:#111;font-size:11px;letter-spacing:0}
+.ldstep small{font:500 11.5px var(--f-ui);letter-spacing:.02em;color:rgba(255,255,255,.45);text-transform:none;margin-left:auto}
+.ldparts{display:flex;flex-direction:column;gap:3px}
+.pgh{font:700 10.5px var(--f-ui);letter-spacing:.2em;color:rgba(255,255,255,.4);text-transform:uppercase;margin:5px 0 1px}
+.prow{display:grid;grid-template-columns:104px 1fr 12px;align-items:center;gap:6px;text-align:left;font:inherit;color:var(--text);background:rgba(255,255,255,.04);border:1px solid transparent;border-left:3px solid rgba(255,255,255,.15);padding:3px 8px;cursor:pointer;min-height:28px}
+.prow:hover{background:rgba(255,255,255,.09)}
+.prow .pk{font-size:10.5px;letter-spacing:.1em;color:var(--muted);font-weight:700;text-transform:uppercase} .prow b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .prow > i{font-style:normal;color:var(--muted)}
+.prow.mod b{color:var(--acc)}
+.prow[aria-pressed="true"]{background:linear-gradient(90deg,rgba(255,197,49,.22),rgba(255,197,49,.04));border-color:rgba(255,197,49,.5);border-left-color:var(--acc)} .prow[aria-pressed="true"] > i{color:var(--acc)}
+.pna{font-size:11.5px;color:rgba(255,255,255,.4);margin-top:8px;line-height:1.35}
+.ldspin{position:fixed;left:50%;bottom:calc(204px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);font-size:12px;letter-spacing:.1em;color:rgba(255,255,255,.45);pointer-events:none;padding:4px}
+.opt{position:relative} .opt .fit{position:absolute;top:6px;right:10px;font:700 10px var(--f-ui);letter-spacing:.12em;color:var(--acc);font-style:normal}
+.opt.locked{opacity:.5;cursor:not-allowed}
+#loadouts .ldl{gap:4px;padding:10px 12px} #loadouts .wchg{margin-bottom:2px;padding:6px 10px;display:grid;grid-template-columns:1fr auto;align-items:end} #loadouts .wchg .wk{grid-column:1/3} #loadouts .wchg b{font-size:22px} #loadouts .wchg .wc{padding-bottom:3px} #loadouts .ldstep{margin:0 0 3px} #loadouts .opt{flex-basis:200px}
+#loadouts .hots{display:none!important}
+.ldl{position:fixed;left:max(16px,env(safe-area-inset-left,0px));top:calc(76px + env(safe-area-inset-top,0px));bottom:calc(202px + env(safe-area-inset-bottom,0px));width:290px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:12px;background:var(--glass);border:1px solid var(--edge)}
 .vtabs{display:flex;flex-direction:column;gap:3px}
 .vtabs button{text-align:left;font:600 15px var(--f-ui);letter-spacing:.04em;color:rgba(255,255,255,.75);background:transparent;border:0;border-left:3px solid transparent;padding:6px 10px;cursor:pointer}
 .vtabs button[aria-pressed="true"]{color:#fff;border-left-color:var(--acc);background:rgba(255,197,49,.12)}
@@ -336,11 +362,11 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid
 .wbtn{text-align:left;font:inherit;color:var(--text);background:rgba(255,255,255,.04);border:1px solid var(--edge);padding:8px 10px;cursor:pointer;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%)}
 .wbtn b{display:block;font-family:var(--f-display);font-size:21px;font-weight:800} .wbtn small{color:var(--muted);font-size:12px}
 .wbtn[aria-pressed="true"]{background:linear-gradient(120deg,rgba(255,197,49,.3),rgba(255,255,255,.04) 70%);border-color:var(--acc)}
-.ldr{position:fixed;right:max(16px,env(safe-area-inset-right,0px));top:calc(84px + env(safe-area-inset-top,0px));bottom:calc(250px + env(safe-area-inset-bottom,0px));width:330px;overflow:auto;padding:12px 14px;background:var(--glass);border:1px solid var(--edge)}
+.ldr{position:fixed;right:max(16px,env(safe-area-inset-right,0px));top:calc(76px + env(safe-area-inset-top,0px));bottom:calc(202px + env(safe-area-inset-bottom,0px));width:300px;overflow:auto;padding:12px 14px;background:var(--glass);border:1px solid var(--edge)}
 #ldName{font:800 28px var(--f-display);color:#fff;background:transparent;border:0;border-bottom:1px solid var(--edge);padding:2px 0 4px;width:100%;box-sizing:border-box;margin-bottom:8px}
 #ldName:focus{outline:none;border-bottom-color:var(--acc)}
 #ldStats .wf{font-size:13px;color:var(--muted);margin-bottom:6px} #ldStats .wf b{font-family:var(--f-display);font-size:22px;display:block;color:#fff}
-.ldb{position:fixed;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));height:226px;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;padding:10px 12px;background:linear-gradient(0deg,rgba(6,10,14,.9),rgba(6,10,14,.75));border:1px solid var(--edge)}
+.ldb{position:fixed;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));height:178px;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;padding:10px 12px;background:linear-gradient(0deg,rgba(6,10,14,.9),rgba(6,10,14,.75));border:1px solid var(--edge)}
 .optlist{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;flex:1;min-height:0}
 .opt{flex:0 0 220px;display:flex;flex-direction:column;gap:4px;text-align:left;font:inherit;color:var(--text);background:rgba(255,255,255,.04);border:1px solid var(--edge);padding:8px 10px;cursor:pointer;overflow:hidden;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%)}
 .opt[aria-pressed="true"]{background:linear-gradient(160deg,rgba(255,197,49,.26),rgba(255,255,255,.04) 70%);border-color:var(--acc)}
@@ -384,7 +410,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid
   .navb{width:72px;height:64px;font-size:11px}
   .startbox{width:min(220px,calc(100% - 40px))} .startb{font-size:26px}
   #loadouts .vig{background:rgba(4,8,10,.6)}
-  .ldtb{flex-wrap:wrap;position:relative;background:rgba(6,10,14,.92)} .slotTabs{order:3;width:100%;margin-left:0}
+  .ldtb{flex-wrap:wrap;position:relative;background:rgba(6,10,14,.92)} .slotTabs{order:3;width:100%;margin-left:0} .ldtabs{order:3;width:100%;margin-left:0} .ltab{flex:1;min-width:0} .ldspin{display:none}
   .ldl,.ldr,.ldb{position:relative;left:auto;right:auto;top:auto;bottom:auto;width:auto;height:auto;margin:10px 16px}
   .ldl{margin-top:120px} .slots{grid-template-columns:repeat(3,minmax(0,1fr))} .optlist{flex-direction:column} .opt{flex:none}
   #tbName{width:140px} .xpbar{width:80px}
@@ -530,13 +556,16 @@ input[type=range]{width:100%;accent-color:#f0c04a}
   <div class="vig"></div>
   <div class="hots" id="ldHots"></div>
   <header class="topbar panel ldtb">
-    <button class="icob" id="ldBack" aria-label="Back to lobby"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15 4 7 12l8 8 1.5-1.5L10 12l6.5-6.5z"/></svg></button>
-    <div class="ttl">LOADOUTS</div><div class="ldhint">Click a tag on the gun to change that part · drag to turn it</div>
-    <button class="startb sm" id="ldEquip">EQUIP</button>
+    <button class="ldbk" id="ldBack" aria-label="Back to lobby"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15 4 7 12l8 8 1.5-1.5L10 12l6.5-6.5z"/></svg><span>LOBBY</span></button>
+    <div class="ttl">LOADOUTS</div>
+    <div class="ldtabs" id="ldList" role="tablist" aria-label="Loadouts"></div>
+    <button class="startb sm" id="ldEquip">USE THIS LOADOUT</button>
   </header>
-  <aside class="ldl panel"><div class="label">LOADOUTS 1–3</div><div class="lolist" id="ldList"></div><div class="ldtip">Double-click to equip · keys <kbd>1</kbd>–<kbd>3</kbd> pick one when you deploy</div></aside>
-  <aside class="ldr panel"><input id="ldName" maxlength="18" aria-label="Loadout name" autocomplete="off" spellcheck="false" readonly tabindex="-1"><button class="wchg" id="ldWpn"></button><div id="ldStats"></div></aside>
-  <div class="ldb panel"><div class="label" id="ldOptLabel">OPTIC</div><div class="optlist" id="ldOpts"></div><div class="slots" id="ldSlots"></div></div>
+  <aside class="ldl panel"><div class="ldstep"><i>1</i>WEAPON</div><button class="wchg" id="ldWpn"></button><div class="ldstep"><i>2</i>PARTS &amp; GEAR <small>pick one to change it</small></div><div class="ldparts" id="ldSlots"></div></aside>
+  <aside class="ldr panel"><input id="ldName" maxlength="18" aria-label="Loadout name" autocomplete="off" spellcheck="false" readonly tabindex="-1" hidden><div class="ldstep">STATS <small id="ldCmp">point at an option to compare</small></div><div id="ldStats"></div></aside>
+  <div class="ldspin" aria-hidden="true">Drag the gun to turn it</div>
+  <div class="ldb panel"><div class="ldstep" id="ldOptLabel"><i>3</i>CHOOSE</div><div class="optlist" id="ldOpts"></div></div>
+</div>
 </div>
 <div class="overlay" id="wpnModal" hidden>
   <div class="card wpm"><div class="eyebrow">CHOOSE A WEAPON</div><div class="seg" id="wmCats"></div><div class="wgrid" id="wmList"></div><div class="actions"><button class="go" id="wmClose">BACK</button></div></div>
@@ -3850,12 +3879,12 @@ function updateLobby(dt){
   if(prevGun){ prevGun.rotation.y=Math.PI/2+Math.sin(lobbyT*.45)*(state==='loadouts'?.1:.45)+prevSpin; prevGun.position.y=52+Math.sin(lobbyT*1.2)*.8; }
   const narrow=VW<820;
   if(state==='loadouts'){ if(narrow){ _cp.set(300,84,124); _ct.set(300,40,0); } else { // frame the gun by its length, centred in the gap between the side panels
-      const asp=VW/VH, tn=Math.tan(15*Math.PI/180), L=(prevInfo&&prevInfo.len||30)*1.05, d=clamp(L/(2*tn*asp*.5),48,150), vw=2*d*tn*asp, gap=ldGap();
+      const asp=VW/VH, tn=Math.tan(15*Math.PI/180), gap=ldGap(), gf=clamp((gap[1]-gap[0])/VW,.3,1), L=(prevInfo&&prevInfo.len||30)*1.2, d=clamp(L/(2*tn*asp*gf),48,190), vw=2*d*tn*asp;
       const xo=-((gap[0]+gap[1])/2-VW/2)/VW*vw; _cp.set(300+xo,52+d*.1,d); _ct.set(300+xo,52-d*.06,0); } }
   else if(state==='title'){ _cp.set(96,40,92); _ct.set(0,30,0); }
   else if(narrow){ _cp.set(118,40,110); _ct.set(0,26,0); }
   else { _cp.set(104,36,96); _ct.set(0,23,0); }
-  const k=Math.min(1,dt*3); camP.lerp(_cp,k); camT.lerp(_ct,k); lobbyCam.position.copy(camP); lobbyCam.lookAt(camT);
+  const k=Math.min(1,dt*(state==='loadouts'?6:3)); camP.lerp(_cp,k); camT.lerp(_ct,k); lobbyCam.position.copy(camP); lobbyCam.lookAt(camT);
   if(state==='loadouts'){ lobbyCam.updateMatrixWorld(); updateHots(); }
 }
 function renderLobby(){ if(Math.abs(lobbyCam.aspect-VW/VH)>.001){ lobbyCam.aspect=VW/VH; lobbyCam.updateProjectionMatrix(); }
@@ -4251,8 +4280,8 @@ const SLOT_ORDER=['optic','muzzle','barrel','under','mag','stock','fin'];
 function openLoadouts(){ hideAllUI(); state='loadouts'; $('loadouts').hidden=false; edIdx=settings.active; edSlot='optic'; edHover=null; prevSpin=0; renderEditor(); }
 const loNum=i=>String((i+1)%10);
 function renderLdList(){ const el=$('ldList');
-  el.innerHTML=settings.loadouts.map((lo,i)=>`<button class="lrow" data-i="${i}" aria-pressed="${i===edIdx}"><kbd>${loNum(i)}</kbd><span class="lt"><b>${esc(lo.name)}</b><small>${WEAPONS[lo.wpn].name} · ${OPTICS[lo.opt].name}</small></span>${i===settings.active?'<i class="eqd">EQUIPPED</i>':''}</button>`).join('');
-  el.querySelectorAll('.lrow').forEach(b=>{ b.addEventListener('click',()=>{ edIdx=+b.dataset.i; edHover=null; renderEditor(); }); b.addEventListener('dblclick',()=>{ settings.active=+b.dataset.i; saveSettings(); renderEditor(); }); }); }
+  el.innerHTML=settings.loadouts.map((lo,i)=>`<button class="ltab" role="tab" data-i="${i}" aria-selected="${i===edIdx}" aria-pressed="${i===edIdx}"><kbd>${loNum(i)}</kbd><span class="lt"><b>${esc(lo.name)}</b><small>${WEAPONS[lo.wpn].name} · ${OPTICS[lo.opt].name}</small></span>${i===settings.active?'<i class="eqd">IN USE</i>':''}</button>`).join('');
+  el.querySelectorAll('.ltab').forEach(b=>{ b.addEventListener('click',()=>{ edIdx=+b.dataset.i; edHover=null; renderEditor(); }); b.addEventListener('dblclick',()=>{ settings.active=+b.dataset.i; saveSettings(); renderEditor(); }); }); }
 const slotsOf=lo=>SLOT_ORDER.filter(s=>s==='optic'||s==='fin'||(WEAPONS[lo.wpn].atts&&WEAPONS[lo.wpn].atts[s])).concat(['leth','tac']);
 function optList(lo,slot){ const Wp=WEAPONS[lo.wpn];
   if(slot==='leth'||slot==='tac') return (slot==='leth'?LETH_KEYS:TAC_KEYS).map(k=>({id:k,name:NADES[k].name+' ×'+NADES[k].n,pros:NADES[k].pros,cons:NADES[k].cons}));
@@ -4266,24 +4295,31 @@ const slotName=(lo,s)=>s==='leth'?NADES[lo.leth||'frag'].name:s==='tac'?NADES[lo
 function setSlot(lo,s,v){ if(s==='leth'||s==='tac') lo[s]=v; else if(s==='optic') lo.opt=v; else if(s==='fin') lo.fin=v; else if(v==='none') delete lo.att[s]; else lo.att[s]=v; }
 // the loadout as it would look with the option under the pointer
 function previewLo(){ const lo=settings.loadouts[edIdx]; if(!edHover) return lo; const c={...lo,att:{...lo.att}}; setSlot(c,edHover.s,edHover.v); return c; }
+const PART_GROUPS=[['Attachments',['optic','muzzle','barrel','under','mag','stock']],['Grenades',['leth','tac']],['Look',['fin']]];
+const isMod=(lo,s)=>slotVal(lo,s)!=='none'&&s!=='optic'&&s!=='leth'&&s!=='tac'&&!(s==='fin'&&slotVal(lo,s)==='std');
 function renderEditor(){
   const lo=settings.loadouts[edIdx], Wp=WEAPONS[lo.wpn];
   renderLdList(); if(document.activeElement!==$('ldName')) $('ldName').value=lo.name;
-  $('ldEquip').textContent=edIdx===settings.active?'EQUIPPED ✓':'EQUIP'; $('ldEquip').disabled=edIdx===settings.active;
-  $('ldWpn').innerHTML=`<span class="wk">${CAT_BY[WEAPON_CAT[lo.wpn]].name.toUpperCase()}</span><b>${Wp.name}</b><span class="wc">CHANGE WEAPON ›</span>`;
+  const inUse=edIdx===settings.active; $('ldEquip').textContent=inUse?'✓ IN USE':'USE THIS LOADOUT'; $('ldEquip').disabled=inUse; $('ldEquip').classList.toggle('done',inUse);
+  $('ldWpn').innerHTML=`<span class="wk">${CAT_BY[WEAPON_CAT[lo.wpn]].name.toUpperCase()}</span><b>${Wp.name}</b><span class="wc">CHANGE ›</span>`;
   const slots=slotsOf(lo); if(!slots.includes(edSlot)) edSlot='optic';
-  const sl=$('ldSlots'); sl.innerHTML=slots.map(s=>`<button class="slot${slotVal(lo,s)!=='none'&&s!=='optic'&&!(s==='fin'&&slotVal(lo,s)==='std')?' mod':''}" data-s="${s}" aria-pressed="${s===edSlot}"><span>${SLOT_NAMES[s].toUpperCase()}</span><b>${slotName(lo,s)}</b></button>`).join('');
-  sl.querySelectorAll('.slot').forEach(b=>b.addEventListener('click',()=>{ edSlot=b.dataset.s; edHover=null; renderEditor(); }));
-  $('ldOptLabel').textContent=SLOT_NAMES[edSlot].toUpperCase()+' · '+optList(lo,edSlot).length+' OPTIONS';
-  const sel=slotVal(lo,edSlot), ol=$('ldOpts');
-  ol.innerHTML=optList(lo,edSlot).map(o=>`<button class="opt${o.sw!==undefined?' fin':''}" data-o="${o.id}" aria-pressed="${o.id===sel}">${o.sw!==undefined?`<i class="sw" style="background:${o.sw?'#'+o.sw.toString(16).padStart(6,'0'):'linear-gradient(135deg,#2c2e31,#1d1e20 50%,#5a5e40)'}"></i>`:''}<span class="on">${o.name}</span><span class="pc">${o.pros.map(p=>`<i class="up">+ ${p}</i>`).join('')}${o.cons.map(p=>`<i class="dn">− ${p}</i>`).join('')}${!o.pros.length&&!o.cons.length?`<i>${o.note||'No change'}</i>`:''}</span></button>`).join('');
+  const sl=$('ldSlots'); let h='';
+  for(const [g,ks] of PART_GROUPS){ const ss=ks.filter(k=>slots.includes(k)); if(!ss.length) continue; h+=`<div class="pgh">${g}</div>`;
+    h+=ss.map(s2=>`<button class="prow${isMod(lo,s2)?' mod':''}" data-s="${s2}" aria-pressed="${s2===edSlot}"><span class="pk">${SLOT_NAMES[s2]}</span><b>${slotName(lo,s2)}</b><i aria-hidden="true">›</i></button>`).join(''); }
+  const na=SLOT_ORDER.filter(k=>k!=='optic'&&k!=='fin'&&!slots.includes(k)); if(na.length) h+=`<div class="pna">${Wp.name} has no ${na.map(k=>SLOT_NAMES[k].toLowerCase()).join(', ')} options</div>`;
+  sl.innerHTML=h;
+  sl.querySelectorAll('.prow').forEach(b=>b.addEventListener('click',()=>{ edSlot=b.dataset.s; edHover=null; renderEditor(); }));
+  const opts=optList(lo,edSlot), sel=slotVal(lo,edSlot), ol=$('ldOpts');
+  $('ldOptLabel').innerHTML=`<i>3</i>CHOOSE ${SLOT_NAMES[edSlot].toUpperCase()} <small>${opts.length} options · point to compare, click to fit</small>`;
+  ol.innerHTML=opts.map(o=>{ const lk=edSlot==='fin'&&!fUnl(o.id); return `<button class="opt${o.sw!==undefined?' fin':''}${lk?' locked':''}" data-o="${o.id}" aria-pressed="${o.id===sel}">${o.id===sel?'<em class="fit">✓ FITTED</em>':''}${o.sw!==undefined?`<i class="sw" style="background:${o.sw?'#'+o.sw.toString(16).padStart(6,'0'):'linear-gradient(135deg,#2c2e31,#1d1e20 50%,#5a5e40)'}"></i>`:''}<span class="on">${o.name}</span><span class="pc">${o.pros.map(p=>`<i class="up">+ ${p}</i>`).join('')}${o.cons.map(p=>`<i class="dn">− ${p}</i>`).join('')}${!o.pros.length&&!o.cons.length?`<i>${o.note||'No change'}</i>`:''}</span></button>`; }).join('');
   ol.querySelectorAll('.opt').forEach(b=>{ const o=b.dataset.o;
     b.addEventListener('click',()=>{ if(edSlot==='fin'&&!fUnl(o)){ sfxDeny(); return; } setSlot(lo,edSlot,o); edHover=null; saveSettings(); renderEditor(); });
-    b.addEventListener('pointerenter',()=>{ edHover={s:edSlot,v:o}; $('ldStats').innerHTML=statsHTML(previewLo(),lo); });
-    b.addEventListener('pointerleave',()=>{ edHover=null; $('ldStats').innerHTML=statsHTML(lo); }); });
+    b.addEventListener('pointerenter',()=>{ edHover={s:edSlot,v:o}; $('ldStats').innerHTML=statsHTML(previewLo(),lo); $('ldCmp').textContent='comparing: '+b.querySelector('.on').textContent; });
+    b.addEventListener('pointerleave',()=>{ edHover=null; $('ldStats').innerHTML=statsHTML(lo); $('ldCmp').textContent='point at an option to compare'; }); });
   $('ldStats').innerHTML=statsHTML(lo);
   renderHots();
 }
+addEventListener('keydown',e=>{ if(state!=='loadouts'||!$('wpnModal').hidden||e.target&&e.target.tagName==='INPUT') return; const i=['Digit1','Digit2','Digit3'].indexOf(e.code); if(i>=0&&i<settings.loadouts.length){ edIdx=i; edHover=null; renderEditor(); } });
 // tags on the 3D gun
 function renderHots(){ const el=$('ldHots'), lo=settings.loadouts[edIdx];
   el.innerHTML='<svg id="ldLines" aria-hidden="true"></svg>'+slotsOf(lo).filter(s=>s!=='leth'&&s!=='tac').map(s=>`<button class="hot${s===edSlot?' on':''}${slotVal(lo,s)!=='none'&&s!=='optic'&&!(s==='fin'&&slotVal(lo,s)==='std')?' mod':''}" data-s="${s}"><span>${SLOT_NAMES[s]}</span><b>${slotName(lo,s)}</b></button>`).join('');
@@ -6925,7 +6961,7 @@ const nregOwner=n=>{ const v=settings.nreg[unKey(n)]; return v?v[0]:null; };
 if(settings.uname) nregPut(settings.uname,settings.uid);
 const isFriend=id=>settings.friends.some(f=>f.id===id);
 const newUid=()=>Array.from({length:8},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.random()*31|0]).join('');
-const GAME_VER=58;
+const GAME_VER=59;
 let soLegacy=0, soMine=0;
 function lobbyPeers(){ let ps=[]; try{ ps=roomApi?roomApi.peers():[]; }catch(e){} const out=new Map(); soLegacy=0; soMine=0;
   for(const p of ps){ if(p.sameTab||p.kind!=='viewer') continue; const q=p.presence;
