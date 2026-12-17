@@ -1,5 +1,18 @@
 [
  {
+  "version": 58,
+  "date": "2026-12-17",
+  "title": "Username fix, new mode picker, bigger Superyacht",
+  "items": [
+   "Fixed: the game asked for your username every time you opened it. It now remembers it (and your duel settings)",
+   "New game mode picker: tiles grouped into Battle, Co-op and Party & fun, with a details panel showing players and how to win",
+   "Superyacht map rebuilt and much bigger: two decorated two-storey buildings on each side, with stairs inside",
+   "Aft Saloon: lounge, bar, cinema and games room. Owner's Suite: bedroom, bathroom, study, gym and spa",
+   "Grand Saloon: dining room, galley and three guest cabins. Bridge: crew mess and the ship's bridge with glowing consoles",
+   "Bigger pool deck in the middle with hot tubs, a pool bar and umbrellas"
+  ]
+ },
+ {
   "version": 57,
   "date": "2026-12-17",
   "title": "Killcam, chat, controller, unlocks, training range and more",

@@ -287,7 +287,33 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid
 .onb{font:800 17px var(--f-display);letter-spacing:.05em;color:#fff;background:linear-gradient(180deg,#3d86ee,#2560c4);border:0;padding:7px 12px;cursor:pointer;white-space:nowrap}
 .onb:hover,.onb:focus-visible{filter:brightness(1.12)} .onb:disabled{filter:grayscale(1) brightness(.6);cursor:default}
 .netst{font-size:12px;color:rgba(255,255,255,.72);letter-spacing:.03em;line-height:1.3}
-.mm{max-width:560px} .mlist{display:flex;flex-direction:column;gap:8px} .modecard.sel{outline:2px solid var(--acc);outline-offset:-2px}
+.mm{max-width:560px}
+.modecard{position:relative;background:linear-gradient(120deg,color-mix(in srgb,var(--mc1,#ffc531) 38%,transparent),rgba(12,18,24,.86) 58%)}
+.modecard .mico{position:absolute;right:14px;top:10px;color:var(--mc1,#ffc531);opacity:.5;pointer-events:none}.modecard .mico svg{width:40px;height:40px}
+.mm2{width:min(1060px,96vw);max-width:none;padding:22px 24px 18px}
+.mmhd{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:14px}
+.mmtabs{display:flex;gap:6px;flex-wrap:wrap}
+.mmtab{font:700 14px var(--f-display,inherit);letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.7);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);padding:6px 12px;cursor:pointer}
+.mmtab i{font-style:normal;margin-left:7px;font-size:11px;opacity:.6}
+.mmtab:hover{color:#fff;background:rgba(255,255,255,.12)}.mmtab.on{color:#111;background:var(--acc);border-color:var(--acc)}.mmtab.on i{opacity:.8}
+.mmbody{display:grid;grid-template-columns:1fr 300px;gap:16px;align-items:start}
+.mmgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;max-height:66vh;overflow:auto;padding:2px}
+.mtile{display:flex;flex-direction:column;text-align:left;font:inherit;color:#fff;background:rgba(14,20,26,.9);border:1px solid rgba(255,255,255,.1);padding:0;cursor:pointer;overflow:hidden;transition:transform .12s,border-color .12s}
+.mtile:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.35)}
+.mtile.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.mart{position:relative;height:80px;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.92);background:radial-gradient(circle at 30% 20%,var(--mc1,#556),var(--mc2,#112) 75%)}
+.mart em{position:absolute;top:8px;left:8px;font:800 11px var(--f-display,inherit);font-style:normal;letter-spacing:.14em;background:var(--acc);color:#111;padding:2px 6px}
+.mtn{font:800 24px/1.1 var(--f-display,inherit);padding:10px 12px 2px}
+.mtk{font-size:12px;color:rgba(255,255,255,.6);padding:0 12px 12px;letter-spacing:.03em}
+.mtile.soon{cursor:default;border-style:dashed;opacity:.55}.mtile.soon:hover{transform:none}.mtile.soon .mart{background:rgba(255,255,255,.04)}
+.mmdet{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);padding:0 0 14px;max-height:62vh;overflow:auto}
+.mdart{height:130px;display:flex;align-items:center;justify-content:center;color:#fff;background:radial-gradient(circle at 30% 20%,var(--mc1),var(--mc2) 75%);margin-bottom:12px}
+.mmdet .mdk{font-size:11px;letter-spacing:.2em;color:var(--acc);font-weight:700;padding:0 14px}
+.mmdet .mdn{font:800 34px/1.05 var(--f-display,inherit);padding:2px 14px 8px}
+.mdchips{display:flex;flex-wrap:wrap;gap:5px;padding:0 14px 10px}.mdchips span{font-size:12px;background:rgba(255,255,255,.08);padding:3px 8px}
+.mmdet p{margin:0;padding:0 14px 10px;font-size:14px;line-height:1.45;color:rgba(255,255,255,.8)}
+.mdwin{margin:0 14px;padding:8px 10px;border-left:3px solid var(--acc);background:rgba(255,197,49,.08);font-size:13px}.mdwin b{display:block;font-size:11px;letter-spacing:.18em;color:var(--acc)}
+@media (max-width:760px){.mmbody{grid-template-columns:1fr}.mmdet{order:-1}.mdart{height:80px}} .mlist{display:flex;flex-direction:column;gap:8px} .modecard.sel{outline:2px solid var(--acc);outline-offset:-2px}
 /* cards used on the pick / redeploy screens */
 .lcard{display:flex;flex-direction:column;gap:2px;text-align:left;font:inherit;color:var(--text);background:var(--glass);border:1px solid var(--edge);padding:10px 12px;cursor:pointer;min-width:0;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%)}
 .lcard[aria-pressed="true"]{background:linear-gradient(120deg,rgba(255,197,49,.28),rgba(12,18,24,.85) 70%);border-color:var(--acc)}
@@ -495,15 +521,9 @@ input[type=range]{width:100%;accent-color:#f0c04a}
     <div class="actions"><button class="go" id="mpClose">BACK</button></div></div>
 </div>
 <div class="overlay" id="modeModal" hidden>
-  <div class="card mm"><div class="eyebrow">SELECT MODE</div>
-    <div class="mlist"><button class="modecard sel" id="mmFront"><span class="mk">SOLO OR ONLINE · WITH BOTS</span><span class="mn">Frontline</span><span class="ms">Five sectors in a line. You can only capture the sector next to ground your side holds, and holding more drains enemy tickets.</span></button>
-      <button class="modecard" id="mmZombie"><span class="mk">CO-OP · SOLO OR ONLINE</span><span class="mn">Zombies</span><span class="ms">Hold out against endless waves. Earn points to buy wall guns, the mystery box, perks, sentry turrets, weapon upgrades and doors into new rooms.</span></button>
-      <button class="modecard" id="mmWZ"><span class="mk">50 VS 50 · SOLO OR ONLINE · WITH BOTS</span><span class="mn">Warzone</span><span class="ms">A huge wooded valley with a city in the middle. Two bases with Apache helicopters and a tank each, seven sectors to capture and hold, and rocket launchers to bring the vehicles down.</span></button>
-      <button class="modecard" id="mmDU"><span class="mk">PARTY ROOMS · 1V1 OR 2V2 · OR VS A BOT</span><span class="mn">Duels</span><span class="ms">Invite friends to your party and fight each other on a small arena. The party leader picks the arena, the kill target and who is on which side. First side to the kill target wins.</span></button>
-      <button class="modecard" id="mmNV"><span class="mk">50 VS 50 · OPEN OCEAN · SOLO OR SQUAD</span><span class="mn">Navy</span><span class="ms">Two carrier groups face off across deep water. Sink the enemy carrier with naval guns, torpedo boats, jets and Apaches, board it, or hold the island fort in the middle to win.</span></button>
-      <button class="modecard" id="mmSV"><span class="mk">3 FACTIONS · 100 SOLDIERS · SOLO OR SQUAD</span><span class="mn">Survivor</span><span class="ms">Three factions fight over a Control Zone that moves around the valley. Hold it to score, first to 100 wins. Capture radio towers for uplink code digits, buy your loadout with cash that carries over between matches, and build sandbag cover.</span></button>
-      <button class="modecard" id="mmBR"><span class="mk">SOLO OR SQUADS · 50 PLAYERS</span><span class="mn">Battle Royale</span><span class="ms">Jump from the plane, loot towns for guns, armor and medkits, and stay inside the shrinking circle. Last one standing wins.</span></button></div>
-    <div class="actions"><button class="go" id="mmClose">CONFIRM</button></div></div>
+  <div class="card mm2"><div class="mmhd"><div class="eyebrow">GAME MODES</div><div class="mmtabs" id="mmTabs"></div></div>
+    <div class="mmbody"><div class="mmgrid" id="mmGrid"></div><aside class="mmdet" id="mmDet"></aside></div>
+    <div class="actions"><button class="go" id="mmClose">PLAY THIS MODE ›</button></div></div>
 </div>
 
 <div class="overlay ui" id="loadouts" hidden>
@@ -1166,7 +1186,7 @@ const CALLSIGNS=['Viper','Ash','Kestrel','Moss','Dune','Flint','Rook','Ember','H
 const FS_NEED=5;
 const RH={hedge:50,wall:44,wreck:30,crate:24,bags:22};
 
-const DEFAULTS={rangeDone:false,killcam:true,gpSens:1,life:null,ch:null,unl:null,uid:'',friends:[],ignore:[],msgs:{},unread:{},map:'random',mode:'front',diff:'veteran',size:8,active:0,callsign:'Operator',xp:0,loadouts:[{name:'Assault',wpn:'m4',opt:'reddot',att:{under:'vgrip'}},{name:'Recon',wpn:'svd',opt:'pso',att:{}},{name:'Support',wpn:'m249',opt:'holo',att:{}},{name:'Breacher',wpn:'r870',opt:'iron',att:{muzzle:'choke'}},{name:'Close quarters',wpn:'mp5',opt:'holo',att:{muzzle:'supp'}},
+const DEFAULTS={uname:'',nreg:{},duelK:10,duelMap:'random',rangeDone:false,killcam:true,gpSens:1,life:null,ch:null,unl:null,uid:'',friends:[],ignore:[],msgs:{},unread:{},map:'random',mode:'front',diff:'veteran',size:8,active:0,callsign:'Operator',xp:0,loadouts:[{name:'Assault',wpn:'m4',opt:'reddot',att:{under:'vgrip'}},{name:'Recon',wpn:'svd',opt:'pso',att:{}},{name:'Support',wpn:'m249',opt:'holo',att:{}},{name:'Breacher',wpn:'r870',opt:'iron',att:{muzzle:'choke'}},{name:'Close quarters',wpn:'mp5',opt:'holo',att:{muzzle:'supp'}},
    {name:'Battle rifle',wpn:'scarh',opt:'acog',att:{muzzle:'flash',under:'vgrip'},fin:'fde'},{name:'Long shot',wpn:'awm',opt:'mildot',att:{under:'bipod'}},{name:'Run and gun',wpn:'p90',opt:'p90',att:{under:'laser'}},{name:'Heavy',wpn:'m60',opt:'holo',att:{under:'bipod'},fin:'od'},{name:'Room sweeper',wpn:'aa12',opt:'holo',att:{mag:'ext'},fin:'urban'}],sens:3,adsSens:.8,fov:80,invert:false,adsHold:true,shake:true,gfx:'high',autoGfx:true,hideIp:true,fps:false,voice:true,vcVol:1,vcMode:'ptt',vcSens:'med',vol:.8,cash:10000,svStash:{},svUnl:[],svCfg:{},svInv:{},binds:{},crouchMode:'toggle',sprintMode:'hold'};
 let settings={...DEFAULTS};
 try{ const s=JSON.parse(localStorage.getItem('loc3d-v3')||'null'); if(s) for(const k in DEFAULTS) if(typeof s[k]===typeof DEFAULTS[k]) settings[k]=s[k];
@@ -1405,7 +1425,7 @@ const MAPS=[
   atm:{fog:0xd8b896,near:800,far:3800,hemi:[0xfff0dc,.86],sun:[0xffe0b0,1.05],sky:0xffe8cc,og:[0x9c5a38,-1]},gen:genMesa,paint:paintMesa},
  {id:'timber',name:'Timberline',sub:'Pine forest, a sawmill and a fire lookout',sw:['#3d5230','#6a5436'],
   atm:{fog:0x8e9c8c,near:420,far:2600,hemi:[0xd4e2d0,.74],sun:[0xfff0d0,.85],sky:0xc8d8cc,og:[0x33402a,-1]},gen:genTimber,paint:paintTimber},
- {id:'yacht',noBG:true,name:'Superyacht',sub:'A 180 m yacht at sea: pool deck, bridge decks and a helipad',sw:['#e8e4dc','#2a6f8e'],sea:true,alpha:true,
+ {id:'yacht',noBG:true,size:[5200,1600],name:'Superyacht',sub:'A 260 m superyacht: two decorated two-storey decks on each side, a pool deck and a helipad',sw:['#e8e4dc','#2a6f8e'],sea:true,alpha:true,
   atm:{fog:0xa9c4d2,near:900,far:4200,hemi:[0xe6f2f8,.86],sun:[0xfff4e0,1.0],sky:0xe8f4ff,og:[0x1f5a78,-70]},gen:genYacht,paint:paintYacht,band:yachtBand},
 ];
 const MAP_IDS=MAPS.map(m=>m.id);
@@ -1617,71 +1637,169 @@ function genTimber(){
 function paintTimber(c){ c.fillStyle='#3f4e2e'; c.fillRect(0,0,W,H); speckle(c,1100,['rgba(90,70,40,.22)','rgba(30,44,22,.28)','rgba(110,120,70,.15)','rgba(140,120,90,.12)'],20,140);
   for(let i=0;i<4000;i++){ c.fillStyle='rgba(120,70,40,.25)'; c.fillRect(srand()*W,srand()*H,3,1); } paintMap(c); grain(c,30000,.14,.04); }
 
-/* ===== Superyacht ===== */
-const YB0=380, YB1=920;
-function yachtBand(x){ if(x<3080) return [YB0,YB1]; const k=Math.min(1,(x-3080)/520), half=(YB1-YB0)/2*(1-k*.72), m=(YB0+YB1)/2; return [m-half,m+half]; }
+/* ===== Superyacht (v58: bigger, two decorated two-storey buildings on each side) ===== */
+const YB0=300, YB1=1300, YTX=4560, YFH=90; let YBLD=[];
+function yachtBand(x){ if(x<YTX) return [YB0,YB1]; const k=Math.min(1,(x-YTX)/(W-YTX)), half=(YB1-YB0)/2*(1-k*.66), m=(YB0+YB1)/2; return [m-half,m+half]; }
 function genYacht(){
-  const mid=(YB0+YB1)/2, wh=mcol(0xf4f3ef), wh2=mcol(0xd9d8d2), navy=mcol(0x1d2f45), teak=mcol(0xa8784a,'floor'), chrome=mcol(0xc4c8cc);
-  mkZones([['Pool Deck',380,mid],['Sun Deck',1080,mid-80],['Atrium',1800,mid+120],['Tender Bay',2520,mid-60],['Helipad',2990,mid]]);
-  // glass bulwarks along the deck edge keep everyone aboard
+  const mid=(YB0+YB1)/2, FH=YFH, U=FH+6;
+  const wh=mcol(0xf4f3ef), wh2=(MCOL.yint||(MCOL.yint=lam({color:0xebe6dc,emissive:0x2c2924}))), ceil=(MCOL.yceil||(MCOL.yceil=lam({color:0xf3f0ea,emissive:0x4a4640}))), navy=mcol(0x1d2f45), teak=mcol(0xa8784a,'floor'), chrome=mcol(0xc4c8cc), blk=mcol(0x16191d,'metal'),
+    cream=mcol(0xe9e1cf,'plaster'), leather=mcol(0x6e4630,'plaster'), velvet=mcol(0x7a1f2a,'plaster'), felt=mcol(0x2f6b3a,'plaster'), carpet=mcol(0xb9ad98,'floor'),
+    marble=mcol(0xdcd8d0,'concrete'), oak=mcol(0x8a6040,'floor'), leaf=mcol(0x4f7a3e,'hedge'), pot=mcol(0x3a3a3a,'concrete'), linen=mcol(0xf6f3ea,'plaster'), slate=mcol(0x4a5058,'concrete'),
+    blue=mcol(0x3c5f86,'plaster'), sand=mcol(0xcdb68e,'plaster'), water=mcol(0x3aa6c8,'concrete');
+  const warm=mglow(0xfff0c8), scr=mglow(0x3fb6ff), scrG=mglow(0x6dff9c), scrA=mglow(0xffb648), scrW=mglow(0xa8c6e8);
+  YBLD=[];
+  // ---- hull, deck edge and bulwarks ----
   const bul=(x,y,w,h)=>addRect({x,y,w,h,t:'glass',z0:0,h3:60,mat:mglass()});
-  bul(0,YB0-8,3080,8); bul(0,YB1,3080,8); bul(-8,YB0,8,YB1-YB0);
-  for(let x=3080;x<W;x+=40){ const b=yachtBand(x+20); bul(x,b[0]-8,40,8); bul(x,b[1],40,8); }
-  for(let x=0;x<3080;x+=60){ deco(x,YB0-8,3,8,0,60,chrome); deco(x,YB1,3,8,0,60,chrome); }
-  // hull below the deck (white topsides, navy boot stripe) down to the water
-  deco(-40,YB0-14,3120,14,-70,0,wh); deco(-40,YB1+6,3120,14,-70,0,wh); deco(-40,YB0-14,40,YB1-YB0+34,-70,0,wh);
-  deco(-40,YB0-16,3120,4,-60,-40,navy); deco(-40,YB1+14,3120,4,-60,-40,navy);
-  for(let x=3080;x<W+80;x+=20){ const b=yachtBand(Math.min(W,x+10)); deco(x,b[0]-14,20,14,-70,0,wh); deco(x,b[1]+6,20,14,-70,0,wh); }
-  deco(-160,YB0+30,120,YB1-YB0-60,-50,-38,teak); // swim platform
-  // pool deck (stern): pool with a rim you can hop, loungers, a bar
-  const pw=360,ph=170,px=260,py=mid-ph/2; for(const r of [[px,py,pw,10],[px,py+ph-10,pw,10],[px,py+10,10,ph-20],[px+pw-10,py+10,10,ph-20]]) addRect({x:r[0],y:r[1],w:r[2],h:r[3],t:'rim',z0:0,h3:20,mat:wh2});
-  addRect({x:px+10,y:py+10,w:pw-20,h:ph-20,t:'pool',z0:0,h3:6,mat:mcol(0x3aa6c8,'concrete')});
-  for(let i=0;i<10;i++){ const x=220+i*46, y=i%2?py-70:py+ph+30; const l={x,y,w:30,h:52,t:'lounger',z0:0,h3:16,mat:wh}; fits(l,4,0)&&addRect(l); }
-  addRect({x:720,y:YB0+30,w:120,h:40,t:'bar',z0:0,h3:30,mat:teak});
-  // superstructure: three decks stepping back, outside stairs between them, glass rails on top
-  // main deck saloon with doors and windows (walls only on the lowest deck so you can fight through it)
-  { const b={x:1300,y:YB0+90,w:760,h:YB1-YB0-180,BH:80,doors:[],mat:wh}; blds.push(b);
-    bWall(b,0,0,80,[{a:80,w:60,k:'win'},{a:220,w:44,k:'door'},{a:360,w:60,k:'win'},{a:520,w:44,k:'door'},{a:640,w:60,k:'win'}],14,44);
-    bWall(b,1,0,80,[{a:120,w:44,k:'door'},{a:300,w:60,k:'win'},{a:460,w:60,k:'win'},{a:600,w:44,k:'door'}],14,44);
-    bWall(b,2,0,80,[{a:(b.h-16)/2-22,w:44,k:'door'}],14,44); bWall(b,3,0,80,[{a:(b.h-16)/2-22,w:44,k:'door'}],14,44);
-    b.roof=addRect({x:b.x-3,y:b.y-3,w:b.w+6,h:b.h+6,t:'deck',z0:80,h3:86,mat:teak,bld:b}); b.doors=b.doors||[];
-    for(let i=0;i<4;i++) addRect({x:b.x+120+i*160,y:b.y+60,w:60,h:30,t:'sofa',z0:0,h3:16,mat:mcol(0xd8d0c0,'plaster'),bld:b}); }
-  // deck 2 and 3 as solid blocks with walkable tops; rails around the edges
-  const d2=addRect({x:1420,y:YB0+140,w:520,h:YB1-YB0-280,t:'super',z0:86,h3:160,mat:wh}); const d3=addRect({x:1560,y:YB0+170,w:260,h:YB1-YB0-340,t:'super',z0:160,h3:230,mat:wh});
-  deco(1420,YB0+138,520,3,100,150,mcol(0x1a2430,'metal')); deco(1420,YB1-141,520,3,100,150,mcol(0x1a2430,'metal'));
-  deco(1560,YB0+168,260,3,176,222,mcol(0x1a2430,'metal')); deco(1560,YB1-173,260,3,176,222,mcol(0x1a2430,'metal'));
-  rails(1297,YB0+87,766,YB1-YB0-174,86,{w:true},mglass()); rails(1420,YB0+140,520,YB1-YB0-280,160,{w:true},mglass()); rails(1560,YB0+170,260,YB1-YB0-340,230,{},mglass());
-  // outside stairs: deck -> saloon roof (stern side), saloon roof -> deck 2, ladder up the radar mast
-  stairs(1300-12*11,YB0+96,'e',12,40,0,'step',teak); // north side, rises to 84
-  stairs(1300-12*11,YB1-136,'e',12,40,0,'step',teak);
-  for(let k=1;k<=11;k++) addRect({x:1420-12*11+(k-1)*11,y:mid-20,w:11,h:40,t:'step',z0:80,h3:86+k*7,mat:teak});
-  ladders.push({x:1560-R-2,y:mid,nx:-1,ny:0,top:230,z0:160,lx:1560+R+12,ly:mid});
-  const mast=addRect({x:1690,y:mid-10,w:20,h:20,t:'post',z0:230,h3:330,mat:chrome}); deco(1660,mid-6,80,12,320,326,chrome); deco(1680,mid-16,40,32,300,306,chrome);
-  // bridge windows (dark band) and a funnel
-  deco(1820,YB0+172,4,YB1-YB0-344,176,222,mcol(0x1a2430,'metal'));
-  addRect({x:1850,y:mid-40,w:80,h:80,t:'funnel',z0:160,h3:250,cyl:true,mat:wh2}); deco(1846,mid-44,88,88,250,256,mcol(0x1d2f45,'metal'),{cyl:true});
-  // forward of the superstructure: tender bay with boats on chocks, crane, hatches
-  for(const [x,y] of [[2380,YB0+40],[2380,YB1-120]]){ addRect({x,y,w:200,h:80,t:'tender',z0:0,h3:40,mat:wh}); deco(x+10,y+10,180,60,40,46,mcol(0x6a4a30,'floor')); }
-  addRect({x:2620,y:mid-15,w:30,h:30,t:'post',z0:0,h3:140,cyl:true,mat:chrome}); deco(2470,mid-8,180,16,130,140,chrome);
-  for(let i=0;i<6;i++){ const h={x:2240+(i%3)*70,y:mid-110+(i/3|0)*190,w:44,h:34,t:'crate',mat:wh2}; fits(h,6,40)&&addRect(h); }
-  // helipad on a raised platform at the bow, stairs up both sides
-  addRect({x:3110,y:mid-130,w:260,h:260,t:'helipad',z0:0,h3:44,mat:mcol(0x3a3e44,'concrete')});
-  stairs(3110-7*11,mid-130,'e',6,40,0,'step',teak); stairs(3110-7*11,mid+90,'e',6,40,0,'step',teak);
-  rails(3110,mid-130,260,260,44,{w:true},mglass());
-  // sun deck: loungers, planters, a hot tub
-  for(let i=0;i<8;i++){ const x=960+(i%4)*52, y=i<4?YB0+30:YB1-82; const l={x,y,w:30,h:52,t:'lounger',z0:0,h3:16,mat:wh}; fits(l,4,0)&&addRect(l); }
-  addRect({x:1020,y:mid-60,w:110,h:110,t:'tub',z0:0,h3:24,cyl:true,mat:wh2});
-  for(const [x,y] of [[700,YB0+20],[700,YB1-60],[2700,YB0+20],[2700,YB1-60]]) addRect({x,y,w:60,h:40,t:'planter',z0:0,h3:26,mat:mcol(0x5a6a4a,'hedge')});
-  zoneCover(3,['crate','bags']);
-  // ocean liner stays empty; a few far boats on the horizon
-  for(const [x,y] of [[-900,-800],[4200,2200],[1800,-1600]]) deco(x,y,180,60,-70,10,wh);
+  bul(0,YB0-8,YTX,8); bul(0,YB1,YTX,8); bul(-8,YB0,8,YB1-YB0);
+  for(let x=YTX;x<W;x+=40){ const b=yachtBand(x+20); bul(x,b[0]-8,40,8); bul(x,b[1],40,8); }
+  for(let x=0;x<YTX;x+=60){ deco(x,YB0-8,3,8,0,60,chrome); deco(x,YB1,3,8,0,60,chrome); }
+  deco(-40,YB0-14,YTX+40,14,-70,0,wh); deco(-40,YB1+6,YTX+40,14,-70,0,wh); deco(-40,YB0-14,40,YB1-YB0+34,-70,0,wh);
+  deco(-40,YB0-16,YTX+40,4,-60,-40,navy); deco(-40,YB1+14,YTX+40,4,-60,-40,navy);
+  for(let x=YTX;x<W+80;x+=20){ const b=yachtBand(Math.min(W,x+10)); deco(x,b[0]-14,20,14,-70,0,wh); deco(x,b[1]+6,20,14,-70,0,wh); }
+  deco(-200,YB0+120,160,YB1-YB0-240,-50,-38,teak); // swim platform
+  // ---- furniture helpers (x,y absolute, z = floor height) ----
+  const A=(x,y,w,h,z,hh,mat,o)=>addRect(Object.assign({x,y,w,h,t:'furn',z0:z,h3:z+hh,mat},o||{}));
+  const sofa=(x,y,w,h,z,mat,back)=>{ A(x,y,w,h,z,14,mat||cream); const T=7; if(back==='n') A(x,y,w,T,z,28,mat||cream); else if(back==='s') A(x,y+h-T,w,T,z,28,mat||cream); else if(back==='w') A(x,y,T,h,z,28,mat||cream); else if(back==='e') A(x+w-T,y,T,h,z,28,mat||cream); };
+  const rug=(x,y,w,h,z,mat)=>deco(x,y,w,h,z+.4,z+1.1,mat);
+  const lights=(x,y,w,h,ztop)=>{ for(let i=0;i<Math.max(1,Math.round(w/150));i++) for(let j=0;j<Math.max(1,Math.round(h/150));j++){ const cx=x+(i+.5)*w/Math.max(1,Math.round(w/150)), cy=y+(j+.5)*h/Math.max(1,Math.round(h/150)); deco(cx-6,cy-6,12,12,ztop-1.6,ztop-.2,warm,{cyl:true}); } };
+  const plant=(x,y,z)=>{ A(x,y,16,16,z,14,pot,{cyl:true}); deco(x-6,y-6,28,28,z+14,z+46,leaf,{cone:true}); };
+  const art=(x,y,w,h,z,c)=>deco(x,y,w,h,z+34,z+62,mcol(c,'plaster'));
+  const bed=(x,y,w,h,z,head)=>{ A(x,y,w,h,z,14,linen); if(head==='w') A(x,y,8,h,z,34,oak); else A(x+w-8,y,8,h,z,34,oak); const px=head==='w'?x+10:x+w-32; deco(px,y+8,22,h/2-12,z+14,z+18,linen); deco(px,y+h/2+4,22,h/2-12,z+14,z+18,linen); deco(head==='w'?x+36:x+6,y+2,w-42,h-4,z+14,z+15,blue); };
+  const tv=(x,y,w,z,vert,face)=>{ if(vert){ deco(x,y,3,w,z+26,z+62,blk); deco(face>0?x+3:x-.8,y+3,.8,w-6,z+28,z+60,scrW); } else { deco(x,y,w,3,z+26,z+62,blk); deco(x+3,face>0?y+3:y-.8,w-6,.8,z+28,z+60,scrW); } };
+  // generic door/window openings along a wall of length L
+  const ops=(L,doors,win,sp)=>{ const o=doors.map(f=>({a:Math.round(L*f-27),w:54,k:'door'})); for(let a=40;a+win<L-30;a+=sp){ if(o.every(d=>a+win+16<d.a||a>d.a+d.w+16)) o.push({a,w:win,k:'win'}); } return o; };
+  const winOnly=(L,win,sp)=>ops(L,[],win,sp);
+  // a two-storey house with an inside staircase in its north-west corner, an upper floor and a roof
+  function house(x,y,w,h,name,ground,upper,opt){ opt=opt||{}; const b={x,y,w,h,BH:2*FH+6,doors:[],mat:wh,name}; blds.push(b); YBLD.push({x,y,w,h,floor:opt.floor||'#d9d2c4'});
+    bWall(b,0,0,FH,ops(w,[.3,.72],70,120),18,62); bWall(b,1,0,FH,ops(w,[.3,.72],70,120),18,62);
+    bWall(b,2,0,FH,ops(h-16,[.5],60,130),18,62); bWall(b,3,0,FH,ops(h-16,[.5],60,130),18,62);
+    bWall(b,0,U,U+FH-6,winOnly(w,80,110),20,62); bWall(b,1,U,U+FH-6,winOnly(w,80,110),20,62); bWall(b,2,U,U+FH-6,winOnly(h-16,70,120),20,62); bWall(b,3,U,U+FH-6,winOnly(h-16,70,120),20,62);
+    // staircase and the slab with a stairwell
+    const sx=x+30, sy=y+10; stairs(sx,sy,'e',13,40,0,'step',teak); const hx0=sx-4, hx1=sx+13*11+4, hy1=sy+46;
+    const sl=(a,b2,c,d)=>{ if(c>0&&d>0){ addRect({x:a,y:b2,w:c,h:d,t:'floor',z0:FH,h3:U,mat:ceil,bld:b}); deco(a,b2,c,d,U,U+.4,opt.slab||carpet); } };
+    sl(x,y,hx0-x,h); sl(hx1,y,x+w-hx1,h); sl(hx0,hy1,hx1-hx0,y+h-hy1); sl(hx0,y,hx1-hx0,sy-y);
+    rails(hx0,sy-2,hx1-hx0,hy1-sy+2,U,{n:true,e:true},chrome);
+    // roof with a rail and some ceiling lights
+    addRect({x:x-6,y:y-6,w:w+12,h:h+12,t:'roof',z0:U+FH-6,h3:U+FH,mat:ceil,bld:b}); deco(x-6,y-6,w+12,h+12,U+FH,U+FH+.4,wh); deco(x-8,y-8,w+16,4,U+FH-8,U+FH+1,navy); deco(x-8,y+h+4,w+16,4,U+FH-8,U+FH+1,navy);
+    lights(x+20,y+60,w-40,h-80,FH); lights(x+20,y+20,w-40,h-40,U+FH-6);
+    ground(x,y,w,h,0); upper(x,y,w,h,U); return b; }
+  // an inside wall along x or y with doorway gaps [{a,w}]
+  const iw=(x,y,len,horiz,z,gaps,mat)=>{ let cur=0; for(const g of gaps.concat([{a:len,w:0}])){ const l=g.a-cur; if(l>2) addRect(horiz?{x:x+cur,y,w:l,h:8,t:'bw',z0:z,h3:z+FH-(z?6:0),mat:mat||wh2}:{x,y:y+cur,w:8,h:l,t:'bw',z0:z,h3:z+FH-(z?6:0),mat:mat||wh2}); cur=g.a+g.w; } };
+
+  // ---------- WEST: Aft Saloon ----------
+  const AX=380, BY=mid-270, BW=760, BH=540;
+  house(AX,BY,BW,BH,'Aft Saloon',(x,y,w,h,z)=>{
+      iw(x+500,y+8,h-16,false,z,[{a:130,w:90},{a:320,w:90}]);
+      rug(x+110,y+190,320,230,z,mcol(0x8c7a64,'plaster')); sofa(x+150,y+390,240,36,z,cream,'s'); sofa(x+100,y+210,36,170,z,cream,'w'); sofa(x+404,y+250,30,110,z,leather);
+      A(x+220,y+270,110,60,z,13,oak); deco(x+250,y+285,20,20,z+13,z+22,mcol(0xd0b060,'metal'),{cyl:true}); tv(x+497,y+250,110,z,true,-1);
+      plant(x+30,y+h-40,z); plant(x+460,y+h-40,z); art(x+150,y+h-10,120,2,z,0x2b4a6a); art(x+9,y+90,2,80,z,0x9a5a3a);
+      // bar
+      A(x+560,y+100,28,300,z,30,teak); deco(x+556,y+96,36,308,z+30,z+32,marble); for(let i=0;i<6;i++) A(x+528,y+120+i*48,16,16,z,18,chrome,{cyl:true});
+      deco(x+w-14,y+90,6,320,z+20,z+70,oak); for(let i=0;i<14;i++) deco(x+w-13,y+100+i*22,4,8,z+32+(i%2)*18,z+44+(i%2)*18,mglow([0x7ad7ff,0xffc46a,0x9cff8a,0xff7a7a][i%4]));
+      sofa(x+620,y+430,110,40,z,leather,'s'); A(x+650,y+470-80,50,30,z,14,oak);
+    },(x,y,w,h,z)=>{
+      iw(x+470,y+8,h-16,false,z,[{a:220,w:90}]);
+      // cinema: big screen, three rows of red recliners
+      deco(x+10,y+90,3,360,z+14,z+70,blk); deco(x+13,y+96,1,348,z+16,z+68,scrW);
+      for(let r=0;r<3;r++) for(let s=0;s<4;s++) sofa(x+170+r*90,y+110+s*80,46,60,z,velvet,'e');
+      rug(x+150,y+90,290,360,z,mcol(0x2a1c22,'plaster'));
+      // games room: pool table, arcade cabinets, bean bags
+      A(x+560,y+200,130,70,z,22,oak); deco(x+566,y+206,118,58,z+22,z+23,felt);
+      for(let i=0;i<4;i++){ A(x+w-44,y+80+i*80,28,44,z,52,blk); deco(x+w-46,y+86+i*80,1,32,z+30,z+46,[scr,scrG,scrA,scr][i]); }
+      for(let i=0;i<3;i++) A(x+520+i*60,y+h-80,30,30,z,12,[blue,velvet,sand][i],{cyl:true});
+      plant(x+500,y+40,z);
+    });
+  // ---------- WEST: Owner's Suite ----------
+  const BX=1340;
+  house(BX,BY,BW,BH,"Owner's Suite",(x,y,w,h,z)=>{
+      iw(x+8,y+300,w-16,true,z,[{a:240,w:90},{a:560,w:90}]); iw(x+440,y+300,232,false,z,[{a:80,w:80}]);
+      // master bedroom (north): big bed, nightstands, sofa and a TV
+      bed(x+460,y+90,150,170,z,'e'); A(x+600,y+60,30,26,z,20,oak); A(x+600,y+264,30,26,z,20,oak); deco(x+606,y+66,18,14,z+20,z+34,warm,{cyl:true}); deco(x+606,y+270,18,14,z+20,z+34,warm,{cyl:true});
+      rug(x+400,y+70,240,220,z,mcol(0xcbb79a,'plaster')); sofa(x+300,y+120,36,120,z,cream,'w'); tv(x+270,y+9,140,z,false,1); art(x+w-10,y+120,2,100,z,0x34506a);
+      // ensuite bathroom (south-west): tub, vanity, shower
+      A(x+40,y+380,140,70,z,20,marble); deco(x+50,y+390,120,50,z+20,z+21,water); A(x+220,y+h-40,140,28,z,30,marble); deco(x+240,y+h-12,100,2,z+40,z+72,mcol(0xcfe6f0,'metal'));
+      A(x+380,y+330,8,90,z,FH-6,mglass()); plant(x+20,y+320,z);
+      // walk-in closet and study (south-east)
+      for(let i=0;i<3;i++) A(x+470+i*50,y+h-36,40,26,z,60,oak); A(x+640,y+360,90,44,z,24,oak); A(x+660,y+410,26,26,z,18,leather); deco(x+w-14,y+330,6,150,z+10,z+70,oak);
+      for(let i=0;i<10;i++) deco(x+w-13,y+336+i*14,4,10,z+40,z+52,mcol([0x7a2a2a,0x2a4a7a,0x3a5a2a,0x8a7a3a][i%4],'plaster'));
+    },(x,y,w,h,z)=>{
+      iw(x+400,y+8,h-16,false,z,[{a:240,w:90}]);
+      // gym: treadmills, weight bench, rack and mirror
+      for(let i=0;i<3;i++){ A(x+200+i*60,y+90,36,90,z,10,blk); A(x+204+i*60,y+90,28,8,z,44,blk); deco(x+208+i*60,y+92,20,2,z+38,z+44,scrG); }
+      A(x+200,y+280,120,30,z,16,blk); A(x+190,y+270,8,50,z,40,chrome); A(x+322,y+270,8,50,z,40,chrome); deco(x+186,y+293,148,4,z+40,z+44,chrome);
+      deco(x+20,y+h-12,360,2,z+8,z+80,mcol(0xd6eaf4,'metal')); rug(x+60,y+340,300,140,z,mcol(0x3c3f44,'plaster'));
+      // spa: hot tub, massage tables, sauna
+      A(x+470,y+100,120,120,z,24,marble,{cyl:true}); deco(x+480,y+110,100,100,z+24,z+25,water,{cyl:true});
+      for(let i=0;i<2;i++) A(x+640,y+100+i*110,70,34,z,22,linen); A(x+480,y+340,170,130,z,FH-12,oak); plant(x+700,y+h-50,z); plant(x+440,y+40,z);
+    },{slab:mcol(0xcfc6b6,'floor')});
+  // ---------- CENTRE: pool deck ----------
+  const PX=2180, PW=820;
+  { const pw=480,ph=260,px=PX+(PW-pw)/2,py=mid-ph/2;
+    for(const r of [[px,py,pw,12],[px,py+ph-12,pw,12],[px,py+12,12,ph-24],[px+pw-12,py+12,12,ph-24]]) addRect({x:r[0],y:r[1],w:r[2],h:r[3],t:'rim',z0:0,h3:20,mat:wh2});
+    addRect({x:px+12,y:py+12,w:pw-24,h:ph-24,t:'pool',z0:0,h3:6,mat:water});
+    for(let i=0;i<8;i++){ const x=PX+60+i*92, y=i%2?py-90:py+ph+34; const l={x,y,w:32,h:56,t:'lounger',z0:0,h3:16,mat:wh}; fits(l,4,0)&&addRect(l); }
+    for(const [tx,ty] of [[PX+40,mid-60],[PX+PW-160,mid-60]]) { addRect({x:tx,y:ty,w:120,h:120,t:'tub',z0:0,h3:24,cyl:true,mat:wh2}); deco(tx+10,ty+10,100,100,24,25,water,{cyl:true}); }
+    // pool bar with a canopy, and cover around it
+    addRect({x:PX+PW/2-80,y:YB0+40,w:160,h:40,t:'bar',z0:0,h3:30,mat:teak}); deco(PX+PW/2-90,YB0+36,180,48,30,32,marble);
+    for(const ux of [PX+120,PX+PW-120]) for(const uy of [YB0+70,YB1-70]){ addRect({x:ux-3,y:uy-3,w:6,h:6,t:'post',z0:0,h3:70,mat:chrome}); deco(ux-50,uy-50,100,100,64,84,sand,{cone:true}); }
+    for(const [x,y] of [[PX+40,YB0+40],[PX+PW-100,YB0+40],[PX+40,YB1-80],[PX+PW-100,YB1-80]]) addRect({x,y,w:60,h:40,t:'planter',z0:0,h3:26,mat:mcol(0x5a6a4a,'hedge')});
+    for(const [x,y] of [[PX+260,YB1-120],[PX+500,YB1-120],[PX+380,YB0+120]]) addRect({x,y,w:40,h:40,t:'crate',z0:0,h3:24,mat:wh2}); }
+  // ---------- EAST: Grand Saloon ----------
+  const CX=3120;
+  house(CX,BY,BW,BH,'Grand Saloon',(x,y,w,h,z)=>{
+      iw(x+460,y+8,h-16,false,z,[{a:120,w:90},{a:330,w:90}]);
+      // dining: long table, chairs, chandeliers
+      A(x+130,y+220,280,80,z,24,oak); for(let i=0;i<6;i++){ A(x+150+i*44,y+196,22,20,z,26,cream); A(x+150+i*44,y+304,22,20,z,26,cream); }
+      for(let i=0;i<2;i++) deco(x+200+i*140,y+245,40,30,FH-16,FH-4,warm,{cyl:true}); rug(x+100,y+170,340,180,z,mcol(0x6c2830,'plaster'));
+      deco(x+150,y+h-10,200,2,z+30,z+66,mcol(0x5a7a8a,'plaster')); plant(x+30,y+h-40,z); plant(x+420,y+60,z);
+      // galley: counters, island, fridges
+      A(x+w-40,y+60,30,400,z,30,slate); deco(x+w-42,y+60,34,400,z+30,z+32,marble); A(x+560,y+200,140,60,z,30,slate); deco(x+556,y+196,148,68,z+30,z+32,marble);
+      A(x+500,y+h-44,60,32,z,72,chrome); A(x+570,y+h-44,60,32,z,72,chrome); deco(x+w-12,y+120,2,80,z+40,z+60,blk);
+    },(x,y,w,h,z)=>{
+      // three guest cabins off a corridor (corridor along the north)
+      iw(x+8,y+180,w-16,true,z,[{a:160,w:60},{a:400,w:60},{a:620,w:60}]); iw(x+260,y+188,h-196,false,z,[]); iw(x+500,y+188,h-196,false,z,[]);
+      for(let i=0;i<3;i++){ const cx=x+20+i*240; bed(cx+40,y+300,130,110,z,'w'); A(cx+20,y+h-40,26,26,z,20,oak); deco(cx+26,y+h-34,14,14,z+20,z+34,warm,{cyl:true}); art(cx+80,y+h-10,90,2,z,[0x4a6a8a,0x8a5a4a,0x5a7a4a][i]); rug(cx+40,y+220,160,60,z,[blue,velvet,sand][i]); }
+      for(let i=0;i<3;i++) plant(x+300+i*140,y+60,z); art(x+300,y+9,160,2,z,0x2b3a4a);
+    },{floor:'#c9b79a'});
+  // ---------- EAST: Bridge ----------
+  const DX=4060, DW=480;
+  house(DX,BY,DW,BH,'Bridge',(x,y,w,h,z)=>{
+      // crew mess and lobby
+      iw(x+260,y+8,h-16,false,z,[{a:200,w:110}]);
+      for(let i=0;i<2;i++){ A(x+60+i*100,y+260,60,120,z,22,oak); A(x+40+i*100,y+270,16,100,z,16,blue); A(x+124+i*100,y+270,16,100,z,16,blue); }
+      tv(x+120,y+h-11,120,z,false,-1); A(x+300,y+80,150,30,z,28,slate); for(let i=0;i<3;i++) A(x+300+i*55,y+h-60,36,36,z,40,mcol(0x8a8f96,'metal'));
+      plant(x+300,y+h-120,z); art(x+w-10,y+200,2,100,z,0x1d2f45);
+    },(x,y,w,h,z)=>{
+      // the bridge: console along the bow windows, captain's chair, chart table
+      A(x+w-70,y+70,44,h-140,z,30,blk); for(let i=0;i<6;i++) deco(x+w-66,y+84+i*64,30,46,z+30,z+31,[scr,scrG,scrA,scr,scrG,scr][i]);
+      A(x+w-150,y+h/2-25,40,50,z,26,leather); A(x+w-120,y+h/2-6,30,12,z,32,chrome);
+      A(x+220,y+200,120,90,z,30,oak); deco(x+226,y+206,108,78,z+30,z+31,mcol(0xd8cfa8,'plaster')); A(x+40,y+h-60,160,36,z,28,blk); for(let i=0;i<3;i++) deco(x+50+i*52,y+h-56,40,28,z+28,z+29,scr);
+      A(x+40,y+60,30,30,z,46,mcol(0xc23b2b,'metal'),{cyl:true});
+    },{floor:'#bfc4c8',slab:mcol(0x4a5058,'floor')});
+  // radar mast and dome on the bridge roof
+  { const rz=2*FH+6, mx=DX+DW/2; addRect({x:mx-10,y:mid-10,w:20,h:20,t:'post',z0:rz,h3:rz+100,mat:chrome}); deco(mx-60,mid-6,120,12,rz+90,rz+96,chrome); deco(mx-20,mid-20,40,40,rz+100,rz+124,wh,{cyl:true});
+    addRect({x:DX-140,y:mid-40,w:80,h:80,t:'funnel',z0:0,h3:FH*2+60,cyl:true,mat:wh2}); deco(DX-144,mid-44,88,88,FH*2+60,FH*2+66,navy,{cyl:true}); }
+  // ---------- side decks: tenders, lifebuoys, deck lockers ----------
+  for(const [x,y] of [[1180,YB0+40],[2040,YB1-120],[3940,YB0+40],[2900+60,YB1-120]]){ const t={x,y,w:120,h:70,t:'tender',z0:0,h3:36,mat:wh}; if(fits(t,4,0)){ addRect(t); deco(x+8,y+8,104,54,36,40,mcol(0x6a4a30,'floor')); } }
+  for(const x of [700,1700,3500,4300]) for(const y of [YB0+26,YB1-56]){ const r={x,y,w:46,h:30,t:'crate',z0:0,h3:26,mat:wh2}; fits(r,4,0)&&addRect(r); }
+  for(let x=300;x<YTX;x+=420){ deco(x,YB0-6,18,3,30,48,mcol(0xe0502e,'plaster'),{cyl:true}); deco(x,YB1+3,18,3,30,48,mcol(0xe0502e,'plaster'),{cyl:true}); }
+  // ---------- bow: helipad ----------
+  const HX=4660; addRect({x:HX,y:mid-150,w:300,h:300,t:'helipad',z0:0,h3:44,mat:mcol(0x3a3e44,'concrete')});
+  stairs(HX-7*11,mid-150,'e',6,40,0,'step',teak); stairs(HX-7*11,mid+110,'e',6,40,0,'step',teak); rails(HX,mid-150,300,300,44,{w:true},mglass());
+  addRect({x:290,y:mid-60,w:40,h:120,t:'bags',z0:0,h3:22});
+  mkZones([['Aft Saloon',AX+BW*.7,mid+60,170],["Owner's Suite",BX+BW*.35,mid+140,170],['Pool Deck',PX+PW/2,mid,190],['Grand Saloon',CX+BW*.3,mid,170],['Bridge',DX+DW*.4,mid+60,170]]);
+  for(const [x,y] of [[-1200,-900],[6400,2600],[2600,-1800]]) deco(x,y,220,70,-70,12,wh);
 }
 function paintYacht(c){ c.clearRect(0,0,W,H); c.beginPath(); for(let x=0;x<=W;x+=20){ const b=yachtBand(x); x?c.lineTo(x,b[0]):c.moveTo(x,b[0]); } for(let x=W;x>=0;x-=20){ c.lineTo(x,yachtBand(x)[1]); } c.closePath();
   c.save(); c.clip(); c.fillStyle='#b4875a'; c.fillRect(0,0,W,H);
   for(let y=0;y<H;y+=9){ c.fillStyle='rgba(60,40,20,.35)'; c.fillRect(0,y,W,1.5); for(let x=(y*13)%180;x<W;x+=180){ c.fillStyle='rgba(60,40,20,.2)'; c.fillRect(x,y,1.5,9); } }
-  c.fillStyle='rgba(255,255,255,.06)'; for(let i=0;i<4000;i++) c.fillRect(srand()*W,srand()*H,6,1);
-  const mid=(YB0+YB1)/2; c.fillStyle='#2d3238'; c.fillRect(3110,mid-130,260,260); c.strokeStyle='#e8e4d8'; c.lineWidth=8; c.beginPath(); c.arc(3240,mid,95,0,TAU); c.stroke();
-  c.fillStyle='#e8e4d8'; c.font='bold 130px sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('H',3240,mid+6);
+  c.fillStyle='rgba(255,255,255,.06)'; for(let i=0;i<5000;i++) c.fillRect(srand()*W,srand()*H,6,1);
+  // inside floors: marble or carpet
+  for(const b of YBLD){ c.fillStyle=b.floor; c.fillRect(b.x,b.y,b.w,b.h); c.strokeStyle='rgba(0,0,0,.06)'; c.lineWidth=1; for(let x=b.x;x<b.x+b.w;x+=40){ c.beginPath(); c.moveTo(x,b.y); c.lineTo(x,b.y+b.h); c.stroke(); } for(let y=b.y;y<b.y+b.h;y+=40){ c.beginPath(); c.moveTo(b.x,y); c.lineTo(b.x+b.w,y); c.stroke(); } }
+  // pale stone around the pool
+  const mid=(YB0+YB1)/2; c.fillStyle='#e6dccb'; c.fillRect(2180+130,mid-170,560,340);
+  c.fillStyle='#2d3238'; c.fillRect(4660,mid-150,300,300); c.strokeStyle='#e8e4d8'; c.lineWidth=8; c.beginPath(); c.arc(4810,mid,110,0,TAU); c.stroke();
+  c.fillStyle='#e8e4d8'; c.font='bold 150px sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('H',4810,mid+6);
   c.restore(); }
 
 /* --- shared pieces --- */
@@ -2549,7 +2667,7 @@ function setupBattle(withPlayer,mp){
   $('zstrip').hidden=false; $('tFs').textContent='ARTY'; $('fs').firstChild.textContent='ARTY ';
   for(const u of units) if(u.vis) scene.remove(u.vis.g);
   for(const c of corpses){c.on=false;c.o.visible=false;} for(const d of decals) d.visible=false;
-  if(DU.on){ setMapSize(DUW,DUH); NZ=0; genDuel(mp?mp.seed:0); } else { if(W!==3600||H!==1300) setMapSize(3600,1300); NZ=5; genWorld(mp?mp.seed:0,mp&&typeof mp.map==='number'?clamp(mp.map|0,0,MAPS.length-1):pickMap()); } if(mp&&mp.side===-1) mirrorWorld(); mapAtmos(); renderGround(); buildWorld3D(); buildRGrid(); net.botSeq=0;
+  if(DU.on){ setMapSize(DUW,DUH); NZ=0; genDuel(mp?mp.seed:0); } else { const fmi=mp&&typeof mp.map==='number'?clamp(mp.map|0,0,MAPS.length-1):pickMap(), fsz=(MAPS[fmi]&&MAPS[fmi].size)||[3600,1300]; if(W!==fsz[0]||H!==fsz[1]) setMapSize(fsz[0],fsz[1]); NZ=5; genWorld(mp?mp.seed:0,fmi); } if(mp&&mp.side===-1) mirrorWorld(); mapAtmos(); renderGround(); buildWorld3D(); buildRGrid(); net.botSeq=0;
   units=[];bullets=[];grens=[];rockets=[];parts=[];strikes=[];feed=[];hitDirs=[];smokes=[];fires=[];ksReset();
   gt=0;bleedT=2.5;eArtyT=rand(45,65);stats={caps:0,score:0,shots:0,hits:0,heads:0,longest:0};killer=null;deathPos=null;
   const N=mp?mp.size:withPlayer?settings.size:8; tickets[1]=tickets[-1]=DU.on?DU.target:N*22; if(DU.on) eArtyT=1e9;
@@ -4118,10 +4236,9 @@ function renderLobbyUI(){
   renderSeg($('diffSeg'),Object.keys(DIFF).map(k=>[k,DIFF[k].label]),settings.diff,v=>{settings.diff=v;saveSettings();renderLobbyUI();});
   renderSeg($('sizeSeg'),SIZES.map(n=>[n,n+' v '+n]),settings.size,v=>{settings.size=+v;saveSettings();renderLobbyUI();});
   const zmM=settings.mode==='zombies', brM=settings.mode==='br', svM=settings.mode==='surv', nvM=settings.mode==='navy', duM=settings.mode==='duel', wzM=settings.mode==='warzone'||svM||nvM, mc=$('lbMode');
-  mc.querySelector('.mk').textContent=duM?'PARTY ROOMS · FIRST TO '+duK()+' KILLS':nvM?'50 VS 50 · OPEN OCEAN':svM?'3 FACTIONS · 100 SOLDIERS':wzM?'50 VS 50 · WITH BOTS':brM?'SOLO OR SQUADS · 50 PLAYERS':zmM?'CO-OP · SOLO OR ONLINE':'SOLO OR ONLINE · WITH BOTS'; mc.querySelector('.mn').textContent=duM?'Duels':nvM?'Navy':svM?'Survivor':wzM?'Warzone':brM?'Battle Royale':zmM?'Zombies':'Frontline';
-  mc.querySelector('.ms').textContent=duM?'Invite your party and fight each other on a small arena. Solo, you duel a bot.':nvM?'Sink the enemy carrier or hold the island fort. Boats, naval guns, jets and Apaches.':svM?`Hold the moving Control Zone, first to 100. Cash: ${svMoney(settings.cash||0)}`:wzM?'Seven sectors, two bases, Apaches and tanks. Hold more than the enemy.':brM?'Drop in, loot up, stay in the circle. Last one standing wins.':zmM?'Endless waves. Buy guns, perks, turrets and doors.':'Five sectors in a line. Capture, hold, push the line.';
+  modeLobbyCard(mc);
   $('sizeSeg').parentElement.hidden=zmM||brM||wzM; $('diffSeg').previousElementSibling.textContent=zmM?'ZOMBIE STRENGTH':brM||duM?'BOT SKILL':'ENEMY SKILL'; $('sizeSeg').previousElementSibling.textContent=duM?'FIRST TO':'SQUAD SIZE'; if(duM) renderSeg($('sizeSeg'),DU_K.map(n=>[n,n+' kills']),duK(),v=>{settings.duelK=+v;saveSettings();renderLobbyUI();renderSocial();});
-  $('mmFront').classList.toggle('sel',!zmM&&!brM&&!wzM&&!duM); $('mmDU').classList.toggle('sel',duM); $('mmWZ').classList.toggle('sel',wzM&&!svM&&!nvM); $('mmNV').classList.toggle('sel',nvM); $('mmSV').classList.toggle('sel',svM); $('mmZombie').classList.toggle('sel',zmM); $('mmBR').classList.toggle('sel',brM);
+  if(!$('modeModal').hidden) renderModes();
   const lo=settings.loadouts[settings.active];
   $('lbCur').innerHTML=`<span class="eqk">EQUIPPED LOADOUT ›</span><span class="eqn">${esc(lo.name)}</span><span class="eqw">${WEAPONS[lo.wpn].full} · ${OPTICS[lo.opt].name}</span>`;
   if(svM){ const iv=settings.svInv, t=svInvText(iv); $('lbCur').innerHTML=`<span class="eqk">SURVIVOR SHOP & INVENTORY ›</span><span class="eqn">${svMoney(settings.cash||0)}</span><span class="eqw">${esc(t.length?t.join(' · '):'Nothing carried · free basic kit')}</span>`; }
@@ -4225,9 +4342,8 @@ function openMaps(){ const du=settings.mode==='duel'; if(settings.mode!=='front'
   el.querySelectorAll('.mpc').forEach(b=>b.addEventListener('click',()=>{ if(du) settings.duelMap=b.dataset.id; else settings.map=b.dataset.id; saveSettings(); renderMapBtn(); $('mapModal').hidden=true; netLobbyStat(); }));
   $('mapModal').hidden=false; const s=el.querySelector('[aria-pressed="true"]'); if(s) s.focus(); }
 $('lbMap').addEventListener('click',openMaps); $('mpClose').addEventListener('click',()=>{ $('mapModal').hidden=true; });
-$('lbCur').addEventListener('click',()=>{ if(settings.mode==='surv') svShopOpen('menu'); else openLoadouts(); }); $('lbMode').addEventListener('click',()=>{ $('modeModal').hidden=false; });
+$('lbCur').addEventListener('click',()=>{ if(settings.mode==='surv') svShopOpen('menu'); else openLoadouts(); }); $('lbMode').addEventListener('click',openModes);
 $('mmClose').addEventListener('click',()=>{ $('modeModal').hidden=true; });
-for(const [id,m] of [['mmFront','front'],['mmZombie','zombies'],['mmWZ','warzone'],['mmSV','surv'],['mmNV','navy'],['mmDU','duel'],['mmBR','br']]) $(id).addEventListener('click',()=>{ settings.mode=m; saveSettings(); renderLobbyUI(); renderMapBtn(); try{ renderSocial(); }catch(e){} netLobbyStat(); $('modeModal').hidden=true; });
 $('tbName').readOnly=true; $('tbName').title='Your username: click to change'; $('tbName').addEventListener('click',()=>openUsername(true));
 $('lbSet2').addEventListener('click',openSettings); $('lbSet').addEventListener('click',openSettings); $('sClose').addEventListener('click',()=>{ $('setModal').hidden=true; });
 $('lbPlay').addEventListener('click',()=>{ const sq=roomApi&&squadInfo(); if(sq&&sq.mem.length>1){ if(sq.isLead) netPlay(); return; } startGame(); }); $('lbLoad').addEventListener('click',openLoadouts); $('lbBack').addEventListener('click',showTitle);
@@ -6653,6 +6769,60 @@ function dcClear(){ for(const q of dcDeb){ scene.remove(q.m); q.m.geometry.dispo
 
 document.addEventListener('click',e=>{ if(e.target&&e.target.id==='tbRange') rangeStart(); });
 
+/* ---- game mode picker: add a new mode by adding one entry here ---- */
+const MODE_ICONS={
+ flag:'<path d="M14 6v52" stroke-width="5"/><path d="M16 8h30l-6 10 6 10H16z" fill="currentColor" stroke="none"/>',
+ skull:'<path d="M32 8c-13 0-22 9-22 21 0 7 3 12 8 15v8h28v-8c5-3 8-8 8-15 0-12-9-21-22-21z"/><circle cx="24" cy="30" r="5" fill="currentColor"/><circle cx="40" cy="30" r="5" fill="currentColor"/><path d="M26 52v-6M32 52v-6M38 52v-6"/>',
+ heli:'<path d="M6 14h52M32 14v8"/><path d="M14 30c0-5 6-8 14-8h8c9 0 14 6 14 12s-5 10-14 10H24c-6 0-10-4-10-8z" fill="currentColor" stroke="none"/><path d="M50 34h10M58 28v12M22 48l-4 8M40 48l4 8M12 56h40"/>',
+ anchor:'<circle cx="32" cy="12" r="5"/><path d="M32 17v38M20 26h24"/><path d="M10 38c2 10 11 17 22 17s20-7 22-17M10 38l-4 5M10 38l6 3M54 38l4 5M54 38l-6 3"/>',
+ tri:'<circle cx="32" cy="14" r="7" fill="currentColor" stroke="none"/><circle cx="14" cy="48" r="7" fill="currentColor" stroke="none"/><circle cx="50" cy="48" r="7" fill="currentColor" stroke="none"/><circle cx="32" cy="36" r="12" stroke-dasharray="4 4"/>',
+ chute:'<path d="M8 28C8 14 19 6 32 6s24 8 24 22c-4-3-8-3-12 0-4-3-8-3-12 0-4-3-8-3-12 0-4-3-8-3-12 0z" fill="currentColor" stroke="none"/><path d="M10 28l18 20M54 28L36 48M24 28l6 20M40 28l-6 20"/><rect x="27" y="48" width="10" height="10" rx="2"/>',
+ swords:'<path d="M10 10l34 34M54 10L20 44"/><path d="M40 48l8-8M16 40l8 8M44 44l10 10M20 44L10 54"/>',
+ plus:'<path d="M32 16v32M16 32h32"/>' };
+const MODE_DEFS=[
+ {m:'front',id:'mmFront',cat:'battle',name:'Frontline',icon:'flag',col:['#d99a2b','#3b2a10'],chips:['Solo or online','With bots','Up to 32'],
+  tag:()=>'SOLO OR ONLINE · WITH BOTS',short:'Five sectors in a line. Capture, hold, push the line.',
+  long:'Five sectors in a line. You can only capture the sector next to ground your side holds, and holding more of them drains the enemy’s tickets. Pick one of eight maps or a random one.',win:'Run the enemy out of tickets.'},
+ {m:'warzone',id:'mmWZ',cat:'battle',name:'Warzone',icon:'heli',col:['#5f8a3a','#18240f'],chips:['50 vs 50','Solo or online','Vehicles'],
+  tag:()=>'50 VS 50 · WITH BOTS',short:'Seven sectors, two bases, Apaches and tanks.',
+  long:'A huge wooded valley with a city in the middle. Each base has Apache helicopters and a tank, there are seven sectors to capture and hold, and rocket launchers to bring vehicles down. When your health runs out you go down and a teammate can revive you.',win:'Hold more sectors than the enemy until their tickets run out.'},
+ {m:'navy',id:'mmNV',cat:'battle',name:'Navy',icon:'anchor',col:['#2f6f9e','#0c1c2a'],chips:['50 vs 50','Open ocean','Boats & jets'],
+  tag:()=>'50 VS 50 · OPEN OCEAN',short:'Sink the enemy carrier or hold the island fort.',
+  long:'Two carrier groups face off across deep water. Sink the enemy carrier with naval guns, torpedo boats, jets and Apaches, board it, or hold the island fort in the middle.',win:'Sink the enemy carrier, or hold the island the longest.'},
+ {m:'surv',id:'mmSV',cat:'battle',name:'Survivor',icon:'tri',col:['#8a6a3a','#21180c'],chips:['3 factions','100 soldiers','Buy your gear'],
+  tag:()=>'3 FACTIONS · 100 SOLDIERS',short:()=>`Hold the moving Control Zone, first to 100. Cash: ${svMoney(settings.cash||0)}`,
+  long:'Three factions fight over a Control Zone that moves around the valley. Capture radio towers for uplink code digits, buy your loadout and vehicles with cash that carries over between matches, and build sandbag cover.',win:'First faction to 100 points.'},
+ {m:'br',id:'mmBR',cat:'battle',name:'Battle Royale',icon:'chute',col:['#b0503a','#2a120c'],chips:['50 players','Solo or squads','Loot'],
+  tag:()=>'SOLO OR SQUADS · 50 PLAYERS',short:'Drop in, loot up, stay in the circle.',
+  long:'Jump from the plane, loot towns for guns, armour and medkits, and stay inside the shrinking circle.',win:'Be the last one standing.'},
+ {m:'zombies',id:'mmZombie',cat:'coop',name:'Zombies',icon:'skull',col:['#6a8a2a','#141c08'],chips:['Co-op','Solo or online','Endless waves'],
+  tag:()=>'CO-OP · SOLO OR ONLINE',short:'Endless waves. Buy guns, perks, turrets and doors.',
+  long:'Hold out against endless waves. Earn points to buy wall guns, the mystery box, perks, sentry turrets, weapon upgrades and doors into new rooms.',win:'Survive as many waves as you can.'},
+ {m:'duel',id:'mmDU',cat:'party',name:'Duels',icon:'swords',col:['#9a3a5a','#220c16'],chips:['Party rooms','1v1 to 4v4','Or vs a bot'],
+  tag:()=>'PARTY ROOMS · FIRST TO '+duK()+' KILLS',short:'Invite your party and fight each other on a small arena.',
+  long:'Invite friends to your party and fight each other on a small arena. The party leader picks the arena, the kill target and who is on which side. Solo, you duel a bot.',win:'First side to the kill target.'}];
+const MODE_CATS=[['all','All modes'],['battle','Battle'],['coop','Co-op'],['party','Party & fun']];
+let mmCat='all';
+const modeDef=m=>MODE_DEFS.find(d=>d.m===m)||MODE_DEFS[0];
+const mval=v=>typeof v==='function'?v():v;
+const micon=(k,sz)=>`<svg viewBox="0 0 64 64" width="${sz}" height="${sz}" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MODE_ICONS[k]||''}</svg>`;
+function modeLobbyCard(mc){ const d=modeDef(settings.mode); mc.style.setProperty('--mc1',d.col[0]); mc.style.setProperty('--mc2',d.col[1]);
+  mc.querySelector('.mk').textContent=mval(d.tag); mc.querySelector('.mn').textContent=d.name; mc.querySelector('.ms').textContent=mval(d.short);
+  let ic=mc.querySelector('.mico'); if(!ic){ ic=document.createElement('span'); ic.className='mico'; mc.prepend(ic); } if(ic._k!==d.icon){ ic._k=d.icon; ic.innerHTML=micon(d.icon,64); } }
+function renderModes(){ const g=$('mmGrid'), cur=settings.mode; if(!g) return;
+  $('mmTabs').innerHTML=MODE_CATS.map(([k,n])=>`<button class="mmtab${mmCat===k?' on':''}" data-cat="${k}">${n}<i>${k==='all'?MODE_DEFS.length:MODE_DEFS.filter(d=>d.cat===k).length}</i></button>`).join('');
+  const list=MODE_DEFS.filter(d=>mmCat==='all'||d.cat===mmCat);
+  let h=list.map(d=>`<button class="mtile${d.m===cur?' sel':''}" id="${d.id}" data-m="${d.m}" style="--mc1:${d.col[0]};--mc2:${d.col[1]}" aria-pressed="${d.m===cur}"><span class="mart">${micon(d.icon,46)}${d.isNew?'<em>NEW</em>':''}</span><span class="mtn">${esc(d.name)}</span><span class="mtk">${esc(d.chips.join(' · '))}</span></button>`).join('');
+  if(mmCat==='all'||mmCat==='party') h+=`<div class="mtile soon"><span class="mart">${micon('plus',40)}</span><span class="mtn">More fun modes</span><span class="mtk">Coming soon</span></div>`;
+  g.innerHTML=h;
+  const d=modeDef(cur);
+  $('mmDet').innerHTML=`<div class="mdart" style="--mc1:${d.col[0]};--mc2:${d.col[1]}">${micon(d.icon,90)}</div><div class="mdk">${esc(mval(d.tag))}</div><div class="mdn">${esc(d.name)}</div>
+   <div class="mdchips">${d.chips.map(c=>`<span>${esc(c)}</span>`).join('')}</div><p>${esc(d.long)}</p><div class="mdwin"><b>HOW TO WIN</b>${esc(d.win)}</div>`;
+  $('mmTabs').querySelectorAll('[data-cat]').forEach(b=>b.addEventListener('click',()=>{ mmCat=b.dataset.cat; renderModes(); }));
+  g.querySelectorAll('[data-m]').forEach(b=>{ b.addEventListener('click',()=>pickMode(b.dataset.m)); b.addEventListener('dblclick',()=>{ $('modeModal').hidden=true; }); }); }
+function pickMode(m){ settings.mode=m; saveSettings(); renderLobbyUI(); renderMapBtn(); try{ renderSocial(); }catch(e){} netLobbyStat(); renderModes(); }
+function openModes(){ mmCat='all'; $('modeModal').hidden=false; renderModes(); }
+
 /* ---- online: vehicles ---- */
 function wzPresVh(p){ const v=p&&p.veh; return v?[v.id,p.seat,Math.round(NX(v.x)),Math.round(v.y),Math.round(NA(v.a)*100),Math.round(v.spd||0),Math.round(v.z),Math.round((v.p||0)*100),Math.round(NA(v.tt==null?v.a:v.tt)*100),Math.round((v.te||0)*100),Math.round((v.roll||0)*100*net.side),Math.round((v.col||0)*100)]:null; }
 function wzPeerVeh(u,vh){ if(u.veh&&(!Array.isArray(vh)||BR.veh[vh[0]|0]!==u.veh||u.seat!==(vh[1]|0))){ if(u.veh.seats[u.seat]===u) u.veh.seats[u.seat]=null; u.veh=null; }
@@ -6755,7 +6925,7 @@ const nregOwner=n=>{ const v=settings.nreg[unKey(n)]; return v?v[0]:null; };
 if(settings.uname) nregPut(settings.uname,settings.uid);
 const isFriend=id=>settings.friends.some(f=>f.id===id);
 const newUid=()=>Array.from({length:8},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.random()*31|0]).join('');
-const GAME_VER=57;
+const GAME_VER=58;
 let soLegacy=0, soMine=0;
 function lobbyPeers(){ let ps=[]; try{ ps=roomApi?roomApi.peers():[]; }catch(e){} const out=new Map(); soLegacy=0; soMine=0;
   for(const p of ps){ if(p.sameTab||p.kind!=='viewer') continue; const q=p.presence;
