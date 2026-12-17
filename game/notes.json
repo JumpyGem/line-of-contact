@@ -1,5 +1,25 @@
 [
  {
+  "version": 57,
+  "date": "2026-12-17",
+  "title": "Killcam, chat, controller, unlocks, training range and more",
+  "items": [
+   "Kill confirm: a sound and an ELIMINATED / HEADSHOT popup when you get a kill",
+   "Killcam: after you die, see the last seconds from over your killer's shoulder (Space skips; can be turned off in Settings)",
+   "The death card shows the distance, headshots and how much health your killer had left",
+   "In-match text chat: Enter for team, Shift+Enter for everyone",
+   "Controller support: sticks to move and look, triggers to aim and shoot (look speed in Settings)",
+   "New gun and explosion sounds with echo",
+   "Weapons and gun finishes now unlock as you level up (guns you already used stay unlocked)",
+   "3 daily challenges for extra XP, and a PROFILE page with your lifetime stats",
+   "Friends list shows each friend's level and K/D",
+   "TRAINING range in the lobby: targets that don't shoot back, plus a step-by-step tutorial (+500 XP the first time you finish it)",
+   "WATCH button in the friends list: spectate a friend's match without joining a team",
+   "Parties now hold up to 8 players",
+   "Warzone and Survivor: sandbags, crates, low walls, fences and containers break apart in explosions"
+  ]
+ },
+ {
   "version": 56,
   "date": "2026-12-17",
   "title": "Knockdowns, better deaths and downed in Warzone",
