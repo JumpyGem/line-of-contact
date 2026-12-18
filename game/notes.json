@@ -1,5 +1,18 @@
 [
  {
+  "version": 71,
+  "title": "New mode: Mole",
+  "notes": [
+   "New Party & fun mode: Mole. 1 or 2 players are secretly moles inside an underground bunker",
+   "Crew: do jobs around Bunker Halden's halls and rooms, report bodies, vote the moles out",
+   "Moles: silent takedowns, fake jobs, and sabotage (lights out, comms jam, fuel fire)",
+   "Briefings: find a body or hit the alarm in Operations to call a vote, with chat",
+   "Taken-out players become ghosts who can still finish jobs",
+   "Roles are sent encrypted online, so nobody can peek",
+   "Bots fill empty spots so it works with just a few friends"
+  ]
+ },
+ {
   "version": 70,
   "title": "Realistic bullet spread",
   "notes": [
