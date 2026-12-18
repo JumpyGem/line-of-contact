@@ -1,5 +1,19 @@
 [
  {
+  "version": 64,
+  "title": "Better animations",
+  "notes": [
+   "Soldiers now bend at the knees: a proper walking and running stride, strafing steps, and a real kneel when crouched",
+   "Running leans into it; rifles, SMGs and shotguns are carried across the chest, machine guns, sniper rifles and launchers are carried low",
+   "Soldiers hold their gun at low ready when not shooting and bring it to the shoulder to fire",
+   "Reloads: the support hand pulls the old magazine, grabs a new one from the vest, seats it and slaps the top",
+   "Vaulting: the left hand plants on the obstacle while the legs swing over to the side",
+   "Going prone drops to a knee first, and crawling draws each knee up along the ground",
+   "First person: smoother sprint with a footstep sway, a different carry for heavy guns, the gun rolls onto its side when crawling, and a dip when you drop prone",
+   "Online: other players' reloads now play through properly and their vaults are shown"
+  ]
+ },
+ {
   "version": 63,
   "title": "Gun levels and camo tiers",
   "notes": [

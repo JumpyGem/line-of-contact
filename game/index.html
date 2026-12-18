@@ -3631,10 +3631,11 @@ function updateCamera(dt){
       if(th) stow=th.phase==='ready'?Math.min(1,th.t/.2):th.phase==='throw'?1:1-Math.min(1,th.t/.32);
       const dq=player.drawT; stow=Math.max(stow,1-dq*dq*(3-2*dq));
       const inf=vm.userData.info, ax=-inf.axisX*VMS, ay=-inf.sightY*VMS, az=-C.O.eye-inf.eyeZ*VMS; // sight line on the camera axis
-      const sprintT=player.sprint?1:0;
+      const sprintT=0; fpAnimTick(dt);
       const sm3=t=>{t=clamp(t,0,1);return t*t*(3-2*t);}, aX=RA?sm3((adsT-.18)/.82):adsT, aY=RA?sm3(adsT/.72):adsT, aZ=RA?sm3(adsT):adsT, arc=RA?Math.sin(Math.PI*adsT):0, br=RA*adsT*(C.O.mag?.45:1);
       vm.position.set(lerp(HIP[0],ax,aX)+Math.cos(cam.bob)*.5*bobA+stow*3+vs*2.5, lerp(HIP[1],ay,aY)+arc*.35+Math.abs(Math.sin(cam.bob))*.5*bobA-sprintT*1.5-stow*14-vs*4, lerp(HIP[2],az,aZ)+arc*.9+vmKick*(1.4-adsT*.7)+stow*3);
       vm.rotation.set(vmKick*.07*(1-adsT*.6)-sprintT*.25-stow*.9-vs*.3-arc*.05+Math.sin(gt*1.25)*.0035*br, sprintT*.6+stow*.5+(1-adsT)*.04+vs*.35+Math.cos(gt*.85)*.004*br, stow*.4-vs*.45+arc*.2+RA*(1-adsT)*.07+hT*.05);
+      fpPose(C);
       if(player.inspT>0){ // weapon inspect: bring it in, show the side, roll it to show the top, put it back
         const k=1-player.inspT/INSP, sm=t=>t*t*(3-2*t), up=sm(clamp(k/.18,0,1))*(1-sm(clamp((k-.86)/.14,0,1))), flip=sm(clamp((k-.45)/.2,0,1));
         vm.position.x+=-2.8*up; vm.position.y+=2.4*up; vm.position.z+=.4*up;
@@ -3668,26 +3669,7 @@ function sync3D(dt){
   const lodFar=(scene.fog.far+250)**2;
   for(const u of units){ const v=u.vis; if(!v) continue; const d2=(u.x-camera.position.x)**2+(u.y-camera.position.z)**2; v.g.visible=u.alive&&!u.veh&&!(!u.isPlayer&&(WZ.on&&d2>WZ.cull||d2>lodFar&&!(typeof NK!=='undefined'&&NK.cine))); if(!v.g.visible) continue; if(!u.isPlayer) lodVis(u,v,d2);
     if(u.turret){ v.g.position.set(u.x,u.z,u.y); v.head.rotation.y=-u.a; continue; }
-    v.g.position.set(u.x,u.z,u.y); v.g.rotation.set(0,-u.a,-u.flinch*1.4); armsRest(v);
-    const sp=Math.hypot(u.vx,u.vy); u.walk+=sp*dt*.085; const sw=Math.sin(u.walk)*.7*Math.min(1,sp/SPEED);
-    const drop=UH-u.h, k=clamp(drop/12,0,1);
-    v.up.position.y=-drop; v.legL.position.y=v.legR.position.y=17-drop;
-    v.legL.rotation.z=lerp(sw,1.35,k); v.legR.rotation.z=lerp(-sw,-1.25,k);
-    if(u.vault){ const q=Math.min(1,u.vault.t/u.vault.d); v.g.position.y=u.z+Math.sin(Math.PI*q)*12; v.legL.rotation.z=1; v.legR.rotation.z=.6; }
-    let rs=0; if(u.reloadT>0){ const dur=u.reloadDur||u.C.reload; rs=Math.sin(Math.PI*clamp(1-u.reloadT/dur,0,1)); }
-    if(v.gun) v.gun.rotation.z=-.55*rs; v.a2.rotation.z=-.6*rs;
-    if(u.pThrow){ const q=1-u.pThrow.t/u.pThrow.d; v.a1.rotation.z=q<.7?lerp(0,2.6,q/.7):lerp(2.6,-.6,(q-.7)/.3); v.nade.visible=true; }
-    else { v.a1.rotation.z=u.throwAnim>0?-.6*u.throwAnim/.25:0; v.nade.visible=false; }
-    if(u.zombie) zmPose(u,v);
-    if(u.downed){ v.g.rotation.set(0,-u.a,1.4); v.g.position.y=u.z+3; }
-    else if(u.knockT>0||u.knockNet){ const q=u.knockNet?1:knockQ(u); v.g.rotation.set(0,-u.a,(u.knockFwd?-1:1)*1.45*q); v.g.position.y=u.z+3*q; }
-    if(v.gun) v.gun.position.set(1.6,29.4,3.0);
-    if(u.prone&&!u.downed&&!u.climb){ const ca=Math.cos(u.a), sa=Math.sin(u.a), cr=Math.sin(u.walk*1.6)*.35*Math.min(1,sp/40);
-      v.g.position.set(u.x-ca*20,u.z+5,u.y-sa*20); v.g.rotation.set(0,-u.a,-1.5);
-      v.up.position.y=0; v.legL.position.y=v.legR.position.y=17; v.legL.rotation.z=cr; v.legR.rotation.z=-cr;
-      v.a1.rotation.z=v.a2.rotation.z=1.45; if(v.gun){ v.gun.rotation.z=1.5; v.gun.position.set(1.6,29.4,3.4); } }
-    if(v.gun&&!u.zombie&&!(u.climb||u.climbing)){ const st=!(u.prone&&!u.downed); v.up.rotation.y=st?-BLADE:0; v.gun.rotation.y=st?BLADE:0; armsOnGun(v,!(u.pThrow||u.throwAnim>0),true,rs>.15); } else if(!u.zombie) v.up.rotation.y=0;
-    if(u.climb||u.climbing){ v.a1.rotation.z=1.5+Math.sin(gt*9)*.4; v.a2.rotation.z=1.5-Math.sin(gt*9)*.4; v.legL.rotation.z=Math.sin(gt*9)*.5; v.legR.rotation.z=-Math.sin(gt*9)*.5; }
+    animBody(u,v,dt);
   }
   for(const c of corpses) if(c.on&&c.fly){ const f=c.fly, s=c.s, fin=Math.PI/2*.95+TAU*f.spin, r=f.air?Math.min(fin,c.age*f.rate):fin, e2=Math.min(1,r/(Math.PI/2)), a=c.age;
     s.g.rotation.set(0,0,r); s.g.position.set(-3*e2,4*e2,0); s.up.position.y=-(UH-c.h0)-6; s.legL.position.y=s.legR.position.y=12;
@@ -7559,6 +7541,109 @@ const ATT_SLOTS=['muzzle','barrel','under','mag','stock'];
 function attCode(a){ let c=0; a=a||{}; ATT_SLOTS.forEach((s,i)=>{ const ks=ATT[s]?Object.keys(ATT[s].opts):[]; const j=ks.indexOf(a[s]); if(j>=0) c+=(j+1)*Math.pow(8,i); }); return c; }
 function attDecode(c){ const a={}; c=c|0; ATT_SLOTS.forEach((s,i)=>{ const j=Math.floor(c/Math.pow(8,i))%8; const ks=ATT[s]?Object.keys(ATT[s].opts):[]; if(j>0&&ks[j-1]) a[s]=ks[j-1]; }); return a; }
 
+/* ---- body animation: knees, gait, weapon holds, reload, vault and prone (third person) ---- */
+const ANM={mag:new THREE.MeshLambertMaterial({color:0x23262b}),magG:new THREE.BoxGeometry(1.3,3.6,1.1),
+  v:new THREE.Vector3(),w:new THREE.Vector3(),R:new THREE.Vector3(),H:new THREE.Vector3(),T:new THREE.Vector3(),q:new THREE.Vector3()};
+// heavy guns and launchers are carried low when running; rifles, SMGs and shotguns go to a high port across the chest
+function holdOf(u){ const c=WEAPON_CAT[u.wpn]; return (u.C&&u.C.rocket)||c==='lmg'||c==='mr'?'low':'port'; }
+// split each leg at the knee (shin, boot and knee pad move to a knee joint) and give the left hand a spare magazine
+function animRig(v){ if(v.rig) return v.rig; const r=v.rig={spK:0,prK:0,aimK:0,kn:[]};
+  for(const L of [v.legL,v.legR]){ const K=new THREE.Group(); K.position.set(0,-9,0); L.add(K);
+    for(const m of [...L.children]) if(m!==K&&m.position.y<-7){ L.remove(m); m.position.y+=9; K.add(m); } r.kn.push(K); }
+  const mg=new THREE.Mesh(ANM.magG,ANM.mag); mg.position.set(ARM_HAND+.3,-1.7,0); mg.visible=false; v.a2.userData.el.add(mg); r.mag=mg;
+  v.g.rotation.order='YXZ'; return r; }
+const sm01=t=>{ t=clamp(t,0,1); return t*t*(3-2*t); };
+// hand positions on the gun, in upper-body space
+function gunHands(v){ const G=v.gun; G.updateMatrix(); ANM.R.copy(G.userData.rh).applyMatrix4(G.matrix); ANM.H.copy(G.userData.hl).applyMatrix4(G.matrix);
+  const S=v.a2.position, reach=ARM_L1+ARM_HAND-.4; for(let t=1;t>=.12;t-=.04){ ANM.T.copy(ANM.R).lerp(ANM.H,t); if(ANM.T.distanceTo(S)<=reach) break; } return ANM.T; }
+// magazine change: pull the old one, reach to the vest pouch, seat the new one, slap the top, back to the handguard
+function reloadHand(v,r,pr){ const hb=gunHands(v).clone(), R=ANM.R, H=ANM.H;
+  const well=ANM.q.copy(R).lerp(H,.3); well.y-=1.4; const W=well.clone(), dropP=W.clone().add(ANM.v.set(1,-5,-1.5)), pouch=ANM.w.set(4.6,21.6,-3.8).clone(),
+    seat=W.clone().add(ANM.v.set(0,.9,0)), top=R.clone().lerp(H,.12).add(ANM.v.set(0,2.4,-1.2)), T=ANM.T, sg=(a,b)=>sm01((pr-a)/(b-a));
+  if(pr<.12) T.lerpVectors(hb,W,sg(0,.12));
+  else if(pr<.22) T.lerpVectors(W,dropP,sg(.12,.22));
+  else if(pr<.32) T.lerpVectors(dropP,pouch,sg(.22,.32));
+  else if(pr<.38) T.copy(pouch);
+  else if(pr<.58) T.lerpVectors(pouch,W,sg(.38,.58));
+  else if(pr<.64) T.lerpVectors(W,seat,sg(.58,.64));
+  else if(pr<.78) T.lerpVectors(seat,top,sg(.64,.78));
+  else T.lerpVectors(top,hb,sg(.78,1));
+  r.mag.visible=(pr>.12&&pr<.2)||(pr>.32&&pr<.63);
+  armIK(v.a2,T,POLE_L); }
+function animBody(u,v,dt){
+  const r=animRig(v), sp=Math.hypot(u.vx,u.vy); u.walk+=sp*dt*.085;
+  const ca=Math.cos(u.a), sa=Math.sin(u.a), fw=sp>5?(u.vx*ca+u.vy*sa)/sp:1, sd=sp>5?(-u.vx*sa+u.vy*ca)/sp:0;
+  const mv=Math.min(1,sp/SPEED), p=u.walk, prone=u.prone&&!u.downed&&!u.climb&&!u.climbing&&!u.zombie;
+  r.spK=lerp(r.spK,u.sprint&&sp>40&&!prone?1:0,Math.min(1,dt*7));
+  r.prK=clamp(r.prK+(prone?1:-1)*dt*2.4,0,1);
+  r.aimK=lerp(r.aimK,(u.ads||u.fireT>0||u.atk)?1:0,Math.min(1,dt*(u.fireT>0?14:6)));
+  const spK=r.spK, pe=sm01(r.prK), vt=u.vault||u.nvault, vq=vt?Math.min(1,vt.t/vt.d):-1, vs=vq>=0?Math.sin(Math.PI*vq):0;
+  const drop=UH-u.h, k=clamp(drop/12,0,1), hipH=lerp(17-8*k,17,pe);
+  v.g.position.set(u.x,u.z,u.y); v.g.rotation.set(0,-u.a,-u.flinch*1.4); armsRest(v);
+  // gait: legs swing along the direction of travel, the swing leg bends at the knee, the body dips as the stride opens
+  const sL=Math.sin(p), cL=Math.cos(p), A=lerp(.5,.95,spK)*mv, kb=lerp(.55,1.45,spK)*mv;
+  let tL=A*sL*fw, tR=-A*sL*fw, xL=-A*sL*sd*.75, xR=A*sL*sd*.75, kL=-(.05+kb*Math.max(0,cL)), kR=-(.05+kb*Math.max(0,-cL)), kxL=0, kxR=0;
+  if(k>0){ // crouched: kneel when still, crouch-walk when moving, feet kept on the ground
+    const cw=Math.min(1,sp/40), cA=.42*cw, ctL=lerp(1.46,.75+cA*sL*fw,cw), ctR=lerp(-.35,.75-cA*sL*fw,cw);
+    const ik=(th,sw)=>{ const kh=hipH-9*Math.cos(th); return -Math.acos(clamp(kh/8,-1,1))-th-sw; };
+    tL=lerp(tL,ctL,k); tR=lerp(tR,ctR,k); kL=lerp(kL,ik(ctL,.5*cw*Math.max(0,cL)),k); kR=lerp(kR,ik(ctR,.5*cw*Math.max(0,-cL)),k); xL*=1-k*.6; xR*=1-k*.6; }
+  if(vs>0){ // vault: knees tucked and swung out to the right as the body rolls over the left hand
+    tL=lerp(tL,1.3,vs); tR=lerp(tR,1.05,vs); kL=lerp(kL,-1.8,vs); kR=lerp(kR,-1.5,vs); xL=lerp(xL,-.5,vs); xR=lerp(xR,-.6,vs); }
+  const cr=p*1.6, s1=Math.sin(cr), crw=Math.min(1,sp/30);
+  if(pe>0){ // prone: frog crawl, one knee drawn up along the ground at a time
+    xL=lerp(xL,.12+.5*crw*Math.max(0,s1),pe); xR=lerp(xR,-(.12+.5*crw*Math.max(0,-s1)),pe);
+    tL=lerp(tL,.04,pe); tR=lerp(tR,.04,pe); kL=lerp(kL,-.05,pe); kR=lerp(kR,-.05,pe);
+    kxL=-1.2*crw*Math.max(0,s1)*pe; kxR=1.2*crw*Math.max(0,-s1)*pe; }
+  v.legL.position.y=v.legR.position.y=hipH; v.legL.rotation.set(xL,0,tL); v.legR.rotation.set(xR,0,tR);
+  r.kn[0].rotation.set(kxL,0,kL); r.kn[1].rotation.set(kxR,0,kR);
+  const bob=-lerp(.5,1.5,spK)*mv*(1-k*.6)*sL*sL*(1-pe);
+  v.g.position.y+=bob+vs*12; v.g.rotation.x=-.32*vs;
+  // upper body: leans into a run, squares up to carry the gun, breathes when still
+  const blade=-BLADE*(1-.7*Math.max(spK,vs))*(1-pe), lean=-(.04*mv+.2*spK)*(1-k)-.12*k*(1-pe)+.012*Math.sin(gt*1.8+u.x*.01)*(1-mv)+.1*vs;
+  v.up.position.set(0,lerp(-drop,0,pe),0); v.up.rotation.set(0,blade,lean*(1-pe));
+  ANM.v.set(0,17,0); ANM.w.copy(ANM.v).applyEuler(v.up.rotation); v.up.position.add(ANM.v.sub(ANM.w));
+  if(pe>0){ v.g.position.x-=ca*20*pe; v.g.position.z-=sa*20*pe; v.g.position.y+=5*pe; v.g.rotation.z=lerp(v.g.rotation.z,-1.5,pe); }
+  // weapon: shouldered when shooting, low ready otherwise, high port or low carry when running or vaulting
+  let pr=-1; if(u.reloadT>0){ const dur=u.reloadDur||(u.C&&u.C.reload)||2; pr=clamp(1-u.reloadT/dur,0,1); }
+  if(r.mag) r.mag.visible=false;
+  if(v.gun){ const port=holdOf(u)==='port', cK=Math.max(spK,vs), lo=(1-r.aimK)*(1-cK);
+    let px=1.6-.2*lo, py=29.4-.9*lo, pz=3.0, rx=0, ry=-blade, rz=-.3*lo;
+    if(port){ px=lerp(px,4.4,cK); py=lerp(py,25.4,cK); pz=lerp(pz,2.6,cK); ry+=.85*cK; rz=lerp(rz,.6,cK); rx=.35*cK; }
+    else { px=lerp(px,3.8,cK); py=lerp(py,23.4,cK); pz=lerp(pz,4.4,cK); ry+=.3*cK; rz=lerp(rz,-.7,cK); }
+    if(pr>=0){ const tl=Math.min(1,pr/.12,(1-pr)/.12); rz+=.3*tl; rx-=.55*tl; py+=.6*tl; if(pr>.58&&pr<.66) py+=.5*Math.sin(Math.PI*(pr-.58)/.08); }
+    if(pe>0){ const cg=crw*pe; px=lerp(px,1.6+.9*s1*cg,pe); py=lerp(py,29.4,pe); pz=lerp(pz,3.4,pe); rx=lerp(rx,.12*s1*cg,pe); ry=lerp(ry,0,pe); rz=lerp(rz,1.5,pe); }
+    v.gun.position.set(px,py,pz); v.gun.rotation.set(rx,ry,rz); }
+  let rs=0; if(pr>=0) rs=Math.sin(Math.PI*pr);
+  if(u.pThrow){ const q=1-u.pThrow.t/u.pThrow.d; v.a1.rotation.z=q<.7?lerp(0,2.6,q/.7):lerp(2.6,-.6,(q-.7)/.3); v.nade.visible=true; }
+  else { v.a1.rotation.z=u.throwAnim>0?-.6*u.throwAnim/.25:0; v.nade.visible=false; }
+  if(u.zombie) zmPose(u,v);
+  if(u.downed){ v.g.rotation.set(0,-u.a,1.4); v.g.position.y=u.z+3; }
+  else if(u.knockT>0||u.knockNet){ const q=u.knockNet?1:knockQ(u); v.g.rotation.set(0,-u.a,(u.knockFwd?-1:1)*1.45*q); v.g.position.y=u.z+3*q; }
+  if(v.gun&&!u.zombie&&!(u.climb||u.climbing)){
+    armsOnGun(v,!(u.pThrow||u.throwAnim>0),pr<0&&!(vs>.05&&vq<.8),false);
+    if(pr>=0&&!u.pThrow) reloadHand(v,r,pr);
+    else if(vs>.05&&vq<.8){ ANM.T.set(lerp(12,-2,vq),16-12*vs,-5.5); armIK(v.a2,ANM.T,POLE_L); } }
+  if(u.climb||u.climbing){ v.a1.rotation.z=1.5+Math.sin(gt*9)*.4; v.a2.rotation.z=1.5-Math.sin(gt*9)*.4; v.legL.rotation.z=Math.sin(gt*9)*.5; v.legR.rotation.z=-Math.sin(gt*9)*.5; r.kn[0].rotation.set(0,0,-.6); r.kn[1].rotation.set(0,0,-.6); }
+  return rs;
+}
+/* ---- first-person: smoothed sprint with weapon-specific carry, prone drop and crawl, stronger vault swing ---- */
+const FPA={spK:0,prK:0,cw:0,cr:0};
+function fpAnimTick(dt){ const p=player, sp=Math.hypot(p.vx,p.vy);
+  FPA.spK=lerp(FPA.spK,p.sprint&&sp>40&&!p.vault?1:0,Math.min(1,dt*8));
+  FPA.prK=clamp(FPA.prK+(p.prone&&!p.downed?1:-1)*dt*2.2,0,1);
+  FPA.cw=lerp(FPA.cw,p.prone&&sp>8?1:0,Math.min(1,dt*6)); FPA.cr+=sp*dt*.085*1.6; }
+function fpPose(C){ const p=player, s=FPA.spK*(1-adsT), b=cam.bob, cat=WEAPON_CAT[p.wpn], low=C.rocket||cat==='lmg'||cat==='mr', P=vm.position, Rt=vm.rotation;
+  if(s>0){ // a loping figure-eight in time with the footsteps
+    P.x+=Math.cos(b)*1.3*s; P.y+=(Math.abs(Math.sin(b))*1.2-.6)*s; Rt.z+=Math.cos(b)*.07*s; Rt.x+=Math.abs(Math.sin(b))*.035*s;
+    if(low){ P.x+=.2*s; P.y-=1.6*s; P.z+=.8*s; Rt.x-=.3*s; Rt.y+=.7*s; Rt.z-=.12*s; }
+    else { P.x-=1.6*s; P.y-=1.2*s; P.z+=1.4*s; Rt.x+=.3*s; Rt.y+=.55*s; Rt.z+=.8*s; } }
+  const d=4*FPA.prK*(1-FPA.prK); // dropping to the ground or getting up
+  if(d>0){ P.y-=2.6*d; P.x+=1.2*d; Rt.x-=.3*d; Rt.z-=.25*d; camera.rotation.x-=.08*d; camera.rotation.z+=.05*d; }
+  const cw=FPA.cw*(1-adsT); // crawling: gun rolled onto its side and pushed along with each elbow pull
+  if(cw>0){ const c=FPA.cr; P.x+=(1.3+Math.sin(c)*.9)*cw; P.y+=(-2.4+Math.abs(Math.cos(c))*.7)*cw; P.z+=Math.sin(c)*.8*cw;
+    Rt.z+=(-.4+Math.sin(c)*.09)*cw; Rt.y+=.22*cw; Rt.x-=.08*cw; camera.rotation.z+=Math.sin(c)*.025*cw; camera.position.y+=Math.abs(Math.cos(c))*.6*cw; }
+  if(p.vault){ const q=Math.min(1,p.vault.t/p.vault.d), v=Math.sin(Math.PI*Math.min(1,q/.85)); P.x+=2.4*v; P.y-=3.2*v; Rt.z-=.4*v; Rt.y+=.2*v; } }
+
 /* ---- online: vehicles ---- */
 function wzPresVh(p){ const v=p&&p.veh; return v?[v.id,p.seat,Math.round(NX(v.x)),Math.round(v.y),Math.round(NA(v.a)*100),Math.round(v.spd||0),Math.round(v.z),Math.round((v.p||0)*100),Math.round(NA(v.tt==null?v.a:v.tt)*100),Math.round((v.te||0)*100),Math.round((v.roll||0)*100*net.side),Math.round((v.col||0)*100)]:null; }
 function wzPeerVeh(u,vh){ if(u.veh&&(!Array.isArray(vh)||BR.veh[vh[0]|0]!==u.veh||u.seat!==(vh[1]|0))){ if(u.veh.seats[u.seat]===u) u.veh.seats[u.seat]=null; u.veh=null; }
@@ -7661,7 +7746,7 @@ const nregOwner=n=>{ const v=settings.nreg[unKey(n)]; return v?v[0]:null; };
 if(settings.uname) nregPut(settings.uname,settings.uid);
 const isFriend=id=>settings.friends.some(f=>f.id===id);
 const newUid=()=>Array.from({length:8},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.random()*31|0]).join('');
-const GAME_VER=63;
+const GAME_VER=64;
 let soLegacy=0, soMine=0;
 function lobbyPeers(){ let ps=[]; try{ ps=roomApi?roomApi.peers():[]; }catch(e){} const out=new Map(); soLegacy=0; soMine=0;
   for(const p of ps){ if(p.sameTab||p.kind!=='viewer') continue; const q=p.presence;
@@ -8095,7 +8180,7 @@ function netHit(u,dmg,src,tag,head){ const sn=src.creditNid||src.nid, k=u.nid+'|
 function netGren(g){ if(!net.on||!g.owner||g.owner.remote) return;
   netSend('g',Math.round(NX(g.x)),Math.round(g.y),Math.round(g.vx*net.side),Math.round(g.vy),g.kind==='smoke'?1:0,g.team*net.side,g.owner.nid||'',Math.round(g.z0),Math.round(g.t*10),Math.round(g.age*10),NADE_KEYS.indexOf(g.sub)); }
 function netStrike(team,x,y,owner){ callStrike(team,x,y,owner); if(net.on) netSend('a',Math.round(NX(x)),Math.round(y),team*net.side,owner&&owner.nid||''); }
-const netFlags=u=>(u.climb?256:0)|(u.alive?1:0)|(u.crouch?2:0)|(u.reloadT>0?8:0)|((u.pThrow||u.throwSt)?16:0)|(u.sprint?32:0)|(u.atk?64:0)|(u.downed?128:0)|(u.prone?512:0)|(u.knockT>0?1024:0);
+const netFlags=u=>(u.climb?256:0)|(u.alive?1:0)|(u.crouch?2:0)|(u.reloadT>0?8:0)|((u.pThrow||u.throwSt)?16:0)|(u.sprint?32:0)|(u.atk?64:0)|(u.downed?128:0)|(u.prone?512:0)|(u.knockT>0?1024:0)|(u.vault?2048:0);
 function netBuildSnap(){
   const z=[], b=[];
   for(let ci=0;ci<NZ&&zones.length;ci++){ const q=zones[NZi(ci)]; z.push([Math.round(q.cap*net.side),q.owner*net.side,net.side===1?q.bc:q.rc,net.side===1?q.rc:q.bc]); }
@@ -8128,7 +8213,7 @@ function netApplyState(u,st){
   u.nx=clamp(NX(st[0]),R,W-R); u.ny=clamp(st[1],R,H-R); u.na=NA(st[2]/100); u.npitch=clamp(st[3]/100,-1.5,1.5);
   if(alive&&!u.alive){ u.alive=true; u.x=u.nx; u.y=u.ny; u.a=u.na; u.z=st.length>9&&fin(st[9])?st[9]:0; u.vx=u.vy=0; u.hp=100; u.pendShots=0; }
   else if(!alive&&u.alive){ u.alive=false; addCorpse(u); }
-  u.hp=clamp(st[4],0,100); u.crouch=!!(f&2); u.prone=!!(f&512); u.sprint=!!(f&32); u.reloadT=(f&8)?.5:0; u.reloadDur=1;
+  u.hp=clamp(st[4],0,100); u.crouch=!!(f&2); u.prone=!!(f&512); u.sprint=!!(f&32); if(f&8){ if(!(u.reloadT>0)){ u.reloadDur=(u.C&&u.C.reload)||2; u.reloadT=u.reloadDur; } } else u.reloadT=0; if(f&2048){ if(!u.nvault) u.nvault={t:0,d:.5}; } else u.nvault=null;
   if(f&16){ if(!u.pThrow) u.pThrow={t:.55,d:.55}; }
   if(f&64){ if(!u.atk){ u.atk={t:0}; if(u.zombie) sfxSwipe(u.x,u.y,false); } }
   u.downed=!!(f&128); u.knockNet=!!(f&1024); u.climbing=!!(f&256); u.nz=st.length>9&&fin(st[9])?clamp(st[9],-50,4000):0;
@@ -8143,7 +8228,7 @@ function netProxy(u,dt){
   if(u.nz!==undefined){ if(Math.abs(u.nz-u.z)>120) u.z=u.nz; else u.z+=(u.nz-u.z)*Math.min(1,dt*12); }
   u.sup=u.z>4?supportAt(u.x,u.y,u.z+2,R*.45).r:null;
   u.h=lerp(u.h,u.downed||u.knockT>0||u.knockNet?12:u.prone?UH_P:u.crouch?UH_C:UH,Math.min(1,dt*(u.prone?6:12))); u.eye=lerp(u.eye,u.downed||u.knockT>0||u.knockNet?11:u.prone?EYE_P:u.crouch?EYE_C:EYE,Math.min(1,dt*(u.prone?6:12)));
-  u.flinch=Math.max(0,u.flinch-dt); u.supp=Math.max(0,u.supp-dt*.35); u.fireT-=dt;
+  u.flinch=Math.max(0,u.flinch-dt); u.supp=Math.max(0,u.supp-dt*.35); u.fireT-=dt; if(u.reloadT>0) u.reloadT=Math.max(.02,u.reloadT-dt); if(u.nvault) u.nvault.t=Math.min(u.nvault.d,u.nvault.t+dt);
   if(u.pThrow){ u.pThrow.t-=dt; if(u.pThrow.t<=0) u.pThrow=null; }
   if(u.atk){ u.atk.t+=dt; if(u.atk.t>.75) u.atk=null; }
   if(u.pendShots>0&&u.fireT<=0){ u.pendShots--; u.fireT=Math.min(u.C.rate,.09); netVisShot(u); }
