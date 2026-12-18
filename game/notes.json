@@ -1,5 +1,17 @@
 [
  {
+  "version": 63,
+  "title": "Gun levels and camo tiers",
+  "notes": [
+   "Other players now see your weapon camo and attachments online",
+   "Guns level up: every kill with a gun gives it XP (headshots give more), up to gun level 25",
+   "Camos are unlocked per gun in tiers: Basic (gun levels 2-10), Camo (levels 12-20) and Mastery (kills)",
+   "Mastery camos: Gilded gold at 250 kills, Nebula at 500 and the new Diamond at 1000 kills with that gun",
+   "Kills you already have with each gun count towards its level",
+   "The loadout screen shows each gun's level and XP bar, and what every locked camo needs"
+  ]
+ },
+ {
   "version": 62,
   "title": "Every gun rebuilt",
   "notes": [
