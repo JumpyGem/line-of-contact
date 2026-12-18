@@ -467,6 +467,23 @@ body.mlon .ammo,body.mlon .vit,body.mlon #zstrip,body.mlon #prompt,body.mlon .fr
 #mlMeet .mlfoot{width:min(760px,100%);display:flex;gap:14px;align-items:center} #mlMeet .mlfoot button{flex-direction:row;padding:8px 16px} #mlMeet .mlfoot span{color:#aab0a0}
 #mlMeet .mlchat{width:min(760px,100%);min-height:60px;max-height:140px;overflow:auto;background:rgba(0,0,0,.35);padding:6px 10px;font-size:16px} #mlMeet .mlchat .s{color:#9aa4b0}
 #mlMeet input{width:min(760px,100%);font:inherit;font-size:16px;padding:8px 10px;background:rgba(0,0,0,.5);color:#e8ebdc;border:1px solid rgba(255,255,255,.25)}
+#skHud{position:absolute;left:18px;top:120px;width:300px;pointer-events:none;font:600 15px 'Barlow Condensed',sans-serif;color:#eef0e4;text-shadow:0 1px 2px #000}
+#skHud .skbox{background:rgba(14,20,10,.6);padding:6px 9px;margin-bottom:8px} #skHud .skbox b{display:block;font-size:12px;letter-spacing:.12em;color:#f0c04a;margin-bottom:4px}
+#skHud .skbox div{position:relative;display:flex;justify-content:space-between;padding:2px 6px;margin-bottom:2px} #skHud .skbox div i{position:absolute;left:0;top:0;bottom:0;background:rgba(240,120,40,.35);z-index:-1}
+#skHud .skbox div.me span{color:#f0c04a} #skHud .skbox em{font-style:normal;font-family:'JetBrains Mono',monospace} #skHud .skbox .skt{display:block;padding:0;font-weight:500;color:#d8dccc}
+#skHud .skfeed{background:rgba(14,20,10,.45);padding:3px 9px;margin-bottom:3px;width:max-content}
+#skHud .skpm{position:fixed;left:50%;top:62%;transform:translateX(-50%);background:rgba(10,14,11,.7);padding:8px 14px;font-size:18px;white-space:nowrap} #skHud .skpm b{color:#f0c04a;border:1px solid #f0c04a;padding:0 6px;margin-right:6px}
+#skHud .skbig{position:fixed;left:50%;top:24%;transform:translateX(-50%);font-size:34px;letter-spacing:.12em;color:#ffb648;white-space:nowrap}
+#skHud .skwin{position:fixed;left:50%;top:22%;transform:translateX(-50%);font-size:52px;letter-spacing:.1em;color:#f0c04a;white-space:nowrap;background:rgba(10,14,11,.6);padding:6px 24px}
+body.skon .vit,body.skon #zstrip,body.skon .front,body.skon #prompt,body.skon .obj,body.skon .ammo .ext,body.skon #tGren,body.skon #tFs{display:none!important}
+#skBoard{position:fixed;inset:0;z-index:60;background:rgba(6,8,6,.6);display:flex;align-items:center;justify-content:center;padding:16px;font-family:'Barlow Condensed',sans-serif;color:#eef0e4}
+#skBoard[hidden]{display:none} #skBoard .skp{width:min(560px,100%);background:#1b2414;border:1px solid #5b7a39;padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+#skBoard .skh{display:flex;justify-content:space-between;align-items:center} #skBoard .skh b{font-size:28px;letter-spacing:.1em;color:#f0c04a}
+#skBoard .skl{font:600 12px 'JetBrains Mono',monospace;letter-spacing:.12em;color:#aab69a;margin-top:6px} #skBoard .skrow{display:flex;flex-wrap:wrap;gap:6px}
+#skBoard button{font:inherit;font-size:18px;color:inherit;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.2);padding:7px 12px;cursor:pointer}
+#skBoard button:hover:not(:disabled){border-color:#f0c04a} #skBoard button.sel{border-color:#f0c04a;background:rgba(240,192,74,.22)} #skBoard button:disabled{opacity:.4;cursor:default}
+#skBoard button.go{background:#5f8a3a;border-color:#7fb04f;font-weight:700;letter-spacing:.06em} #skBoard button.warn{background:#8a3a2a;border-color:#b05a3f}
+#skBoard .skin{font-size:17px;color:#d8dccc} #skBoard .skn{font-size:15px;color:#aab69a;margin-top:6px}
 </style>
 
 <canvas id="game" aria-label="Battlefield, first-person view"></canvas>
@@ -1313,7 +1330,7 @@ const DEFAULTS={gx:null,aimStyle:'real',uname:'',nreg:{},duelK:10,duelMap:'rando
 let settings={...DEFAULTS};
 try{ const s=JSON.parse(localStorage.getItem('loc3d-v3')||'null'); if(s) for(const k in DEFAULTS) if(typeof s[k]===typeof DEFAULTS[k]) settings[k]=s[k];
   if(!settings.binds||typeof settings.binds!=='object'||Array.isArray(settings.binds)) settings.binds={}; if(!['hold','toggle'].includes(settings.crouchMode)) settings.crouchMode='toggle'; if(!['hold','toggle'].includes(settings.sprintMode)) settings.sprintMode='hold';
-  if(!DIFF[settings.diff]) settings.diff=DEFAULTS.diff; if(!SIZES.includes(settings.size)) settings.size=DEFAULTS.size; if(!['zombies','br','warzone','surv','navy','duel','mole'].includes(settings.mode)) settings.mode='front'; }catch(e){}
+  if(!DIFF[settings.diff]) settings.diff=DEFAULTS.diff; if(!SIZES.includes(settings.size)) settings.size=DEFAULTS.size; if(!['zombies','br','warzone','surv','navy','duel','mole','skeet'].includes(settings.mode)) settings.mode='front'; }catch(e){}
 { const src=Array.isArray(settings.loadouts)?settings.loadouts:[]; settings.loadouts=DEFAULTS.loadouts.map((d,k)=>validLoadout(src[k])||validLoadout(d)); settings.loadouts=settings.loadouts.slice(0,3).map((l,i)=>Object.assign(l,{name:'Loadout '+(i+1)})); settings.active=clamp(settings.active|0,0,settings.loadouts.length-1); } svData();
 const saveSettings=()=>{try{localStorage.setItem('loc3d-v3',JSON.stringify(settings));}catch(e){}};
 
@@ -1954,6 +1971,7 @@ function randomClass(){if(WZ.on&&Math.random()<.14) return 'at';const r=Math.ran
 
 function enemiesNear(T,x,y,r){let n=0;for(const u of units) if(u.alive&&u.team!==T&&(u.x-x)**2+(u.y-y)**2<r*r) n++;return n;}
 function spawnOptions(T){
+  if(SK.on) return [{label:'CLUBHOUSE',sub:'Skeet Field',zone:null}];
   if(ML.on) return [{label:'MESS HALL',sub:'Bunker Halden',zone:null}];
   if(DU.on) return [{label:'ARENA',sub:DU.name,zone:null}];
   if(NV.on) return nvSpawnOptions(T);
@@ -1964,6 +1982,7 @@ function spawnOptions(T){
   list.push({label:'STAGING',sub:(T===1)===(net.side===1)?'West edge':'East edge',zone:null}); return list;
 }
 function spawnPoint(T,opt){
+  if(SK.on) return {x:rand(1150,1450),y:rand(1850,1858)};
   if(ML.on){ const q=ML_SEATS[Math.random()*ML_SEATS.length|0]; return {x:q.x,y:q.y}; }
   if(DU.on) return duSpawn(T);
   if(NV.on) return nvSpawnPoint(T,opt);
@@ -2770,6 +2789,7 @@ function makeSquads(){
       sq.members.forEach((m,k)=>{m.squad=sq;m.slot=k;}); squads.push(sq); } }
 }
 function updateSquad(sq,dt){
+  if(SK.on) return;
   if(ML.on) return;
   if(DU.on) return duSquad(sq,dt);
   if(WZ.on) return wzSquad(sq,dt);
@@ -2791,14 +2811,15 @@ function setupBattle(withPlayer,mp){
   $('zstrip').hidden=false; $('tFs').textContent='ARTY'; $('fs').firstChild.textContent='ARTY ';
   for(const u of units) if(u.vis) scene.remove(u.vis.g);
   for(const c of corpses){c.on=false;c.o.visible=false;} for(const d of decals) d.visible=false;
-  if(ML.on){ setMapSize(MLW,MLH); NZ=0; seed=(mp&&mp.seed)||((Math.random()*2e9|0)+1); rects=[]; zones=[]; blds=[]; ladders=[]; rgrid=null; ZM.sp=[]; MAP=ML_MAP; DECO=[]; GP=[]; MIRRORED=false; ZOFF=0; mlGen(); } else if(DU.on){ setMapSize(DUW,DUH); NZ=0; genDuel(mp?mp.seed:0); } else { const fmi=mp&&typeof mp.map==='number'?clamp(mp.map|0,0,MAPS.length-1):pickMap(), fsz=(MAPS[fmi]&&MAPS[fmi].size)||[3600,1300]; if(W!==fsz[0]||H!==fsz[1]) setMapSize(fsz[0],fsz[1]); NZ=5; genWorld(mp?mp.seed:0,fmi); } if(mp&&mp.side===-1) mirrorWorld(); mapAtmos(); renderGround(); buildWorld3D(); buildRGrid(); net.botSeq=0;
+  if(SK.on){ setMapSize(SKW,SKH); NZ=0; seed=(mp&&mp.seed)||((Math.random()*2e9|0)+1); rects=[]; zones=[]; blds=[]; ladders=[]; rgrid=null; ZM.sp=[]; MAP=SK_MAP; DECO=[]; GP=[]; MIRRORED=false; ZOFF=0; skGen(); } else if(ML.on){ setMapSize(MLW,MLH); NZ=0; seed=(mp&&mp.seed)||((Math.random()*2e9|0)+1); rects=[]; zones=[]; blds=[]; ladders=[]; rgrid=null; ZM.sp=[]; MAP=ML_MAP; DECO=[]; GP=[]; MIRRORED=false; ZOFF=0; mlGen(); } else if(DU.on){ setMapSize(DUW,DUH); NZ=0; genDuel(mp?mp.seed:0); } else { const fmi=mp&&typeof mp.map==='number'?clamp(mp.map|0,0,MAPS.length-1):pickMap(), fsz=(MAPS[fmi]&&MAPS[fmi].size)||[3600,1300]; if(W!==fsz[0]||H!==fsz[1]) setMapSize(fsz[0],fsz[1]); NZ=5; genWorld(mp?mp.seed:0,fmi); } if(mp&&mp.side===-1) mirrorWorld(); mapAtmos(); renderGround(); buildWorld3D(); buildRGrid(); net.botSeq=0;
   units=[];bullets=[];grens=[];rockets=[];parts=[];strikes=[];feed=[];hitDirs=[];smokes=[];fires=[];ksReset();
   gt=0;bleedT=2.5;eArtyT=rand(45,65);stats={caps:0,score:0,shots:0,hits:0,heads:0,longest:0};killer=null;deathPos=null;
-  const N=mp?mp.size:withPlayer?settings.size:8; tickets[1]=tickets[-1]=DU.on?DU.target:ML.on?1e6:N*22; if(DU.on||ML.on) eArtyT=1e9; ML_GRAPH=null;
+  const N=mp?mp.size:withPlayer?settings.size:8; tickets[1]=tickets[-1]=DU.on?DU.target:(ML.on||SK.on)?1e6:N*22; if(DU.on||ML.on||SK.on) eArtyT=1e9; ML_GRAPH=null;
   const names=shuffle(CALLSIGNS.slice()); let ni=0;
   player=null;
   if(withPlayer){ player=newUnit(1,true,'You','rifle'); player.nid=mp?net.myId:'me'; setLoadout(player,settings.loadouts[settings.active]); units.push(player); }
-  if(ML.on){ if(!mp||mp.host) for(let i=0;i<7;i++) units.push(mkBot(1,names[ni++%names.length])); }
+  if(SK.on){}
+  else if(ML.on){ if(!mp||mp.host) for(let i=0;i<7;i++) units.push(mkBot(1,names[ni++%names.length])); }
   else if(DU.on){ if(!mp&&withPlayer) for(let i=0;i<(DU.range?6:1);i++) units.push(mkBot(-1,DU.range?'Target '+(i+1):names[ni++%names.length])); }
   else if(!mp||mp.host){ // online, only the host simulates bots; everyone else mirrors them
     for(let i=0;i<(withPlayer?N-1:N);i++) units.push(mkBot(1,names[ni++%names.length]));
@@ -2809,6 +2830,7 @@ function setupBattle(withPlayer,mp){
   if(NV.on) nvStart(); buildStrip(); renderFeed();
 }
 function startGame(mp){
+  if(SK.on) skLeave(); SK.on=(mp?mp.mode:settings.mode)==='skeet'; document.body.classList.toggle('skon',SK.on);
   ML.on=(mp?mp.mode:settings.mode)==='mole'; document.body.classList.toggle('mlon',ML.on); mlMeetUI(false);
   DU.on=(mp?mp.mode:settings.mode)==='duel'; if(DU.on){ const c=mp&&typeof mp.map==='number'?mp.map:duCode(); DU.arena=clamp(c%16,0,DUELS.length-1); DU.target=DU_K.includes(c>>4)?c>>4:10; }
   DU.range=!!(DU.on&&!mp&&DU.wantRange); if(DU.range){ DU.arena=1; DU.target=1e6; rangeInit(); } specStop(); dcClear();
@@ -2817,9 +2839,9 @@ function startGame(mp){
   SV.on=(mp?mp.mode:settings.mode)==='surv'; NV.on=(mp?mp.mode:settings.mode)==='navy'; if(SV.on||NV.on||(mp?mp.mode:settings.mode)==='warzone') return startWarzone(mp);
   initAudio(); attract=false; setupBattle(true,mp); player.alive=false; state='pick'; pickT=10; pickSel=settings.active; adsT=0; crouchToggle=proneOn=false; adsToggle=false; deathPos=null;
   hideAllUI(); $('hud').hidden=false; $('pick').hidden=false; renderPick();
-  if(ML.on) deployFromPick();
+  if(ML.on||SK.on) deployFromPick();
 }
-function toMenu(){ ML.on=false; document.body.classList.remove('mlon'); mlMeetUI(false); { const e=$('mlHud'); if(e) e.remove(); }  DU.on=false; DU.range=false; specStop(); SPEC.want=false; dcClear(); ksReset(); brLeave(); wzLeave(); netLeave(); unlockMouse(); hideTouch(); if(vm) vm.visible=false; showLobby(); }
+function toMenu(){ if(SK.on) skLeave(); ML.on=false; document.body.classList.remove('mlon'); mlMeetUI(false); { const e=$('mlHud'); if(e) e.remove(); }  DU.on=false; DU.range=false; specStop(); SPEC.want=false; dcClear(); ksReset(); brLeave(); wzLeave(); netLeave(); unlockMouse(); hideTouch(); if(vm) vm.visible=false; showLobby(); }
 
 /* ---------- combat ---------- */
 /* ---------- rockets ---------- */
@@ -2871,14 +2893,14 @@ function spreadNow(u,C,ads){ const P=sprOf(C), spd=Math.hypot(u.vx,u.vy), mv=cla
   return sp; }
 function addBloom(u,C){ const b=bloomNow(u,C); u.bloom=Math.min(1,b+clamp(C.recoil/.05,.3,2)*(C.auto?.16:.35)); u.blT=gt; }
 function sprDev(){ let g=gauss(); return clamp(g,-2.2,2.2); }
-function tryFire(u){ if(ML.on){ if(u.isPlayer) mlClick(); return false; } if(u.blindT>0&&!u.isPlayer) return false; if(u.swim) return false;
+function tryFire(u){ if(SK.on&&u.isPlayer&&!skCanFire()) return false; if(ML.on){ if(u.isPlayer) mlClick(); return false; } if(u.blindT>0&&!u.isPlayer) return false; if(u.swim) return false;
   const C=u.C; if(u.fireT>0||u.vault||u.pThrow||u.throwSt) return false;
   if(u.isPlayer&&u.drawT<.7) return false;
   if(u.reloadT>0){ if(C.perRound&&u.ammo>0) u.reloadT=0; else return false; }
   if(u.ammo<=0){startReload(u);return false;}
-  u.fireT=C.rate; u.ammo--; u.shotN=((u.shotN||0)+1)%1000; u.lastShot=gt; u.sprint=false;
+  if(SK.on&&u.isPlayer) skShot(); u.fireT=C.rate; u.ammo--; u.shotN=((u.shotN||0)+1)%1000; u.lastShot=gt; u.sprint=false;
   if(C.rocket){ fireRocket(u,C); if(u.ammo===0) startReload(u); return true; }
-  let sp; if(u.isPlayer){ sp=spreadNow(u,C,adsT); addBloom(u,C); }
+  let sp; if(u.isPlayer){ sp=spreadNow(u,C,adsT); addBloom(u,C); if(SK.on) sp=.024*(1-.25*adsT); }
   else { const moving=Math.hypot(u.vx,u.vy)>50; sp=C.spread*(moving?1.6:1)*(u.crouch?.75:1)*(u.prone?.65:1); }
   const pat=C.pellets>1; // shotguns: even pattern across a disc, not a clump
   const pitch=u.isPlayer?u.pitch:u.ai.pitch, z0=u.z+u.eye-(u.isPlayer?0:3), bp=bodyPos(u);
@@ -2896,7 +2918,7 @@ function tryFire(u){ if(ML.on){ if(u.isPlayer) mlClick(); return false; } if(u.b
   return true;
 }
 function damage(u,dmg,src,tag,head){
-  if(ML.on) return;
+  if(ML.on||SK.on) return;
   if(!u.alive||u.inv>0) return; if(src&&src!==u) u.hitA={a:Math.atan2(u.y-src.y,u.x-src.x),t:gt,head:!!head}; if(u.veh&&VT[u.veh.t]&&VT[u.veh.t].shield&&tag!=='COCKPIT SHOT') return;
   if(u.remote){ // someone else's soldier: report the hit, their machine applies it
     if(net.on&&src&&!src.remote){ netHit(u,dmg,src,tag,head); if(src.isPlayer){ hitMark=.18; hitHead=!!head; sfxTick(head); if(ZM.on&&u.zombie) zmPts(10); } } return; }
@@ -3136,7 +3158,7 @@ function lockMouse(){ if(touch.on||!cv.requestPointerLock) return;
   const plain=()=>{ try{ const q=cv.requestPointerLock(); if(q&&q.catch) q.catch(()=>{}); }catch(e){} };
   try{ const p=cv.requestPointerLock({unadjustedMovement:true}); if(p&&p.catch) p.catch(plain); }catch(e){ plain(); } }
 function unlockMouse(){ try{ if(document.pointerLockElement) document.exitPointerLock(); }catch(e){} }
-document.addEventListener('pointerlockchange',()=>{ locked=document.pointerLockElement===cv; lockAt=performance.now(); lastMag=0; if(!locked&&state==='play'&&!touch.on&&!KS.pick&&!svOpen&&!(ML.on&&ML.ph!=='play')&&!(ML.on&&ML.unlockMsg)) pause(); });
+document.addEventListener('pointerlockchange',()=>{ locked=document.pointerLockElement===cv; lockAt=performance.now(); lastMag=0; if(!locked&&state==='play'&&!touch.on&&!KS.pick&&!svOpen&&!(ML.on&&ML.ph!=='play')&&!(ML.on&&ML.unlockMsg)&&!(SK.on&&SK.board)) pause(); });
 addEventListener('keydown',e=>{
   if(e.target&&e.target.tagName==='INPUT') return;
   if(svOpen){ if(e.code==='Escape'||(e.code==='KeyF'&&svCtx==='play')) svShopClose(); return; }
@@ -3146,6 +3168,7 @@ addEventListener('keydown',e=>{
   if(state==='play'||state==='dead'||state==='pick'){ if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code)) e.preventDefault(); }
   if(e.code==='KeyM'){ settings.vol=settings.vol>0?0:.8; applyVol(); saveSettings(); }
   if(state==='play'&&player&&player.alive&&!e.repeat&&ML.on&&mlKey(e.code)){}
+  else if(state==='play'&&player&&player.alive&&!e.repeat&&SK.on&&skKey(e.code)){}
   else if(state==='play'&&player&&player.alive&&!e.repeat){
     if(e.code==='KeyR') startReload(player);
     if(e.code==='KeyH'&&player.reloadT<=0&&!player.throwSt&&!player.vault) player.inspT=player.inspT>0?0:INSP;
@@ -3323,7 +3346,7 @@ function update(dt){ if(SV.on) svPlayerTick(dt);
     if(u.reloadT>0){u.reloadT-=dt; if(u.reloadT<=0){ const C=u.C; if(C.perRound){ const zr=(ZM.on||BR.on)&&u.isPlayer; if(!zr||ZM.reserve>0){ u.ammo=Math.min(C.mag,u.ammo+1); if(zr) ZM.reserve--; } if(u.isPlayer) sfxShell(); if(u.ammo<C.mag&&!(zr&&ZM.reserve<=0)){u.reloadT=u.reloadDur=C.reload;u.shellFirst=false;} else { u.reloadT=0; if(u.reloadEmpty){ u.fireT=C.rate; if(u.isPlayer) sfxCycle(C.action,C.rate); } } } else {u.reloadT=0;const full=C.mag+(!u.reloadEmpty&&!C.belt?1:0); if((ZM.on||BR.on)&&u.isPlayer){ const k=Math.max(0,Math.min(full-u.ammo,ZM.reserve)); ZM.reserve-=k; u.ammo+=k; } else u.ammo=full;} }}
     if(!u.zombie&&!u.downed&&!BR.on){ const mh=u.maxHp||100; if(gt-u.lastHit>(ZM.on?4:5)&&u.hp<mh) u.hp=Math.min(mh,u.hp+(ZM.on?35:14)*dt); }
     u.h=lerp(u.h,u.downed||u.knockT>0||u.knockNet?12:u.prone?UH_P:u.crouch?UH_C:UH,Math.min(1,dt*(u.prone?6:12))); u.eye=lerp(u.eye,u.downed||u.knockT>0||u.knockNet?11:u.prone?EYE_P:u.crouch?EYE_C:EYE,Math.min(1,dt*(u.prone?6:12)));
-    if(!ZM.on&&!BR.on&&!NV.on&&!DU.on&&!ML.on&&(WZ.on?!u.veh&&wzInEnemyBase(u):((u.team===1&&u.x>W-HQ)||(u.team===-1&&u.x<HQ)))){ u.inv=0; damage(u,45*dt,null,'ZONE'); if(!u.alive) continue; }
+    if(!ZM.on&&!BR.on&&!NV.on&&!DU.on&&!ML.on&&!SK.on&&(WZ.on?!u.veh&&wzInEnemyBase(u):((u.team===1&&u.x>W-HQ)||(u.team===-1&&u.x<HQ)))){ u.inv=0; damage(u,45*dt,null,'ZONE'); if(!u.alive) continue; }
     if(u.vault){ const v=u.vault; v.t+=dt; const k=Math.min(1,v.t/v.d); u.vx=(v.tx-v.sx)/v.d; u.vy=(v.ty-v.sy)/v.d; u.x=lerp(v.sx,v.tx,k); u.y=lerp(v.sy,v.ty,k); if(k>=1){ u.vault=null; collide(u); } }
     else if(!u.para&&!u.veh) moveUnit(u,dt);
     if(!u.para&&!u.veh) zPhys(u,dt);
@@ -3346,12 +3369,13 @@ function update(dt){ if(SV.on) svPlayerTick(dt);
   if(BR.on) brUpdate(dt);
   if(WZ.on) wzUpdate(dt,auth);
   if(ML.on) mlTick(dt);
+  if(SK.on) skTick(dt);
   bleedT-=dt;
-  if(bleedT<=0&&auth&&!NV.on&&!DU.on&&!ML.on){ bleedT=2.5; const ob=zones.filter(z=>z.owner===1).length, orr=zones.filter(z=>z.owner===-1).length;
+  if(bleedT<=0&&auth&&!NV.on&&!DU.on&&!ML.on&&!SK.on){ bleedT=2.5; const ob=zones.filter(z=>z.owner===1).length, orr=zones.filter(z=>z.owner===-1).length;
     if(ob===NZ) tickets[-1]-=8; else if(orr===NZ) tickets[1]-=8; else if(ob>orr) tickets[-1]-=ob-orr; else if(orr>ob) tickets[1]-=orr-ob;
     tickets[1]=Math.max(0,tickets[1]); tickets[-1]=Math.max(0,tickets[-1]); }
   spotT-=dt; if(spotT<=0){spotT=.12; computeSpotting();}
-  if(auth&&!ZM.on&&!BR.on&&!WZ.on&&!DU.on&&!ML.on){ eArtyT-=dt; if(eArtyT<=0){ eArtyT=rand(55,80); enemyArtillery(net.on&&Math.random()<.5?-1:1); } }
+  if(auth&&!ZM.on&&!BR.on&&!WZ.on&&!DU.on&&!ML.on&&!SK.on){ eArtyT-=dt; if(eArtyT<=0){ eArtyT=rand(55,80); enemyArtillery(net.on&&Math.random()<.5?-1:1); } }
   for(const h of hitDirs) h.t-=dt*.8; hitDirs=hitDirs.filter(h=>h.t>0);
   hitMark-=dt; if(hitMark<=0) hitKill=false; elimT-=dt; hurtFlash=Math.max(0,hurtFlash-dt*1.6);
   for(const f of feed) f.t-=dt;
@@ -3385,6 +3409,7 @@ function updateBullets(dt){
         for(let k=0;k<3;k++) pushPart({add:true,x:hx,y:hy,z:hz,vx:rand(-90,90),vy:rand(-90,90),vz:rand(20,120),grav:300,life:.15,max:.15,s:2,c:[1,.85,.6],a:1});
         pushPart({x:hx,y:hy,z:hz,vx:-b.vx*.02,vy:-b.vy*.02,vz:15,life:.7,max:.7,s:7,grow:1.5,c,a:.55}); }
       bullets.splice(i,1); continue; }
+    if(SK.on&&skBullet(b,nx,ny,nz)){ bullets.splice(i,1); continue; }
     b.x=nx;b.y=ny;b.z=nz;b.life-=step;b.trav+=step; if(b.life<=0) bullets.splice(i,1);
   }
 }
@@ -3839,7 +3864,7 @@ let miniN=0;
 function hud(){
   if(state==='menu'||!player) return;
   if(SV.on) svHud();
-  if(ML.on) mlHud(); else if(DU.range) rangeHud(); else if(DU.on) duHud(); else if(NV.on) nvHud(); else { setT('tixB',String(tickets[1])); setT('tixR',String(tickets[-1])); }
+  if(SK.on) skHud(); else if(ML.on) mlHud(); else if(DU.range) rangeHud(); else if(DU.on) duHud(); else if(NV.on) nvHud(); else { setT('tixB',String(tickets[1])); setT('tixR',String(tickets[-1])); }
   const az=attackZone(1), dz=defendZone(1);
   zones.forEach((z,i)=>{ const e=zEls[i]; const cls='zc'+(z===az?' atk':'')+(z===dz?' def':''); const key=cls+(z.cap|0)+z.bc+'.'+z.rc;
     if(e.k===key) return; e.k=key; e.el.className=cls; e.fb.style.width=Math.max(0,z.cap)+'%'; e.fr.style.width=Math.max(0,-z.cap)+'%';
@@ -3875,7 +3900,7 @@ function hud(){
 }
 const mctx=$('mini').getContext('2d');
 let miniBg=null;
-function drawMini(){ if(ML.on){ mlMini(mctx,640,231); return; } if(WZ.on){ mctx.setTransform(1,0,0,1,0,0); mctx.clearRect(0,0,640,231); wzMini(mctx,640,231); return; } if(BR.on){ mctx.setTransform(1,0,0,1,0,0); mctx.clearRect(0,0,640,231); brMini(mctx,640,231); return; }
+function drawMini(){ if(SK.on){ skMini(mctx,640,231); return; } if(ML.on){ mlMini(mctx,640,231); return; } if(WZ.on){ mctx.setTransform(1,0,0,1,0,0); mctx.clearRect(0,0,640,231); wzMini(mctx,640,231); return; } if(BR.on){ mctx.setTransform(1,0,0,1,0,0); mctx.clearRect(0,0,640,231); brMini(mctx,640,231); return; }
   const c=mctx, mw=640, mh=231, s=ZM.on?Math.min(mw/AW,mh/AH):mw/W; c.setTransform(1,0,0,1,0,0); c.clearRect(0,0,mw,mh);
   if(ZM.on) c.setTransform(1,0,0,1,(mw-AW*s)/2-AX*s,(mh-AH*s)/2-AY*s);
   else { c.fillStyle='rgba(98,168,255,.12)'; c.fillRect(0,0,HQ*s,mh); c.fillStyle='rgba(255,107,61,.12)'; c.fillRect(mw-HQ*s,0,HQ*s,mh); }
@@ -4059,7 +4084,7 @@ function openKeybinds(){ kbCap=null; kbRender(); $('kbModal').hidden=false; }
 const KS={kills:0,m10:0,n25:0,missiles:0,nukes:0,st:null,t:0,m:null,netT:0,rm:new Map(),pick:false};
 const MS_EVERY=10, NK_EVERY=25;
 function ksReset(){ ksEnd(true); KS.m10=KS.n25=KS.missiles=KS.nukes=0; for(const r of KS.rm.values()) scene.remove(r.mesh); KS.rm.clear(); nkClear(); nkMapClose(); }
-function ksOnKill(){ if(ZM.on||SV.on||DU.on||ML.on||!player) return; const k=player.kills;
+function ksOnKill(){ if(ZM.on||SV.on||DU.on||ML.on||SK.on||!player) return; const k=player.kills;
   if(k>=MS_EVERY*(KS.m10+1)){ KS.m10++; KS.missiles++; ksAnnounce('GUIDED MISSILE READY','PRESS '+kbName(kbEff('Digit4'))); }
   if(k>=NK_EVERY*(KS.n25+1)){ KS.n25++; KS.nukes++; ksAnnounce('☢ NUKE READY','PRESS '+kbName(kbEff('Digit5'))); } }
 function ksAnnounce(a,b){ KS.ann={a,b,t:3.5}; feedMsg(a+' — '+b); if(AC&&settings.vol>0){ const t=AC.currentTime,o=outChain(0,.18,t); tone(t,.12,'square',660,0,1,o); tone(t+.14,.12,'square',880,0,1,o); tone(t+.28,.25,'square',1320,0,1,o); } }
@@ -4131,7 +4156,7 @@ function ksOverlay(c){ if(!KS.st) return false; const cx=VW/2, cy=VH/2;
   const alt=Math.max(0,(m.z-terrH(m.x,m.y))/20); c.fillStyle='#fff'; c.font='700 18px "Barlow Condensed", monospace'; c.textAlign='left';
   c.fillText(`ALT ${alt.toFixed(0)} m`,cx-L,cy+L*.62+30); c.fillText(`SPD ${Math.round(m.spd*.18)} km/h`,cx-L,cy+L*.62+52); c.textAlign='right'; c.fillText(m.boost?'BOOST ENGAGED':'CLICK: BOOST',cx+L,cy+L*.62+30); c.fillText(`T-${Math.max(0,16-m.t).toFixed(1)}`,cx+L,cy+L*.62+52);
   c.textAlign='center'; c.font='800 20px "Barlow Condensed", sans-serif'; c.fillText('GUIDED MISSILE · MOUSE TO STEER',cx,cy-L*.62-18); return true; }
-function ksHud(c){ if(ZM.on||DU.on||ML.on||!player) return; if(SV.on){ if(!KS.missiles&&!KS.nukes) return; } const x=VW-18, y=VH*.42; c.textAlign='right'; c.font='700 15px "Barlow Condensed", sans-serif'; const k=player.kills;
+function ksHud(c){ if(ZM.on||DU.on||ML.on||SK.on||!player) return; if(SV.on){ if(!KS.missiles&&!KS.nukes) return; } const x=VW-18, y=VH*.42; c.textAlign='right'; c.font='700 15px "Barlow Condensed", sans-serif'; const k=player.kills;
   const row=(i,label,have,next,key)=>{ const yy=y+i*22; c.fillStyle=have?'#f0c04a':'rgba(230,235,225,.55)'; if(SV.on&&!have) return; c.fillText(have?`[${kbName(kbEff(key))}] ${label}${have>1?' ×'+have:''}`:`${label} ${k}/${next}`,x,yy); };
   row(0,'GUIDED MISSILE',KS.missiles,MS_EVERY*(KS.m10+1),'Digit4'); row(1,'☢ NUKE',KS.nukes,NK_EVERY*(KS.n25+1),'Digit5');
   if(KS.ann){ const a=Math.min(1,KS.ann.t); c.textAlign='center'; c.fillStyle=`rgba(240,192,74,${a})`; c.font='800 34px "Barlow Condensed", sans-serif'; c.fillText(KS.ann.a,VW/2,VH*.28); c.font='700 18px "Barlow Condensed", sans-serif'; c.fillText(KS.ann.b,VW/2,VH*.28+26); } }
@@ -4471,7 +4496,7 @@ let pickT=0, pickSel=0;
 function renderPick(){ renderLoadCards($('pickList'),pickSel,i=>{ pickSel=i; renderPick(); },deployFromPick); }
 function deployFromPick(){ if(state!=='pick') return; settings.active=pickSel; saveSettings(); setLoadout(player,settings.loadouts[pickSel]); svCharge();
   spawnAt(player,spawnPoint(1,spawnOptions(1)[0])); state='play'; $('pick').hidden=true; showTouch(); lockMouse(); mouse.down=false;
-  if(ML.on){ mlStart(); announce('BUNKER HALDEN','Roles are being dealt…','#f0c04a'); } else if(DU.range) announce('TRAINING RANGE','Follow the steps on the left','#f0c04a'); else if(DU.on) announce('FIGHT','First to '+DU.target+' kills · '+DU.name,'#f0c04a'); else announce('OPERATION BEGINS','Take '+attackZone(1).name,'#f0c04a'); }
+  if(SK.on){ skStart(); announce('SKEET FIELD','Walk into a box and press F to shoot','#f0c04a'); } else if(ML.on){ mlStart(); announce('BUNKER HALDEN','Roles are being dealt…','#f0c04a'); } else if(DU.range) announce('TRAINING RANGE','Follow the steps on the left','#f0c04a'); else if(DU.on) announce('FIGHT','First to '+DU.target+' kills · '+DU.name,'#f0c04a'); else announce('OPERATION BEGINS','Take '+attackZone(1).name,'#f0c04a'); }
 
 $('splash').addEventListener('click',()=>{ initAudio(); showLobby(); });
 function mapSel(){ return MAP_IDS.includes(settings.map)?settings.map:'random'; }
@@ -6686,7 +6711,7 @@ function drawElim(c,cx,cy){ if(elimT<=0) return; const a=clamp(elimT/.4,0,1), s=
 function kcBan(on){ let b=document.getElementById('kcBan'); if(!b){ b=document.createElement('div'); b.id='kcBan'; b.textContent='KILLCAM';
     b.style.cssText='position:absolute;top:14%;left:50%;transform:translateX(-50%);z-index:20;font:800 22px "Barlow Condensed",sans-serif;letter-spacing:.2em;color:#ff4d3a;background:rgba(0,0,0,.55);padding:4px 16px;pointer-events:none;display:none';
     document.body.appendChild(b); } b.style.display=on?'block':'none'; }
-function kcWill(){ return settings.killcam!==false&&!DU.on&&!ML.on&&!!killer&&killer.alive&&!!deathPos; }
+function kcWill(){ return settings.killcam!==false&&!DU.on&&!ML.on&&!SK.on&&!!killer&&killer.alive&&!!deathPos; }
 function killcamView(){ if(DU.on||settings.killcam===false||!killer||!killer.alive||state!=='dead'||!deathPos) return null; const t=gt-deathAt; if(t<1.4||t>4.4) return null;
   const k=killer, ez=(k.z||0)+(k.eye||EYE)+(k.veh?40:0), tx=deathPos.lx??deathPos.x, ty=deathPos.ly??deathPos.y, a=Math.atan2(ty-k.y,tx-k.x), back=k.veh?140:34, side=k.veh?0:13;
   let px=k.x-Math.cos(a)*back-Math.sin(a)*side, py=k.y-Math.sin(a)*back+Math.cos(a)*side; if(solidAt(px,py,6)){ px=k.x-Math.cos(a)*8; py=k.y-Math.sin(a)*8; }
@@ -6706,7 +6731,7 @@ function mcStart(team){ if(state!=='play'&&state!=='dead') return; mcEls(); mcOp
 function mcClose(){ mcOpen=false; const r=document.getElementById('mcRow'); if(r) r.hidden=true; const i=document.getElementById('mcIn'); if(i) i.blur(); mcRender(); }
 function mcSend(txt){ txt=String(txt||'').replace(/\s+/g,' ').trim().slice(0,100); if(!txt) return;
   const me=player?player.name:(settings.name||'You'); mcAdd(me,txt,mcTeam,true,true);
-  if(net.on) netSend('mc',txt,mcTeam?1:0); else if(!ML.on) mcAdd('','No one else is in this match',false,true,false,true); }
+  if(net.on) netSend('mc',txt,mcTeam?1:0); else if(!ML.on&&!SK.on) mcAdd('','No one else is in this match',false,true,false,true); }
 function mcAdd(name,txt,team,friendly,me,sys){ mcLog.push({name,txt,team,friendly,me,sys,t:performance.now()}); if(mcLog.length>40) mcLog.shift(); if(!me&&!sys) sfxSpot(); mcRender(); }
 function mcRender(){ const L=document.getElementById('mcLines'); if(!L) { if(mcLog.length) mcEls(); else return; }
   const now=performance.now(), rows=mcLog.filter(m=>mcOpen||now-m.t<12000).slice(-(mcOpen?10:6));
@@ -6921,6 +6946,7 @@ const MODE_ICONS={
  chute:'<path d="M8 28C8 14 19 6 32 6s24 8 24 22c-4-3-8-3-12 0-4-3-8-3-12 0-4-3-8-3-12 0-4-3-8-3-12 0z" fill="currentColor" stroke="none"/><path d="M10 28l18 20M54 28L36 48M24 28l6 20M40 28l-6 20"/><rect x="27" y="48" width="10" height="10" rx="2"/>',
  swords:'<path d="M10 10l34 34M54 10L20 44"/><path d="M40 48l8-8M16 40l8 8M44 44l10 10M20 44L10 54"/>',
  plus:'<path d="M32 16v32M16 32h32"/>',
+ clay:'<ellipse cx="32" cy="30" rx="22" ry="9" fill="currentColor" stroke="none"/><path d="M10 30v6c0 5 10 9 22 9s22-4 22-9v-6" fill="currentColor" stroke="none" opacity=".6"/><path d="M44 12l6-6M50 18l8-2M38 8l1-6"/>',
  mask:'<path d="M8 20c8-6 40-6 48 0 0 18-10 32-24 32S8 38 8 20z" fill="currentColor" stroke="none"/><path d="M18 28l8 3M46 28l-8 3" stroke="#111" stroke-width="5"/><path d="M26 42h12" stroke="#111" stroke-width="3"/>' };
 const MODE_DEFS=[
  {m:'front',id:'mmFront',cat:'battle',name:'Frontline',icon:'flag',col:['#d99a2b','#3b2a10'],chips:['Solo or online','With bots','Up to 32'],
@@ -6947,7 +6973,11 @@ const MODE_DEFS=[
  {m:'mole',id:'mmML',cat:'party',name:'Mole',icon:'mask',isNew:true,col:['#4a5a3a','#101608'],chips:['Social deduction','8 players','Bots fill in'],
   tag:()=>'SOCIAL DEDUCTION · 8 PLAYERS',short:'Someone on the base is a mole. Find them.',
   long:'Eight soldiers sealed in Bunker Halden, an underground base of concrete halls, and one or two of them are secretly moles. The crew walks the halls doing jobs. Moles fake their jobs, quietly take people out, and cut the power, jam the comms or start a fuel fire. Find a body or sound the alarm in Operations to call a briefing, talk it over and vote someone out. The dead come back as ghosts who can still finish their jobs. Best with friends; bots fill the empty spots.',
-  win:'Crew: finish every job or vote out the moles. Moles: match the crew in number, or let the fuel fire burn.'}];
+  win:'Crew: finish every job or vote out the moles. Moles: match the crew in number, or let the fuel fire burn.'},
+ {m:'skeet',id:'mmSK',cat:'party',name:'Skeet',icon:'clay',isNew:true,col:['#5b7a39','#1c2a12'],chips:['Clay shooting','Shotguns only','No time limit'],
+  tag:()=>'CLAY SHOOTING · HANG OUT',short:'A clay field to hang out on with friends.',
+  long:'A real skeet field: eight shooting boxes on a half circle, a high house and a low house throwing clays across. Walk into a box and press F to start shooting, and clays come out for everyone in a box. At the range board anyone can start a race: pick how many clays, and the first to break that many wins. Everyone moves round one station after each set, the way a real round goes. Shotguns only, one shot for a single and two for a double. The field never closes, so stay as long as you like.',
+  win:'Race: first to break the number of clays picked at the range board.'}];
 const MODE_CATS=[['all','All modes'],['battle','Battle'],['coop','Co-op'],['party','Party & fun']];
 let mmCat='all';
 const modeDef=m=>MODE_DEFS.find(d=>d.m===m)||MODE_DEFS[0];
@@ -8095,6 +8125,221 @@ function mlApplySnap(q){ if(!q||typeof q!=='object'||mlAuth()) return; const okI
   if(q.rk&&typeof q.rk==='object') ML.rk=q.rk; if(typeof q.hk==='string'&&q.hk.length<200) ML.hk=q.hk; }
 mlKeyInit();
 
+/* ===== Skeet: a clay field you hang out on. Eight stations on a half circle, a high house and a low house.
+   Step into a box and clays get thrown. At the range board anyone can start a race: first to N clays wins,
+   and everyone in a box moves round one station after each set, like a real round of skeet. Shotguns only. ===== */
+const SKW=2600, SKH=2300, SK_C={x:1300,y:1249,z:83}, SK_HH={x:918,y:1150,z:55}, SK_LH={x:1682,y:1150,z:19};
+const SK_V0=440, SK_K=.25, SK_G=34, SK_HIT=8, SK_BOARD={x:1300,y:1640};
+const SK_GUNS=[['r870','870 pump'],['m1014','M1014 semi-auto'],['aa12','AA-12']];
+const SK_TARGETS=[5,10,15,25];
+let SK_ST=[];
+const SK={on:false};
+function skReset(){ Object.assign(SK,{on:SK.on,ph:'idle',t:0,rot:0,i:0,tg:10,race:false,box:new Array(8).fill(''),sc:{},nm:{},cl:[],cid:0,shots:0,win:'',
+  board:false,gun:SK.gun||settings.skGun||'r870',feed:[],pull:0,meshes:SK.meshes||[],signs:SK.signs||[],msg:'',msgT:0,lastSet:-1}); }
+skReset();
+const skId=()=>net.on?net.myId:'me';
+const skAuth=()=>!net.on||net.host;
+function skName(id){ if(id===skId()){ try{ return netName()||'You'; }catch(e){ return 'You'; } } const u=units.find(q=>q.nid===id); return (u&&u.name)||SK.nm[id]||'Player'; }
+function skMyBox(){ return SK.box.indexOf(skId()); }
+// where a box's shooter stands right now (boxes move round the field during a race)
+const skStation=b=>SK_ST[(b+SK.rot)%8];
+
+/* ---- the field ---- */
+function skGen(){
+  SK_ST=[]; const grass=mcol(0x5d7a3a,'plaster'), conc=mcol(0xb4b0a6,'concrete'), wood=mcol(0x7a5634,'crate'), dkW=mcol(0x4c3420,'crate'), white=mcol(0xe8e6de,'plaster'),
+    green=mcol(0x2f5a34,'metal'), roofM=mcol(0x3d4a3a,'metal'), blk=mcol(0x1c1d1e,'metal'), orange=mcol(0xd8661c,'plaster'), metal=mcol(0x6a6e70,'metal'), red=mcol(0x9a2c22,'plaster');
+  const A=(x,y,w,h,hh,mat,o)=>addRect(Object.assign({x,y,w,h,t:'furn',z0:0,h3:hh,mat},o||{}));
+  const D=(x,y,w,h,z0,h3,mat)=>deco(x,y,w,h,z0,h3,mat);
+  // stations 1-7 on the half circle, 8 in the middle between the houses
+  for(let i=0;i<7;i++){ const t=Math.PI-i*Math.PI/6; SK_ST.push({n:i+1,x:Math.round(1300+346*Math.cos(t)),y:Math.round(1150+346*Math.sin(t))}); }
+  SK_ST.push({n:8,x:1300,y:1150});
+  // high house (left) and low house (right): the clay comes out of the window on the field side
+  A(836,1105,80,90,104,white); D(832,1101,88,98,104,110,green); D(916,1138,3,24,46,64,blk); D(836,1104,80,2,90,98,green);
+  A(1684,1110,72,80,44,white); D(1680,1106,80,88,44,50,green); D(1681,1138,3,24,12,26,blk);
+  // a stake under the crossing point
+  D(SK_C.x-2,SK_C.y-2,4,4,0,10,orange);
+  // the shooting boxes: a pad, four corner posts and waist-high rails, open at the back
+  for(const s of SK_ST){ const x=s.x-20,y=s.y-20, dx=1300-s.x, dy=1150-s.y, back=s.n===8?'s':Math.abs(dx)>Math.abs(dy)?(dx>0?'w':'e'):(dy>0?'s':'n');
+    for(const [px,py] of [[x,y],[x+37,y],[x,y+37],[x+37,y+37]]) D(px,py,3,3,0,28,wood);
+    if(back!=='n') D(x,y,40,3,22,25,wood); if(back!=='s') D(x,y+37,40,3,22,25,wood);
+    if(back!=='w') D(x,y,3,40,22,25,wood); if(back!=='e') D(x+37,y,3,40,22,25,wood);
+    // number post behind the box
+    const bx=back==='w'?x-12:back==='e'?x+50:s.x-2, by=back==='n'?y-12:back==='s'?y+50:s.y-2; D(bx,by,4,4,0,30,dkW); }
+  // the range board
+  A(SK_BOARD.x-30,SK_BOARD.y-4,60,8,58,dkW); D(SK_BOARD.x-28,SK_BOARD.y-6,56,2,26,56,green); D(SK_BOARD.x-26,SK_BOARD.y-7,52,1,44,52,white);
+  // clubhouse pavilion: open sides, a roof on posts, benches and tables, a gun rack
+  const px=1080, py=1840, pw=440, ph=200;
+  for(const [x,y] of [[px,py],[px+pw-8,py],[px,py+ph-8],[px+pw-8,py+ph-8],[px+pw/2-4,py],[px+pw/2-4,py+ph-8]]) A(x,y,8,8,78,wood);
+  D(px-12,py-12,pw+24,ph+24,78,84,roofM); D(px-14,py-14,pw+28,4,74,84,dkW); D(px-14,py+ph+10,pw+28,4,74,84,dkW);
+  for(let k=0;k<3;k++){ const tx=px+40+k*130; A(tx,py+70,80,40,24,wood); A(tx,py+50,80,10,14,dkW); A(tx,py+120,80,10,14,dkW); }
+  A(px+pw-60,py+ph-30,50,10,44,dkW); for(let k=0;k<4;k++) D(px+pw-56+k*12,py+ph-34,3,3,14,46,blk);
+  A(px+20,py+ph-26,40,18,32,red); // cooler
+  // low fence round the field, trees beyond the sides and back
+  D(80,80,SKW-160,3,0,30,wood); D(80,80,3,SKH-160,0,30,wood); D(SKW-83,80,3,SKH-160,0,30,wood); D(80,SKH-83,SKW-160,3,0,30,wood);
+  for(let x=140;x<SKW-140;x+=95) tree(x+sr(-20,20),sr(30,60),sr(1.1,1.6));
+  for(let y=160;y<SKH-140;y+=110){ tree(sr(20,50),y+sr(-25,25),sr(1.1,1.6)); tree(SKW-sr(20,50),y+sr(-25,25),sr(1.1,1.6)); }
+  for(let x=140;x<SKW-140;x+=110) if(x<px-60||x>px+pw+60) tree(x+sr(-20,20),SKH-sr(30,60),sr(1.1,1.5));
+  void grass; void conc; void metal;
+}
+function paintSK(c){ c.fillStyle='#5b7a39'; c.fillRect(0,0,W,H);
+  for(let x=0;x<W;x+=120){ c.fillStyle=(x/120)%2?'rgba(255,255,255,.035)':'rgba(0,0,0,.035)'; c.fillRect(x,0,120,H); }
+  speckle(c,900,['rgba(40,60,20,.25)','rgba(150,170,90,.18)','rgba(90,70,40,.15)'],4,26);
+  // concrete walk round the half circle and out to the houses
+  c.strokeStyle='#a9a598'; c.lineWidth=34; c.beginPath(); c.arc(1300,1150,346,0,Math.PI); c.stroke();
+  c.fillStyle='#a9a598'; c.fillRect(918,1133,764,34);
+  for(const s of SK_ST){ c.fillStyle='#c2beb2'; c.fillRect(s.x-24,s.y-24,48,48); c.strokeStyle='#8d897e'; c.lineWidth=2; c.strokeRect(s.x-24,s.y-24,48,48);
+    c.fillStyle='#ffffff'; c.font='bold 20px sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText(String(s.n),s.x,s.y+(s.n===8?-34:34)); }
+  c.fillStyle='#a9a598'; c.fillRect(1284,1496,32,140); c.fillRect(1284,1636,32,210); c.fillStyle='#b9b4a6'; c.fillRect(1060,1820,480,240);
+  grain(c,16000,.07,.04); }
+const SK_MAP={id:'skeet',name:'Skeet Field',sub:'Eight stations, a high house and a low house',sw:['#5b7a39','#e8e6de'],noBG:true,gen:skGen,paint:paintSK,
+  atm:{fog:0xc9dbe8,near:1600,far:5200,hemi:[0xeef4f8,.95],sun:[0xfff0d8,1.05],sky:0xb8d4ec,og:[0x4e6a32,-1]}};
+
+/* ---- clays ---- */
+function skPath(h){ const o=h==='h'?SK_HH:SK_LH, dx=SK_C.x-o.x, dy=SK_C.y-o.y, L=Math.hypot(dx,dy), tc=-Math.log(1-L*SK_K/SK_V0)/SK_K;
+  return {o,ux:dx/L,uy:dy/L,vz:(SK_C.z-o.z+.5*SK_G*tc*tc)/tc}; }
+const SK_P={h:skPath('h'),l:skPath('l')};
+function skPos(c,t){ const P=SK_P[c.h], s=SK_V0*(1-Math.exp(-SK_K*t))/SK_K; return {x:P.o.x+P.ux*s, y:P.o.y+P.uy*s, z:P.o.z+P.vz*t-.5*SK_G*t*t}; }
+function skLaunch(h,dbl){ const c={id:++SK.cid,h,t0:gt,by:'',dbl:!!dbl}; SK.cl.push(c); try{ sfxWhoosh(SK_P[h].o.x,SK_P[h].o.y,false); }catch(e){} return c; }
+function skThrow(kind){ // kind: 'h', 'l' or 'd' (a double: one from each house at once)
+  SK.pull=1.2; SK.lastKind=kind; SK.lastPull=gt;
+  if(kind==='d'){ skLaunch('h',1); skLaunch('l',1); } else skLaunch(kind,0);
+  skShotsFor(kind); SK.lastPullId=SK.cid; }
+function skShotsFor(kind){ SK.shots=kind==='d'?2:1; }
+function skLive(c){ const t=gt-c.t0; return !c.by&&!c.pb&&t>=0&&skPos(c,t).z>0; }
+// a pellet from my gun: did it go through a clay?
+function skBullet(b,nx,ny,nz){ if(!SK.on||!b.owner||!b.owner.isPlayer) return false;
+  for(const c of SK.cl){ if(!skLive(c)) continue; const p=skPos(c,gt-c.t0);
+    const sx=nx-b.x, sy=ny-b.y, sz=nz-b.z, L2=sx*sx+sy*sy+sz*sz; if(!L2) continue;
+    const t=clamp(((p.x-b.x)*sx+(p.y-b.y)*sy+(p.z-b.z)*sz)/L2,0,1), qx=b.x+sx*t-p.x, qy=b.y+sy*t-p.y, qz=b.z+sz*t-p.z;
+    if(qx*qx+qy*qy+qz*qz<SK_HIT*SK_HIT){ c.pb=true; skBreakFx(p); hitMark=.18; hitHead=false; sfxTick(true); skAct('h',c.id); return true; } }
+  return false; }
+function skBreakFx(p){ for(let i=0;i<14;i++) pushPart({x:p.x,y:p.y,z:p.z,vx:rand(-90,90),vy:rand(-90,90),vz:rand(-20,90),grav:160,life:1.1,max:1.1,s:rand(1.5,3),c:[.95,.42,.1],a:1});
+  pushPart({x:p.x,y:p.y,z:p.z,life:.9,max:.9,s:9,grow:3,c:[.9,.55,.32],a:.55}); pushPart({add:true,x:p.x,y:p.y,z:p.z,life:.08,max:.08,s:8,c:[1,.8,.5],a:.8}); }
+
+/* ---- what players ask for; the host decides ---- */
+function skAct(k,a){ if(skAuth()) skApply(k,a,skId()); else netSend('sk',k,a); }
+function skNet(e,srcU){ if(!SK.on||!skAuth()||!srcU) return; skApply(e[2],e[3],srcU.nid); }
+function skApply(k,a,id){ if(typeof id!=='string') return;
+  if(k==='b'){ // join or leave a box
+    const cur=SK.box.indexOf(id); if(a===-1){ if(cur>=0) SK.box[cur]=''; return; }
+    if(!Number.isInteger(a)||a<0||a>7||SK.box[a]) return; if(SK.race&&!(id in SK.sc)) SK.sc[id]=0; if(cur>=0) SK.box[cur]=''; SK.box[a]=id; return; }
+  if(k==='s'){ if(SK.race||SK.ph==='won') return; const tg=SK_TARGETS.includes(a)?a:10; if(!SK.box.some(Boolean)) return;
+    SK.race=true; SK.tg=tg; SK.sc={}; for(const b of SK.box) if(b) SK.sc[b]=0; SK.rot=0; SK.i=0; SK.cl=[]; SK.ph='ready'; SK.t=3.5; SK.win=''; skFeed('Race to '+tg+' clays. Go to your box!'); return; }
+  if(k==='x'){ if(!SK.race) return; SK.race=false; SK.ph='idle'; SK.t=2; SK.rot=0; skFeed('Race stopped'); return; }
+  if(k==='h'){ const c=SK.cl.find(q=>q.id===a); if(!c||c.by) return; const t=gt-c.t0; if(t<0||skPos(c,t).z<-5) return; if(SK.box.indexOf(id)<0) return;
+    c.by=id; if(SK.race&&SK.ph!=='won'){ SK.sc[id]=(SK.sc[id]||0)+1; skFeed(skName(id)+' +1'); if(SK.sc[id]>=SK.tg){ SK.ph='won'; SK.t=7; SK.win=skName(id); SK.winId=id; } } return; }
+}
+function skFeed(t){ SK.feed.unshift({t,at:gt}); SK.feed.length=Math.min(SK.feed.length,5); }
+// the order clays come in at each station: high house, low house, then a double
+const SK_SET=['h','l','d'];
+function skTick(dt){ if(!SK.on) return; const auth=skAuth();
+  SK.pull=Math.max(0,SK.pull-dt); SK.msgT=Math.max(0,SK.msgT-dt);
+  // drop clays that have landed (or broke) a while ago
+  SK.cl=SK.cl.filter(c=>{ const t=gt-c.t0; return t<7&&(skPos(c,Math.max(0,t-1)).z>0||(c.by&&t<1.5)); });
+  if(auth){ SK.t-=dt; const busy=SK.cl.some(c=>!c.by&&skPos(c,gt-c.t0).z>0);
+    if(SK.ph==='idle'){ if(SK.box.some(Boolean)&&!busy&&SK.t<=0){ skThrow(SK_SET[SK.i%3]); SK.i++; SK.t=rand(3.2,4.2); } }
+    else if(SK.ph==='ready'){ if(SK.t<=0){ SK.ph='race'; SK.t=.6; } }
+    else if(SK.ph==='race'){ if(!busy&&SK.t<=0){ if(SK.i>0&&SK.i%3===0&&SK.lastSet!==SK.i){ SK.lastSet=SK.i; SK.rot=(SK.rot+1)%8; skFeed('Everyone moves to the next station'); SK.t=2.4; SK.ph='move'; }
+      else { skThrow(SK_SET[SK.i%3]); SK.i++; SK.t=rand(2.4,3.6); } } }
+    else if(SK.ph==='move'){ if(SK.t<=0){ SK.ph='race'; SK.t=rand(.3,1.2); } }
+    else if(SK.ph==='won'){ SK.cl.forEach(c=>c.by=c.by||'x'); if(SK.t<=0){ SK.ph='idle'; SK.race=false; SK.rot=0; SK.i=0; SK.t=3; } }
+  }
+  // keep the gun full; you only get the shots a real round allows for each throw
+  const p=player; if(p&&p.alive){ p.ammo=p.C.mag; if(p.reloadT>0) p.reloadT=0; p.gren=0; p.smoke=0;
+    const b=skMyBox(); if(b>=0){ const s=skStation(b); p.x=s.x; p.y=s.y; p.vx=p.vy=0; p.sprint=false; proneOn=false; }
+  }
+}
+function skCanFire(){ const p=player; if(skMyBox()<0){ skSay('Step into a box (F) to shoot'); return false; }
+  if(SK.ph==='won'||SK.ph==='ready'||SK.ph==='move') return false;
+  if(SK.shots<=0){ skSay(SK.cl.some(skLive)?'No shots left for this throw':'Wait for the clay'); return false; } return !!p; }
+function skShot(){ SK.shots=Math.max(0,SK.shots-1); }
+function skSay(t){ SK.msg=t; SK.msgT=1.4; }
+
+/* ---- keys: F joins or leaves a box, or opens the board ---- */
+function skNearBox(){ let best=-1, bd=1e9; for(let i=0;i<8;i++){ const s=SK_ST[(i+SK.rot)%8], d=Math.hypot(player.x-s.x,player.y-s.y); if(d<44&&d<bd){ bd=d; best=i; } } return best; }
+function skNearBoard(){ return Math.hypot(player.x-SK_BOARD.x,player.y-SK_BOARD.y)<70; }
+function skKey(code){
+  if(code==='KeyF'){ const mine=skMyBox(); if(mine>=0){ skAct('b',-1); return true; }
+    if(skNearBoard()){ skBoardOpen(true); return true; }
+    const b=skNearBox(); if(b>=0){ if(SK.box[b]) skSay('That box is taken'); else skAct('b',b); return true; }
+    return true; }
+  if(code==='KeyG'||code==='KeyT'||code==='KeyX'||code==='KeyN') return true;
+  return false; }
+function skGun(w){ if(w&&SK_GUNS.some(g=>g[0]===w)){ SK.gun=w; settings.skGun=w; saveSettings(); }
+  const p=player; if(!p) return; const lo=settings.loadouts[settings.active]||{}; const Wp=WEAPONS[SK.gun];
+  setLoadout(p,{wpn:SK.gun,opt:Wp.optics[0],att:{},fin:lo.wpn===SK.gun?lo.fin:'std',leth:'frag',tac:'smoke'});
+  p.C.range=Math.max(p.C.range,1200); p.C.gren=0; p.C.smoke=0; p.gren=p.smoke=0; p.ammo=p.C.mag; p.reloadT=0; buildVM(p); p.drawT=0; }
+
+/* ---- the range board ---- */
+function skBoardOpen(v){ SK.board=v; let el=$('skBoard');
+  if(!v){ if(el) el.hidden=true; if(state==='play') lockMouse(); return; }
+  if(!el){ el=document.createElement('div'); el.id='skBoard'; document.body.appendChild(el);
+    el.addEventListener('click',e=>{ const t=e.target.closest('button'); if(!t) { if(e.target===el) skBoardOpen(false); return; }
+      if(t.dataset.tg) SK.pickTg=+t.dataset.tg; else if(t.dataset.gun) skGun(t.dataset.gun); else if(t.dataset.go==='start') skAct('s',SK.pickTg||10);
+      else if(t.dataset.go==='stop') skAct('x',0); else if(t.dataset.go==='close') skBoardOpen(false); skBoardRender(); }); }
+  el.hidden=false; try{ document.exitPointerLock(); }catch(e){} skBoardRender(); }
+function skBoardRender(){ const el=$('skBoard'); if(!el||el.hidden) return; const tg=SK.pickTg||SK.tg||10, inBox=SK.box.filter(Boolean);
+  const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const html=`<div class="skp"><div class="skh"><b>RANGE BOARD</b><button data-go="close">Close ✕</button></div>
+  <div class="skl">FIRST TO</div><div class="skrow">${SK_TARGETS.map(n=>`<button data-tg="${n}" class="${n===tg?'sel':''}">${n} clays</button>`).join('')}</div>
+  <div class="skl">YOUR SHOTGUN</div><div class="skrow">${SK_GUNS.map(([w,n])=>`<button data-gun="${w}" class="${w===SK.gun?'sel':''}">${esc(n)}</button>`).join('')}</div>
+  <div class="skl">IN THE BOXES</div><div class="skin">${inBox.length?inBox.map(id=>esc(skName(id))).join(' · '):'Nobody yet: walk into a box and press F'}</div>
+  <div class="skrow">${SK.race?`<button data-go="stop" class="warn">Stop the race</button>`:`<button data-go="start" class="go" ${inBox.length?'':'disabled'}>Start race</button>`}</div>
+  <div class="skn">Everyone in a box when the race starts takes part. You get one shot at a single and two at a double. The first person to break a clay gets the point, and everyone moves round one station after each set.</div></div>`; if(el._h!==html){ el._h=html; el.innerHTML=html; } }
+
+/* ---- 3D: clays, station numbers ---- */
+function skSigns(){ for(const s of SK.signs) scene.remove(s); SK.signs=[]; if(!SK.on) return;
+  const mk=(txt,x,y,z,w,h,bg)=>{ const cw=Math.max(128,Math.round(w/h*64)), cv=document.createElement('canvas'); cv.width=cw; cv.height=64; const c=cv.getContext('2d'); c.fillStyle=bg; c.fillRect(0,0,cw,64);
+    c.fillStyle='#fff'; c.font='bold 38px sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText(txt,cw/2,34,cw-10);
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),depthWrite:false})); sp.scale.set(w,h,1); sp.position.set(x,z,y); scene.add(sp); SK.signs.push(sp); };
+  for(const s of SK_ST){ const dx=1300-s.x, dy=1150-s.y, back=s.n===8?'s':Math.abs(dx)>Math.abs(dy)?(dx>0?'w':'e'):(dy>0?'s':'n');
+    const bx=back==='w'?s.x-30:back==='e'?s.x+32:s.x, by=back==='n'?s.y-30:back==='s'?s.y+32:s.y; mk(String(s.n),bx,by,38,14,7,'#2f5a34'); }
+  mk('HIGH',876,1150,122,30,15,'#2f5a34'); mk('LOW',1720,1150,62,26,13,'#2f5a34'); mk('RANGE BOARD',SK_BOARD.x,SK_BOARD.y,70,60,12,'#7a5634'); }
+function skVis(){ if(!SK.on) return; const live=SK.cl.filter(c=>{ const t=gt-c.t0; return t>=0&&!c.by&&!c.pb&&skPos(c,t).z>-2; });
+  while(SK.meshes.length<live.length){ const m=new THREE.Mesh(new THREE.CylinderGeometry(4.2,4.2,1.4,14),new THREE.MeshLambertMaterial({color:0xe2621a})); scene.add(m); SK.meshes.push(m); }
+  SK.meshes.forEach((m,i)=>{ const c=live[i]; m.visible=!!c; if(!c) return; const t=gt-c.t0, p=skPos(c,t); m.position.set(p.x,Math.max(p.z,.7),p.y); m.rotation.set(.25*Math.sin(t*3),t*14,.18); }); }
+function skLeave(){ for(const m of SK.meshes) scene.remove(m); SK.meshes=[]; for(const s of SK.signs) scene.remove(s); SK.signs=[]; skBoardOpen(false); const h=$('skHud'); if(h) h.remove(); SK.on=false; document.body.classList.remove('skon'); }
+function skStart(){ skReset(); SK.on=true; document.body.classList.add('skon'); try{ const nm=netName(); if(nm) player.name=nm; }catch(e){} skGun(); skSigns(); SK.t=1; player.a=-Math.PI/2; player.pitch=.05; }
+
+/* ---- HUD ---- */
+function skHud(){ let el=$('skHud'); if(!el){ el=document.createElement('div'); el.id='skHud'; $('hud').appendChild(el); }
+  const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const b=skMyBox(), me=skId(); let h='';
+  if(SK.race||SK.ph==='won'){ const rows=Object.keys(SK.sc).map(id=>[id,SK.sc[id]]).sort((a,c)=>c[1]-a[1]);
+    h+=`<div class="skbox"><b>SKEET RACE · FIRST TO ${SK.tg}</b>${rows.map(([id,n])=>`<div class="${id===me?'me':''}"><span>${esc(skName(id))}</span><i style="width:${Math.min(100,n/SK.tg*100)}%"></i><em>${n}</em></div>`).join('')}</div>`; }
+  else h+=`<div class="skbox"><b>SKEET FIELD · PRACTICE</b><div class="skt">${SK.box.some(Boolean)?'Clays are being thrown for everyone in a box.':'Walk into a box and press F to start shooting.'} Start a race at the range board.</div></div>`;
+  if(b>=0){ const st=skStation(b); h+=`<div class="skbox"><b>STATION ${st.n}</b><div class="skt">Shots for this throw: ${'●'.repeat(SK.shots)}${'○'.repeat(Math.max(0,(SK.lastKind==='d'?2:1)-SK.shots))}</div></div>`; }
+  for(const f of SK.feed) if(gt-f.at<5) h+=`<div class="skfeed">${esc(f.t)}</div>`;
+  let pm=''; if(SK.ph==='won') pm=`<div class="skwin">${esc(SK.win)} WINS</div>`;
+  else if(SK.ph==='ready') pm=`<div class="skbig">GET READY · ${Math.max(1,Math.ceil(SK.t))}</div>`;
+  else if(SK.pull>0&&b>=0) pm=`<div class="skbig">${SK.lastKind==='d'?'PULL! DOUBLE':SK.lastKind==='h'?'PULL! HIGH HOUSE':'PULL! LOW HOUSE'}</div>`;
+  else if(SK.msgT>0) pm=`<div class="skpm">${esc(SK.msg)}</div>`;
+  else if(b>=0) pm=`<div class="skpm"><b>F</b> Leave the box</div>`;
+  else if(skNearBoard()) pm=`<div class="skpm"><b>F</b> Range board: start a race, pick your shotgun</div>`;
+  else { const n=skNearBox(); if(n>=0) pm=`<div class="skpm">${SK.box[n]?'Box taken by '+esc(skName(SK.box[n])):'<b>F</b> Step into box '+SK_ST[(n+SK.rot)%8].n}</div>`; }
+  h+=pm; if(el.innerHTML!==h) el.innerHTML=h; if(SK.board) skBoardRender(); }
+function skMini(c,w,h){ c.setTransform(1,0,0,1,0,0); c.clearRect(0,0,w,h); c.fillStyle='rgba(40,60,28,.85)'; c.fillRect(0,0,w,h);
+  const s=Math.min(w/1000,h/600), ox=w/2-1300*s, oy=h/2-1380*s, X=x=>ox+x*s, Y=y=>oy+y*s;
+  c.strokeStyle='#bdb9ae'; c.lineWidth=3; c.beginPath(); c.arc(X(1300),Y(1150),346*s,0,Math.PI); c.stroke();
+  c.fillStyle='#e8e6de'; c.fillRect(X(836),Y(1105),80*s,90*s); c.fillRect(X(1684),Y(1110),72*s,80*s);
+  for(let i=0;i<8;i++){ const st=SK_ST[(i+SK.rot)%8]; c.fillStyle=SK.box[i]?(SK.box[i]===skId()?'#f0c04a':'#7fd36a'):'#8d897e'; c.fillRect(X(st.x)-5,Y(st.y)-5,10,10); }
+  for(const cl of SK.cl){ if(cl.by||cl.pb) continue; const p=skPos(cl,gt-cl.t0); if(p.z<0) continue; c.fillStyle='#ff7a2a'; c.beginPath(); c.arc(X(p.x),Y(p.y),3,0,TAU); c.fill(); }
+  c.fillStyle='#7a5634'; c.fillRect(X(SK_BOARD.x)-8,Y(SK_BOARD.y)-3,16,6);
+  if(player){ c.fillStyle='#fff'; c.beginPath(); c.arc(X(player.x),Y(player.y),4,0,TAU); c.fill(); } }
+
+/* ---- online ---- */
+function skSnap(){ return {ph:SK.ph,t:Math.round(SK.t*10),r:SK.rot,i:SK.i,tg:SK.tg,ra:SK.race?1:0,b:SK.box.slice(),sc:Object.keys(SK.sc).map(id=>[id,SK.sc[id],skName(id).slice(0,20)]),
+  c:SK.cl.map(c=>[c.id,c.h,Math.round((gt-c.t0)*100),c.by||'',c.dbl?1:0]),w:SK.win||'',lp:SK.lastKind||''}; }
+function skApplySnap(q){ if(!q||typeof q!=='object'||skAuth()) return; const okId=x=>typeof x==='string'&&x.length<24;
+  if(typeof q.ph==='string') SK.ph=q.ph; SK.t=(+q.t||0)/10; SK.rot=(+q.r|0)&7; SK.i=+q.i|0; SK.tg=SK_TARGETS.includes(q.tg)?q.tg:10; SK.race=!!q.ra; SK.win=String(q.w||'').slice(0,24);
+  if(Array.isArray(q.b)&&q.b.length===8) SK.box=q.b.map(x=>okId(x)?x:'');
+  if(Array.isArray(q.sc)){ const prev=SK.sc; SK.sc={}; for(const r of q.sc) if(Array.isArray(r)&&okId(r[0])){ SK.sc[r[0]]=+r[1]|0; SK.nm[r[0]]=String(r[2]||'').slice(0,20); if(SK.race&&prev[r[0]]!==undefined&&SK.sc[r[0]]>prev[r[0]]) skFeed((r[0]===skId()?'You':SK.nm[r[0]])+' +1'); } }
+  if(Array.isArray(q.c)){ const seen=new Set();
+    for(const r of q.c){ if(!Array.isArray(r)) continue; const id=+r[0]|0; seen.add(id); let c=SK.cl.find(x=>x.id===id);
+      if(!c){ c={id,h:r[1]==='l'?'l':'h',t0:gt-(+r[2]||0)/100,by:'',dbl:!!r[4]}; SK.cl.push(c); if((+r[2]||0)<100){ try{ sfxWhoosh(SK_P[c.h].o.x,SK_P[c.h].o.y,false); }catch(e){} } if(id>(SK.lastPullId||0)){ SK.lastPullId=id; if((+r[2]||0)<150){ SK.pull=1.2; SK.lastKind=c.dbl?'d':c.h; skShotsFor(SK.lastKind); } } }
+      if(okId(r[3])&&r[3]&&!c.by){ c.by=r[3]; if(r[3]!==skId()&&!c.pb){ const p=skPos(c,gt-c.t0); if(p.z>0) skBreakFx(p); } } }
+    SK.cl=SK.cl.filter(c=>seen.has(c.id)); } }
+
 /* ---- online: vehicles ---- */
 function wzPresVh(p){ const v=p&&p.veh; return v?[v.id,p.seat,Math.round(NX(v.x)),Math.round(v.y),Math.round(NA(v.a)*100),Math.round(v.spd||0),Math.round(v.z),Math.round((v.p||0)*100),Math.round(NA(v.tt==null?v.a:v.tt)*100),Math.round((v.te||0)*100),Math.round((v.roll||0)*100*net.side),Math.round((v.col||0)*100)]:null; }
 function wzPeerVeh(u,vh){ if(u.veh&&(!Array.isArray(vh)||BR.veh[vh[0]|0]!==u.veh||u.seat!==(vh[1]|0))){ if(u.veh.seats[u.seat]===u) u.veh.seats[u.seat]=null; u.veh=null; }
@@ -8175,7 +8420,7 @@ function feedMsg(text){ if(attract) return; feed.unshift({html:`<span class="w">
    as their squad. When the leader starts, they publish a fresh private room key and everyone in
    the squad follows them into it. Presence from others is untrusted: ids and keys are checked
    against strict patterns and names only ever reach the page as text. */
-const ID_RE=/^[a-z0-9]{8}$/, MODES=['front','zombies','br','warzone','surv','navy','duel','mole'], SQ_MAX=8;
+const ID_RE=/^[a-z0-9]{8}$/, MODES=['front','zombies','br','warzone','surv','navy','duel','mole','skeet'], SQ_MAX=8;
 const soc={s:'lobby',sq:null,inv:[],go:null,rk:null,m:null,seenGo:0,noInv:new Set(),lostT:0,vs:false};
 // versus: leader on West, then the others alternate East / West in a fixed order everyone computes the same way
 function sqTeams(sq){ const t={}; if(!sq) return t; const rest=sq.mem.filter(m=>m!==sq.lead).map(m=>m.id).sort(); t[sq.lead?sq.lead.id:settings.uid]=1; rest.forEach((id,i)=>t[id]=i%2?1:-1); return t; }
@@ -8197,7 +8442,7 @@ const nregOwner=n=>{ const v=settings.nreg[unKey(n)]; return v?v[0]:null; };
 if(settings.uname) nregPut(settings.uname,settings.uid);
 const isFriend=id=>settings.friends.some(f=>f.id===id);
 const newUid=()=>Array.from({length:8},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.random()*31|0]).join('');
-const GAME_VER=71;
+const GAME_VER=72;
 let soLegacy=0, soMine=0;
 function lobbyPeers(){ let ps=[]; try{ ps=roomApi?roomApi.peers():[]; }catch(e){} const out=new Map(); soLegacy=0; soMine=0;
   for(const p of ps){ if(p.sameTab||p.kind!=='viewer') continue; const q=p.presence;
@@ -8731,7 +8976,7 @@ function netBuildSnap(){
   for(let ci=0;ci<NZ&&zones.length;ci++){ const q=zones[NZi(ci)]; z.push([Math.round(q.cap*net.side),q.owner*net.side,net.side===1?q.bc:q.rc,net.side===1?q.rc:q.bc]); }
   const hum=(BR.on||WZ.on)?units.filter(q=>(q.isPlayer||q.human)&&q.alive):null, near=u=>!(BR.on||WZ.on)||u.alive&&hum.some(h=>Math.hypot(h.x-u.x,h.y-u.y)<(WZ.on?3600:4200)), bcap=WZ.on?72:38;
   for(const u of units) if(u.bot&&!u.remote&&near(u)&&b.length<bcap) b.push([+u.nid.slice(1),Math.round(NX(u.x)),Math.round(u.y),Math.round(NA(u.a)*100),netFlags(u),WKEYS.indexOf(u.wpn),OKEYS.indexOf(u.opt),u.team*net.side,u.zombie?(u.runner?1:0):u.ni|0,Math.round((u.ai.pitch||0)*100),u.shotN||0,Math.round(u.z)]);
-  const sn={t:net.side===1?[tickets[1],tickets[-1]]:[tickets[-1],tickets[1]],z,b}; if(ZM.on) Object.assign(sn,zmSnap()); if(BR.on) sn.br=brSnap(); if(WZ.on) sn.wv=wzSnap(); if(NV.on) sn.nv=nvSnap(); if(SV.on&&SV.cz) sn.sv=svSnap(); if(ML.on) sn.ml=mlSnap(); if(net.en) sn.en=net.en; return sn;
+  const sn={t:net.side===1?[tickets[1],tickets[-1]]:[tickets[-1],tickets[1]],z,b}; if(ZM.on) Object.assign(sn,zmSnap()); if(BR.on) sn.br=brSnap(); if(WZ.on) sn.wv=wzSnap(); if(NV.on) sn.nv=nvSnap(); if(SV.on&&SV.cz) sn.sv=svSnap(); if(ML.on) sn.ml=mlSnap(); if(SK.on) sn.sk=skSnap(); if(net.en) sn.en=net.en; return sn;
 }
 function netPublish(){
   if(!net.room) return;
@@ -8802,6 +9047,7 @@ function netHandle(e,srcU){
   const T=e[1];
   if(T==='mc'){ mcNet(e,srcU); return; }
   if(T==='ml'){ mlNet(e,srcU); return; }
+  if(T==='sk'){ skNet(e,srcU); return; }
   if(T==='h'){ const dmg=e[3]; if(!fin(dmg)) return; const src=unitByNid(e[6])||srcU, d=clamp(dmg,0,300);
     if(e[2]===net.myId&&player) damage(player,d,src,safeTag(e[5]),!!e[4]);
     else if(net.host){ const b=unitByNid(e[2]); if(b&&b.bot&&!b.remote) damage(b,d,src,safeTag(e[5]),!!e[4]); } }
@@ -8844,9 +9090,9 @@ function netApplySnap(sn){
       if(!u){ u=newUnit(tm,false,CALLSIGNS[Math.abs(e[8]|0)%1000%CALLSIGNS.length]+((e[8]|0)>=1000?' '+['','II','III','IV'][Math.min(3,(e[8]|0)/1000|0)]:''),'rifle'); Object.assign(u,{bot:true,remote:true,nid,ni:e[8]|0}); if(e[5]===-1&&ZM.on) zmZombieize(u,e[8]===1); else if(BR.on){ u.vk='-1'; u.vis=makeSoldier('-1'); u.name=CALLSIGNS[Math.abs(e[8]|0)%CALLSIGNS.length]; } else u.vis=makeSoldier(tm); u.vis.g.visible=false; units.push(u); }
       netApplyState(u,[e[1],e[2],e[3],e[9],100,e[4],e[5],e[6],e[10],fin(e[11])?e[11]:0]); }
     for(const u of units.slice()) if(u.bot&&u.remote&&!ids.has(u.nid)) removeUnit(u); }
-  if(ZM.on) zmApplySnap(sn.zm,sn.pu); if(BR.on) brApplySnap(sn.br); if(WZ.on) wzApplySnap(sn.wv); if(NV.on) nvApplySnap(sn.nv); if(SV.on) svApplySnap(sn.sv); if(ML.on) mlApplySnap(sn.ml);
+  if(ZM.on) zmApplySnap(sn.zm,sn.pu); if(BR.on) brApplySnap(sn.br); if(WZ.on) wzApplySnap(sn.wv); if(NV.on) nvApplySnap(sn.nv); if(SV.on) svApplySnap(sn.sv); if(ML.on) mlApplySnap(sn.ml); if(SK.on) skApplySnap(sn.sk);
   net.gotSn=true;
-  if(!ML.on&&(sn.en===1||sn.en===-1)&&state!=='end') endGame(sn.en*net.side===1);
+  if(!ML.on&&!SK.on&&(sn.en===1||sn.en===-1)&&state!=='end') endGame(sn.en*net.side===1);
 }
 const PARTY_COL='#3ddc6a';
 function partyIds(){ try{ const sq=squadInfo(); return new Set(sq?sq.mem.filter(m=>!m.me).map(m=>m.id):[]); }catch(e){ return new Set(); } }
@@ -8872,7 +9118,7 @@ function netHostCheck(){
 }
 function netBalance(){ // bots fill whatever the humans don't
   for(const T of [1,-1]){
-    const humans=units.filter(u=>u.team===T&&(u.isPlayer||u.human)).length, bots=units.filter(u=>u.team===T&&u.bot&&!u.remote), want=DU.on?0:ML.on?(T===1&&!ML.dealt?Math.max(0,8-humans):T===1?bots.length:0):Math.max(0,net.w[2]-humans);
+    const humans=units.filter(u=>u.team===T&&(u.isPlayer||u.human)).length, bots=units.filter(u=>u.team===T&&u.bot&&!u.remote), want=(DU.on||SK.on)?0:ML.on?(T===1&&!ML.dealt?Math.max(0,8-humans):T===1?bots.length:0):Math.max(0,net.w[2]-humans);
     if(bots.length>want){ removeUnit(bots.find(b=>!b.alive)||bots[bots.length-1]); makeSquads(); }
     else if(bots.length<want){ const used=new Set(units.map(u=>u.name)), nm=CALLSIGNS.find(n=>!used.has(n))||CALLSIGNS[Math.random()*CALLSIGNS.length|0];
       const b=mkBot(T,nm); b.vis=makeSoldier(T); b.vis.g.visible=false; setVisGun(b); b.respawnT=1; units.push(b); makeSquads(); }
@@ -8907,7 +9153,7 @@ function frame(now){
   fpsTick(now);
   const dt=Math.min(.033,(now-last)/1000); last=now; sfxN=0; sfxFrame++; try{ gpPoll(dt); }catch(e){} try{ rangeTick(dt); specTick(); dcTick(dt); }catch(e){ console.error(e); }
   if(MENU_STATES.includes(state)){ updateLobby(dt); renderLobby(); octx.setTransform(1,0,0,1,0,0); octx.clearRect(0,0,ov.width,ov.height); }
-  else { if(state==='play'||state==='dead'||state==='pick'||(state==='paused'&&net.on)) update(dt); updateCamera(dt); sync3D(dt); mlVis(); render(); drawOverlay(); hud(); }
+  else { if(state==='play'||state==='dead'||state==='pick'||(state==='paused'&&net.on)) update(dt); updateCamera(dt); sync3D(dt); mlVis(); skVis(); render(); drawOverlay(); hud(); }
   if(net.on) netTick(dt);
   requestAnimationFrame(frame);
 }

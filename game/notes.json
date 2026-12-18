@@ -1,5 +1,17 @@
 [
  {
+  "version": 72,
+  "title": "New mode: Skeet",
+  "notes": [
+   "New Party & fun mode: Skeet. A real skeet field with 8 shooting boxes, a high house and a low house",
+   "Walk into a box and press F: clays are thrown for everyone in a box (high, low, then a double)",
+   "Range board: start a race to 5, 10, 15 or 25 clays. First to break a clay gets the point",
+   "Everyone moves round one station after each set, like a real round",
+   "Shotguns only (870, M1014 or AA-12), one shot for a single and two for a double",
+   "The field never closes, so hang out with friends as long as you like"
+  ]
+ },
+ {
   "version": 71,
   "title": "New mode: Mole",
   "notes": [
