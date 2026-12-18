@@ -1,5 +1,12 @@
 [
  {
+  "version": 65,
+  "title": "Scope hit marker fix",
+  "notes": [
+   "The hit marker now lines up with the scope's reticle while you're aiming through a scope, instead of sitting off to the side"
+  ]
+ },
+ {
   "version": 64,
   "title": "Better animations",
   "notes": [

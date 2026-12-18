@@ -3705,12 +3705,12 @@ function sync3D(dt){
     if(p.add) na++; else nn++; }
   for(const [ps,c] of [[psA,na],[psN,nn]]){ ps.g.setDrawRange(0,c); for(const a of ['position','pcol','alpha','size']) ps.g.attributes[a].needsUpdate=true; }
 }
-const _lc=new THREE.Vector3(), _le=new THREE.Vector3(); let scopeOn=false;
+const _lc=new THREE.Vector3(), _le=new THREE.Vector3(); let scopeOn=false, scopeX=0, scopeY=0;
 function updateLens(){ scopeOn=false; const ud=vm&&vm.userData, L=ud&&ud.lens; if(!L||!vm.visible||!player||!player.alive||state!=='play') return;
   vm.updateMatrixWorld(true); _lc.setFromMatrixPosition(L.matrixWorld); _le.set(L.userData.r,0,0); L.localToWorld(_le);
   _lc.project(vmCam); _le.project(vmCam); const cx=(_lc.x+1)/2*VW, cy=(_lc.y+1)/2*VH, r=Math.hypot((_le.x+1)/2*VW-cx,(_le.y+1)/2*VH-cy);
   lensMat.uniforms.center.value.set(cx*PR,cy*PR); lensMat.uniforms.size.value=Math.max(1,2*r*PR);
-  scopeOn=adsT>.35&&r>4; lensMat.uniforms.uOn.value=scopeOn?1:0;
+  scopeOn=adsT>.35&&r>4; lensMat.uniforms.uOn.value=scopeOn?1:0; scopeX=cx; scopeY=VH-cy;
   if(scopeOn){ const f=(VH/2)/Math.tan(camera.fov*Math.PI/360); scopeCam.fov=2*Math.atan((r/f)/player.C.O.mag)*180/Math.PI;
     scopeCam.position.copy(camera.position); scopeCam.quaternion.copy(camera.quaternion); scopeCam.updateProjectionMatrix(); } }
 let shF=0;
@@ -3767,7 +3767,7 @@ function drawOverlay(){
   if(ZM.on||BR.on||dnOn()) zmOverlay(c,cx,cy);
   if((BR.on||WZ.on)&&player.veh) vehOverlay(c,cx,cy);
   drawElim(c,cx,cy);
-  if(hitMark>0){ c.strokeStyle=hitKill?'rgba(255,90,60,.95)':hitHead?'rgba(255,214,90,.95)':'rgba(255,255,255,.95)'; c.lineWidth=2.5; const s=9;
+  if(hitMark>0){ c.strokeStyle=hitKill?'rgba(255,90,60,.95)':hitHead?'rgba(255,214,90,.95)':'rgba(255,255,255,.95)'; c.lineWidth=2.5; const s=9, cx=scopeOn?scopeX:VW/2, cy=scopeOn?scopeY:VH/2;
     c.beginPath(); c.moveTo(cx-s-7,cy-s-7); c.lineTo(cx-s,cy-s); c.moveTo(cx+s+7,cy-s-7); c.lineTo(cx+s,cy-s); c.moveTo(cx-s-7,cy+s+7); c.lineTo(cx-s,cy+s); c.moveTo(cx+s+7,cy+s+7); c.lineTo(cx+s,cy+s); c.stroke(); }
   for(const h of hitDirs){ const rel=angDiff(player.a,h.a); c.strokeStyle=`rgba(255,60,40,${h.t*.85})`; c.lineWidth=7; c.beginPath(); c.arc(cx,cy,130,rel-Math.PI/2-.3,rel-Math.PI/2+.3); c.stroke();
     // edge glow on the side the shot came from
@@ -7746,7 +7746,7 @@ const nregOwner=n=>{ const v=settings.nreg[unKey(n)]; return v?v[0]:null; };
 if(settings.uname) nregPut(settings.uname,settings.uid);
 const isFriend=id=>settings.friends.some(f=>f.id===id);
 const newUid=()=>Array.from({length:8},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.random()*31|0]).join('');
-const GAME_VER=64;
+const GAME_VER=65;
 let soLegacy=0, soMine=0;
 function lobbyPeers(){ let ps=[]; try{ ps=roomApi?roomApi.peers():[]; }catch(e){} const out=new Map(); soLegacy=0; soMine=0;
   for(const p of ps){ if(p.sameTab||p.kind!=='viewer') continue; const q=p.presence;
