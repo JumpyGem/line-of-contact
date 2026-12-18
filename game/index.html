@@ -7746,7 +7746,7 @@ const nregOwner=n=>{ const v=settings.nreg[unKey(n)]; return v?v[0]:null; };
 if(settings.uname) nregPut(settings.uname,settings.uid);
 const isFriend=id=>settings.friends.some(f=>f.id===id);
 const newUid=()=>Array.from({length:8},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.random()*31|0]).join('');
-const GAME_VER=66;
+const GAME_VER=67;
 let soLegacy=0, soMine=0;
 function lobbyPeers(){ let ps=[]; try{ ps=roomApi?roomApi.peers():[]; }catch(e){} const out=new Map(); soLegacy=0; soMine=0;
   for(const p of ps){ if(p.sameTab||p.kind!=='viewer') continue; const q=p.presence;
@@ -7964,7 +7964,7 @@ const LOC_RELAY_URL=''; // the Worker address, e.g. https://loc-relay.NAME.worke
 const RELAY={st:'none',cfg:null,t:0,used:false};
 // our own connection server (a Cloudflare Worker, see server/worker.js). The web version uses the site it was loaded
 // from; the downloaded game uses LOC_SIGNAL. If it can't be reached the game falls back to the public PeerJS server.
-const LOC_SIGNAL=''; // e.g. line-of-contact.NAME.workers.dev
+const LOC_SIGNAL='line-of-contact.bramblestar2022.workers.dev';
 const SIG={fb:false,tries:0};
 function sigHost(){ if(SIG.fb) return ''; return window.LOC_SIGNAL||LOC_SIGNAL||(location.protocol==='https:'&&/\.workers\.dev$/.test(location.hostname)?location.hostname:''); }
 function sigOpts(){ const h=sigHost(); if(!h) return {}; const m=/^([^:\/]+)(?::(\d+))?/.exec(h.replace(/^\w+:\/\//,'')); if(!m) return {};

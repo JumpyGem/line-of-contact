@@ -1,5 +1,13 @@
 [
  {
+  "version": 67,
+  "title": "Play with browser players",
+  "notes": [
+   "The downloaded game now uses the game's own connection server, so desktop and browser players can friend, squad up and play together",
+   "Browser version: line-of-contact.bramblestar2022.workers.dev"
+  ]
+ },
+ {
   "version": 66,
   "title": "Web version ready",
   "notes": [
