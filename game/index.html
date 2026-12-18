@@ -9014,7 +9014,7 @@ const nregOwner=n=>{ const v=settings.nreg[unKey(n)]; return v?v[0]:null; };
 if(settings.uname) nregPut(settings.uname,settings.uid);
 const isFriend=id=>settings.friends.some(f=>f.id===id);
 const newUid=()=>Array.from({length:8},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.random()*31|0]).join('');
-const GAME_VER=73;
+const GAME_VER=74;
 let soLegacy=0, soMine=0;
 function lobbyPeers(){ let ps=[]; try{ ps=roomApi?roomApi.peers():[]; }catch(e){} const out=new Map(); soLegacy=0; soMine=0;
   for(const p of ps){ if(p.sameTab||p.kind!=='viewer') continue; const q=p.presence;
@@ -9256,7 +9256,7 @@ function relayNote(){ if(!RELAY.used) return ''; const st=RELAY.st;
 /* ---------- IP hiding: online play through our Cloudflare Worker ----------
    RelayPeer stands in for a PeerJS Peer (same events and calls), but instead of connecting player to player
    it keeps one connection to the Worker, which passes every message on. Other players only ever see
-   Cloudflare's address, never your IP. Voice goes the same way: compressed 16 kHz audio, sent only while
+   Cloudflare's address, never your IP. Voice goes the same way: Opus-compressed 48 kHz audio, sent only while
    you're talking. */
 function rlEm(o){ const h={}; o.on=(e,f)=>{ (h[e]=h[e]||[]).push(f); return o; }; o.off=(e,f)=>{ const l=h[e]; if(l){ const i=l.indexOf(f); if(i>=0) l.splice(i,1); } return o; };
   o.emit=(e,...a)=>{ for(const f of (h[e]||[]).slice()) try{ f(...a); }catch(err){ console.error(err); } }; return o; }
@@ -9264,26 +9264,51 @@ const rlId=()=>Math.random().toString(36).slice(2,10)+(Date.now()%1e6).toString(
 // mu-law: 8 bits per sample, the classic telephone format
 function rlMuEnc(x){ let s=Math.max(-1,Math.min(1,x))*32635, sg=s<0?0x80:0; s=Math.abs(s)+132; let e=7; for(let m=0x4000;(s&m)===0&&e>0;e--,m>>=1); return ~(sg|(e<<4)|((s>>(e+3))&15))&255; }
 function rlMuDec(u){ u=~u&255; const sg=u&0x80, e=(u>>4)&7, m=u&15; const s=(((m<<3)+132)<<e)-132; return (sg?-s:s)/32768; }
-const RL_CAP=new Map(); // one microphone capture per stream, shared by every call that sends it
-function rlCapture(stream,fn){ let C=RL_CAP.get(stream);
-  if(!C){ C={subs:new Set()}; try{ const ac=new (window.AudioContext||window.webkitAudioContext)(), src=ac.createMediaStreamSource(stream), pr=ac.createScriptProcessor(4096,1,1), g=ac.createGain();
-      g.gain.value=0; src.connect(pr); pr.connect(g); g.connect(ac.destination); if(ac.state==='suspended') ac.resume().catch(()=>{});
-      const step=ac.sampleRate/16000, acc=[]; let ph=0;
-      pr.onaudioprocess=e=>{ const x=e.inputBuffer.getChannelData(0);
-        while(ph<x.length){ const a=ph|0, b=Math.min(x.length,Math.max(a+1,(ph+step)|0)); let s=0; for(let i=a;i<b;i++) s+=x[i]; acc.push(s/(b-a)); ph+=step; } ph-=x.length;
-        while(acc.length>=1600){ const ch=acc.splice(0,1600); let pk=0; for(const v of ch) pk=Math.max(pk,Math.abs(v)); if(pk<.004) continue; // silence (or mic muted): send nothing
-          const u=new Uint8Array(1600); for(let i=0;i<1600;i++) u[i]=rlMuEnc(ch[i]); let bin=''; for(let i=0;i<1600;i++) bin+=String.fromCharCode(u[i]); const d=btoa(bin);
-          for(const f of C.subs) try{ f(d); }catch(_){} } };
-      C.stop=()=>{ try{ pr.disconnect(); src.disconnect(); ac.close(); }catch(_){} }; }
-    catch(e){ C.stop=()=>{}; } RL_CAP.set(stream,C); }
-  C.subs.add(fn); return ()=>{ C.subs.delete(fn); if(!C.subs.size){ C.stop(); RL_CAP.delete(stream); } }; }
-function rlPlayer(){ let ac, dest, t=0;
-  try{ ac=new (window.AudioContext||window.webkitAudioContext)(); dest=ac.createMediaStreamDestination(); if(ac.state==='suspended') ac.resume().catch(()=>{}); }catch(e){ return {stream:null,feed(){},stop(){}}; }
+// Opus (the codec Discord and WebRTC use) through the browser's own encoder: clear 48 kHz voice at ~32 kbps.
+// mu-law stays as a fallback for browsers without it.
+let RL_OP=false; try{ if(window.isSecureContext&&typeof AudioEncoder==='function'&&typeof AudioDecoder==='function')
+  Promise.all([AudioEncoder.isConfigSupported({codec:'opus',sampleRate:48000,numberOfChannels:1,bitrate:32000}),AudioDecoder.isConfigSupported({codec:'opus',sampleRate:48000,numberOfChannels:1})]).then(r=>{ RL_OP=!!(r[0].supported&&r[1].supported); }).catch(()=>{}); }catch(e){}
+function rlB64(u){ let bin=''; for(let i=0;i<u.length;i+=8192) bin+=String.fromCharCode.apply(null,u.subarray(i,i+8192)); return btoa(bin); }
+const RL_CAP=new Map(); // one microphone capture per stream and format, shared by every call that sends it
+function rlCapture(stream,fn,opus){ const key=stream; let M=RL_CAP.get(key); if(!M){ M={}; RL_CAP.set(key,M); } const mode=opus?'o':'m'; let C=M[mode];
+  if(!C){ C={subs:new Set()}; try{ let ac; try{ ac=new (window.AudioContext||window.webkitAudioContext)(opus?{sampleRate:48000}:undefined); }catch(_){ ac=new (window.AudioContext||window.webkitAudioContext)(); }
+      const src=ac.createMediaStreamSource(stream), pr=ac.createScriptProcessor(2048,1,1), g=ac.createGain();
+      g.gain.value=0; if(opus) src.connect(pr); else { const lp=ac.createBiquadFilter(), lp2=ac.createBiquadFilter(); lp.type=lp2.type='lowpass'; lp.frequency.value=lp2.frequency.value=6800; src.connect(lp); lp.connect(lp2); lp2.connect(pr); } pr.connect(g); g.connect(ac.destination); if(ac.state==='suspended') ac.resume().catch(()=>{});
+      const send=d=>{ for(const f of C.subs) try{ f(d); }catch(_){} };
+      if(opus){ // 20 ms Opus frames, five to a message; a short hangover keeps word endings
+        let ts=0, fr=[], ft=0, loudT=-1e9, rs=48000/ac.sampleRate, rph=0, last=0;
+        const flush=()=>{ clearTimeout(ft); ft=0; if(!fr.length) return; let n=0; for(const u of fr) n+=2+u.length; const o=new Uint8Array(n); let k=0;
+          for(const u of fr){ o[k++]=u.length>>8; o[k++]=u.length&255; o.set(u,k); k+=u.length; } fr=[]; send(rlB64(o)); };
+        const enc=new AudioEncoder({output:ch=>{ const u=new Uint8Array(ch.byteLength); ch.copyTo(u); fr.push(u); if(fr.length>=5) flush(); else if(!ft) ft=setTimeout(flush,120); }, error:()=>{}});
+        try{ enc.configure({codec:'opus',sampleRate:48000,numberOfChannels:1,bitrate:32000,opus:{application:'voip',frameDuration:20000}}); }catch(_){ enc.configure({codec:'opus',sampleRate:48000,numberOfChannels:1,bitrate:32000}); }
+        pr.onaudioprocess=e=>{ const x=e.inputBuffer.getChannelData(0); let pk=0; for(let i=0;i<x.length;i++){ const v=x[i]<0?-x[i]:x[i]; if(v>pk) pk=v; }
+          const now=performance.now(); if(pk>=.004) loudT=now; if(now-loudT>350){ flush(); return; } // silence (or mic muted): send nothing
+          let y=x; if(rs!==1){ const n=Math.floor((x.length-rph)*rs); y=new Float32Array(Math.max(0,n)); for(let i=0;i<y.length;i++){ const t=rph+i/rs, j=t|0, f=t-j; const a0=j<1?last:x[j-1], a1=x[j]; y[i]=a0+(a1-a0)*f; } rph=rph+y.length/rs-x.length; last=x[x.length-1]; }
+          if(!y.length||enc.state!=='configured') return;
+          try{ const ad=new AudioData({format:'f32',sampleRate:48000,numberOfFrames:y.length,numberOfChannels:1,timestamp:ts,data:new Float32Array(y)}); enc.encode(ad); ad.close(); }catch(_){}
+          ts+=Math.round(y.length*1e6/48000); };
+        C.stop=()=>{ try{ pr.disconnect(); src.disconnect(); ac.close(); }catch(_){} try{ enc.close(); }catch(_){} clearTimeout(ft); }; }
+      else { const step=ac.sampleRate/16000, acc=[]; let ph=0;
+        pr.onaudioprocess=e=>{ const x=e.inputBuffer.getChannelData(0);
+          while(ph<x.length){ const a=ph|0, b=Math.min(x.length,Math.max(a+1,(ph+step)|0)); let s=0; for(let i=a;i<b;i++) s+=x[i]; acc.push(s/(b-a)); ph+=step; } ph-=x.length;
+          while(acc.length>=1600){ const ch=acc.splice(0,1600); let pk=0; for(const v of ch) pk=Math.max(pk,Math.abs(v)); if(pk<.004) continue;
+            const u=new Uint8Array(1600); for(let i=0;i<1600;i++) u[i]=rlMuEnc(ch[i]); send(rlB64(u)); } };
+        C.stop=()=>{ try{ pr.disconnect(); src.disconnect(); ac.close(); }catch(_){} }; } }
+    catch(e){ C.stop=()=>{}; } M[mode]=C; }
+  C.subs.add(fn); return ()=>{ C.subs.delete(fn); if(!C.subs.size){ C.stop(); delete M[mode]; if(!M.o&&!M.m) RL_CAP.delete(key); } }; }
+function rlPlayer(){ let ac, dest, t=0, dec=null, dts=0;
+  try{ ac=new (window.AudioContext||window.webkitAudioContext)(); dest=ac.createMediaStreamDestination(); if(ac.state==='suspended') ac.resume().catch(()=>{}); }catch(e){ return {stream:null,feed(){},feedO(){},stop(){}}; }
+  const play=(ch,sr)=>{ const b=ac.createBuffer(1,ch.length,sr); b.copyToChannel(ch,0); const s=ac.createBufferSource(); s.buffer=b; s.connect(dest);
+    const now=ac.currentTime; if(t<now+.03||t>now+.6) t=now+.12; s.start(t); t+=ch.length/sr; };
+  const mkDec=()=>{ try{ dec=new AudioDecoder({output:ad=>{ try{ const n=ad.numberOfFrames, ch=new Float32Array(n); try{ ad.copyTo(ch,{planeIndex:0,format:'f32-planar'}); }catch(_){ ad.copyTo(ch,{planeIndex:0}); } play(ch,ad.sampleRate); }catch(_){} ad.close(); }, error:()=>{ dec=null; }});
+      dec.configure({codec:'opus',sampleRate:48000,numberOfChannels:1}); }catch(e){ dec=null; } };
   return { stream:dest.stream,
-    feed(d){ let bin; try{ bin=atob(d); }catch(e){ return; } const n=Math.min(bin.length,4000); if(!n) return; const b=ac.createBuffer(1,n,16000), ch=b.getChannelData(0);
-      for(let i=0;i<n;i++) ch[i]=rlMuDec(bin.charCodeAt(i)); const s=ac.createBufferSource(); s.buffer=b; s.connect(dest);
-      const now=ac.currentTime; if(t<now+.04||t>now+.8) t=now+.15; s.start(t); t+=n/16000; },
-    stop(){ try{ ac.close(); }catch(e){} } }; }
+    feed(d){ let bin; try{ bin=atob(d); }catch(e){ return; } const n=Math.min(bin.length,4000); if(!n) return; const ch=new Float32Array(n);
+      for(let i=0;i<n;i++) ch[i]=rlMuDec(bin.charCodeAt(i)); play(ch,16000); },
+    feedO(d){ let bin; try{ bin=atob(d); }catch(e){ return; } if(!dec||dec.state==='closed') mkDec(); if(!dec) return; const u=new Uint8Array(bin.length); for(let i=0;i<u.length;i++) u[i]=bin.charCodeAt(i);
+      for(let k=0,c=0;k+2<=u.length&&c<20;c++){ const n=(u[k]<<8)|u[k+1]; k+=2; if(!n||k+n>u.length) break;
+        try{ dec.decode(new EncodedAudioChunk({type:'key',timestamp:dts,data:u.slice(k,k+n)})); }catch(_){ dec=null; return; } dts+=20000; k+=n; } },
+    stop(){ try{ dec&&dec.close(); }catch(e){} try{ ac.close(); }catch(e){} } }; }
 
 function RelayPeer(id,host){
   const P=rlEm({id,open:false,destroyed:false,disconnected:false,relay:true}), conns=new Map(), token=rlId()+rlId();
@@ -9300,11 +9325,11 @@ function RelayPeer(id,host){
     c._rx=m=>{ if(m.k==='ok'&&!c.open){ c.open=true; c.emit('open'); } else if(m.k==='d'&&c.open) c.emit('data',m.d); else if(m.k==='cl') c._end(); else if(m.k==='x'){ c.emit('error',{type:'peer-unavailable'}); c._end(); } };
     conns.set(key(peer,cid),c); return c; }
   function call(peer,cid,inc,stream){ const pc={connectionState:'new'}, c=rlEm({peer,open:false,peerConnection:pc,_done:false}); let stop=null, pl=null;
-    c.answer=()=>{ if(c._done||!inc) return; out({to:peer,c:cid,k:'ans'}); c.open=true; pc.connectionState='connected'; pl=rlPlayer(); stop=pl.stop; setTimeout(()=>{ if(!c._done&&pl.stream) c.emit('stream',pl.stream); },0); };
+    c.answer=()=>{ if(c._done||!inc) return; out({to:peer,c:cid,k:'ans',d:RL_OP?'op':''}); c.open=true; pc.connectionState='connected'; pl=rlPlayer(); stop=pl.stop; setTimeout(()=>{ if(!c._done&&pl.stream) c.emit('stream',pl.stream); },0); };
     c.close=()=>{ if(c._done) return; out({to:peer,c:cid,k:'hang'}); c._end(); };
     c._end=()=>{ if(c._done) return; c._done=true; c.open=false; pc.connectionState='closed'; conns.delete(key(peer,cid)); if(stop) try{ stop(); }catch(e){} c.emit('close'); };
-    c._rx=m=>{ if(m.k==='ans'&&!inc&&!c.open){ c.open=true; pc.connectionState='connected'; stop=rlCapture(stream,d=>out({to:peer,c:cid,k:'au',d})); }
-      else if(m.k==='au'&&inc&&pl&&typeof m.d==='string') pl.feed(m.d); else if(m.k==='hang') c._end(); else if(m.k==='x'){ c.emit('error',{type:'peer-unavailable'}); c._end(); } };
+    c._rx=m=>{ if(m.k==='ans'&&!inc&&!c.open){ c.open=true; pc.connectionState='connected'; const op=!!(m.d==='op'&&RL_OP); stop=rlCapture(stream,d=>out({to:peer,c:cid,k:op?'ao':'au',d}),op); }
+      else if(m.k==='au'&&inc&&pl&&typeof m.d==='string') pl.feed(m.d); else if(m.k==='ao'&&inc&&pl&&typeof m.d==='string'&&m.d.length<20000) pl.feedO(m.d); else if(m.k==='hang') c._end(); else if(m.k==='x'){ c.emit('error',{type:'peer-unavailable'}); c._end(); } };
     conns.set(key(peer,cid),c); return c; }
   function rx(m){ if(!m||typeof m!=='object') return;
     if(m.k==='open'){ P.open=true; ever=true; P.disconnected=false; clearInterval(hb); hb=setInterval(()=>{ if(ws&&ws.readyState===1) try{ ws.send('{"type":"HEARTBEAT"}'); }catch(e){} },5000); flush(); P.emit('open',id); return; }

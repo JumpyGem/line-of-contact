@@ -1,5 +1,15 @@
 [
  {
+  "version": 74,
+  "title": "Clearer voice chat",
+  "notes": [
+   "Voice chat sounds much clearer with Hide my IP on: it now uses Opus, the same voice codec as Discord, instead of phone-quality audio",
+   "Fixes the thin, metallic, 'wrong voice' sound some players heard",
+   "Voice uses about a quarter of the internet it used before",
+   "Everyone in the squad needs this update for the clearer voice; older versions still work but sound like before"
+  ]
+ },
+ {
   "version": 73,
   "title": "Card Table and Slapjack",
   "notes": [
