@@ -7746,7 +7746,7 @@ const nregOwner=n=>{ const v=settings.nreg[unKey(n)]; return v?v[0]:null; };
 if(settings.uname) nregPut(settings.uname,settings.uid);
 const isFriend=id=>settings.friends.some(f=>f.id===id);
 const newUid=()=>Array.from({length:8},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.random()*31|0]).join('');
-const GAME_VER=68;
+const GAME_VER=69;
 let soLegacy=0, soMine=0;
 function lobbyPeers(){ let ps=[]; try{ ps=roomApi?roomApi.peers():[]; }catch(e){} const out=new Map(); soLegacy=0; soMine=0;
   for(const p of ps){ if(p.sameTab||p.kind!=='viewer') continue; const q=p.presence;
@@ -8441,6 +8441,13 @@ setInterval(()=>{ if(!net.on||!document.hidden) return; const now=performance.no
   while(el>1e-4){ const s=Math.min(.05,el); el-=s; tot+=s; if(run) update(s); }
   netTick(tot||.25); },250);
 
+// Ctrl is crouch, so Ctrl+R, Ctrl+W, Ctrl+S... must not reload, close or save the page in the middle of a match.
+// Browsers let a page block most Ctrl shortcuts; Ctrl+W can't be blocked, so leaving while Ctrl is held asks first
+// (in the desktop app it's simply cancelled).
+const inMatch=()=>state==='play'||state==='dead'||state==='pick'||state==='paused';
+const ctrlHeld=()=>!!(keys.ControlLeft||keys.ControlRight);
+addEventListener('keydown',e=>{ if(e.ctrlKey&&!e.altKey&&inMatch()&&!(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'))&&/^(Key[A-Z]|Digit\d|F5|Tab)$/.test(e.code)) e.preventDefault(); },true);
+addEventListener('beforeunload',e=>{ if(inMatch()&&ctrlHeld()){ e.preventDefault(); e.returnValue=''; return ''; } });
 /* ---------- loop ---------- */
 let last=performance.now();
 function frame(now){

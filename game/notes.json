@@ -1,5 +1,13 @@
 [
  {
+  "version": 69,
+  "title": "No more accidental reloads",
+  "notes": [
+   "Ctrl (crouch) shortcuts like Ctrl+R no longer reload or close the game during a match",
+   "In a browser, Ctrl+W can't be fully blocked, so it now asks before leaving a match"
+  ]
+ },
+ {
   "version": 68,
   "title": "IP hiding on by default",
   "notes": [
