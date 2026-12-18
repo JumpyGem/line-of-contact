@@ -7746,7 +7746,7 @@ const nregOwner=n=>{ const v=settings.nreg[unKey(n)]; return v?v[0]:null; };
 if(settings.uname) nregPut(settings.uname,settings.uid);
 const isFriend=id=>settings.friends.some(f=>f.id===id);
 const newUid=()=>Array.from({length:8},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.random()*31|0]).join('');
-const GAME_VER=65;
+const GAME_VER=66;
 let soLegacy=0, soMine=0;
 function lobbyPeers(){ let ps=[]; try{ ps=roomApi?roomApi.peers():[]; }catch(e){} const out=new Map(); soLegacy=0; soMine=0;
   for(const p of ps){ if(p.sameTab||p.kind!=='viewer') continue; const q=p.presence;
@@ -7962,6 +7962,13 @@ function loadScript(urls){ return new Promise(res=>{ const go=i=>{ if(i>=urls.le
 // With 'relay' only, other players only ever see the relay's address, never your home IP.
 const LOC_RELAY_URL=''; // the Worker address, e.g. https://loc-relay.NAME.workers.dev
 const RELAY={st:'none',cfg:null,t:0,used:false};
+// our own connection server (a Cloudflare Worker, see server/worker.js). The web version uses the site it was loaded
+// from; the downloaded game uses LOC_SIGNAL. If it can't be reached the game falls back to the public PeerJS server.
+const LOC_SIGNAL=''; // e.g. line-of-contact.NAME.workers.dev
+const SIG={fb:false,tries:0};
+function sigHost(){ if(SIG.fb) return ''; return window.LOC_SIGNAL||LOC_SIGNAL||(location.protocol==='https:'&&/\.workers\.dev$/.test(location.hostname)?location.hostname:''); }
+function sigOpts(){ const h=sigHost(); if(!h) return {}; const m=/^([^:\/]+)(?::(\d+))?/.exec(h.replace(/^\w+:\/\//,'')); if(!m) return {};
+  const local=/^(localhost|127\.)/.test(m[1]); return {host:m[1],port:+(m[2]||(local?8787:443)),secure:!local,path:'/',key:'loc'}; }
 async function relayOpts(){ RELAY.used=true; if(window.LOC_PEER_OPTS&&window.LOC_PEER_OPTS.config){ RELAY.st='test'; return {}; }
   const url=window.LOC_RELAY_URL||LOC_RELAY_URL;
   if(settings.hideIp===false){ RELAY.st='off'; return {}; }
@@ -7981,12 +7988,13 @@ function startP2P(){ return new Promise(async res=>{
   if(typeof window.Peer!=='function'&&!await loadScript(window.LOC_P2P_LIB||P2P_LIB)) return res(null);
   const ro=await relayOpts(); if(ro===null) return res(null);
   let done=false, tries=0; const end=v=>{ if(!done){ done=true; res(v); } };
-  const mk=()=>{ let pr; try{ pr=new Peer(PID(settings.uid),Object.assign({debug:0},ro,window.LOC_PEER_OPTS||{})); }catch(e){ return end(null); }
+  const mk=()=>{ let pr; try{ pr=new Peer(PID(settings.uid),Object.assign({debug:0},sigOpts(),ro,window.LOC_PEER_OPTS||{})); }catch(e){ return end(null); }
     pr.on('open',()=>end(p2pApi(pr)));
     pr.on('error',e=>{ const t=e&&e.type;
       if(t==='unavailable-id'&&!done&&tries++<3){ pr.destroy(); settings.uid=newUid(); try{ sessionStorage.setItem('loc-uid',settings.uid); }catch(_){} mk(); }
+      else if(!done&&sigHost()&&/server-error|socket-error|socket-closed|network/.test(t||'')){ pr.destroy(); if(SIG.tries++<1) setTimeout(mk,1500); else { SIG.fb=true; mk(); } }
       else if(!done&&t!=='peer-unavailable'){ pr.destroy(); end(null); } }); };
-  mk(); setTimeout(()=>end(null),15000); }); }
+  mk(); setTimeout(()=>end(null),20000); }); }
 
 function p2pApi(pr){
   const C=new Map(), lh=[], dh=[], rooms=new Map(), meId=pr.id; let myLP={}, lt=0;
@@ -8069,7 +8077,7 @@ function p2pApi(pr){
     // refuses a second holder, so two players online can't share a name, and connecting to it asks who owns it.
     claimName(key){ return new Promise(res=>{ if(api._np&&api._nk===key&&!api._np.destroyed) return res('ok');
       let fin=false; const end=v=>{ if(!fin){ fin=true; res(v); } };
-      let np; try{ np=new Peer('loc3d-n-'+key,Object.assign({debug:0},RELAY.st==='on'?{config:RELAY.cfg}:{},window.LOC_PEER_OPTS||{})); }catch(e){ return end('error'); }
+      let np; try{ np=new Peer('loc3d-n-'+key,Object.assign({debug:0},sigOpts(),RELAY.st==='on'?{config:RELAY.cfg}:{},window.LOC_PEER_OPTS||{})); }catch(e){ return end('error'); }
       np.on('open',()=>{ if(api._np&&api._np!==np) try{ api._np.destroy(); }catch(_){} api._np=np; api._nk=key; end('ok'); });
       np.on('error',e=>{ const t=e&&e.type; if(!fin){ try{ np.destroy(); }catch(_){} end(t==='unavailable-id'?'taken':'error'); } });
       np.on('connection',c=>{ c.on('open',()=>{ try{ c.send({t:'who',id:settings.uid,n:netName(),v:GAME_VER}); }catch(_){} setTimeout(()=>{ try{ c.close(); }catch(_){} },3000); }); });

@@ -1,5 +1,13 @@
 [
  {
+  "version": 66,
+  "title": "Web version ready",
+  "notes": [
+   "The game can now run as a website on Cloudflare, so people can play in a browser without downloading",
+   "The game has its own connection server, so it no longer depends on a public one (it still falls back to the public one if ours can't be reached)"
+  ]
+ },
+ {
   "version": 65,
   "title": "Scope hit marker fix",
   "notes": [

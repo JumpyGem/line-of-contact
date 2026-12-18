@@ -1,0 +1,12 @@
+// Cloudflare Worker for the web version of Line of Contact (see server/worker.js).
+// Deploy: Cloudflare dashboard → Workers & Pages → Create → Import a repository → this repo.
+// After that, every push to main redeploys the website automatically.
+{
+  "name": "line-of-contact",
+  "main": "server/worker.js",
+  "compatibility_date": "2025-09-01",
+  "assets": { "directory": "./game", "not_found_handling": "single-page-application" },
+  "durable_objects": { "bindings": [{ "name": "SIGNAL", "class_name": "Signal" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Signal"] }],
+  "observability": { "enabled": true }
+}

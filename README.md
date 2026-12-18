@@ -40,6 +40,17 @@ If `version.json` is higher than what a player has, the launcher downloads `game
 
 This repository must stay **public** so the app can download updates without a password.
 
+## Play in a browser (web version)
+
+The game also runs as a website on a free Cloudflare Worker (`wrangler.jsonc` and `server/worker.js`). The same Worker:
+
+- serves the game from the `game/` folder, so anyone can play without downloading (phones and tablets get touch controls), and
+- runs the game's own connection server at `/peerjs`. It introduces players' games to each other and makes sure only one player online holds each username. Game traffic still goes straight between players, so the Worker does very little work.
+
+Set it up once: Cloudflare dashboard → **Workers & Pages** → **Create** → **Import a repository** → pick this repository → **Deploy**. After that, every push to `main` updates the website automatically, the same way the desktop app updates.
+
+Web players and desktop players can play together once `LOC_SIGNAL` in the game is set to the Worker's address, so everyone uses the same connection server.
+
 ## Online privacy (IP hiding)
 
 Online play can go through Cloudflare's relay (TURN) servers, so players only see the relay's
