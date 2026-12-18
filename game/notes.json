@@ -1,5 +1,18 @@
 [
  {
+  "version": 70,
+  "title": "Realistic bullet spread",
+  "notes": [
+   "Spread now comes from each gun's stats: Accuracy sets the base cone, Control sets how fast it opens up under sustained fire",
+   "First shots are accurate; holding the trigger blooms the cone, and it recovers when you stop firing",
+   "Moving hurts accuracy by gun type: SMGs barely, rifles some, machine guns and snipers a lot. Jumping is worse",
+   "Aiming tightens rifles and snipers most, SMGs less, shotguns least; bipods steady machine guns when prone",
+   "Sniper scopes sway off target while you move",
+   "Shotgun pellets spread in an even pattern instead of clumping",
+   "The crosshair now shows your real spread, including bloom"
+  ]
+ },
+ {
   "version": 69,
   "title": "No more accidental reloads",
   "notes": [
