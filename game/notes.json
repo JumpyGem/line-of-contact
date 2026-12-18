@@ -1,5 +1,18 @@
 [
  {
+  "version": 73,
+  "title": "Card Table and Slapjack",
+  "notes": [
+   "New Party & fun mode: Card Table. Sit round a table in a hunting lodge with up to 8 players; bots fill empty seats",
+   "Four card games: Rally (match colour or symbol, empty your hand first), Go Fish, Blackjack and Hot Takes (fill in the blank, the judge picks the funniest)",
+   "Blackjack uses pretend chips only: everyone starts with 1,000 and can top up for free",
+   "Your hand is private online: it's encrypted so only you can see it",
+   "Drag on the room to look around while you play",
+   "New Party & fun mode: Slapjack. Stand on the shotgun line and shoot the card the moment a Jack flips. Shooting any other card in a race costs a point",
+   "Start a Slapjack race to 5, 10 or 15 from the podium and add up to 5 bots"
+  ]
+ },
+ {
   "version": 72,
   "title": "New mode: Skeet",
   "notes": [
