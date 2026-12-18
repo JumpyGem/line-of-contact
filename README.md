@@ -53,10 +53,16 @@ Web players and desktop players can play together once `LOC_SIGNAL` in the game 
 
 ## Online privacy (IP hiding)
 
-Online play can go through Cloudflare's relay (TURN) servers, so players only see the relay's
-address, never each other's home IP. `relay/worker.js` is a small Cloudflare Worker that hands the
-game short-lived relay passwords; the secret API token stays on the Worker.
-Players can turn it off in **Settings → Hide my IP online** to connect directly.
+By default all online play goes through the game's Cloudflare Worker (`/relay` in `server/worker.js`):
+each player's game keeps one connection to the Worker, which passes game messages and voice on to the
+right players. Players only ever see Cloudflare's address, never each other's home IP.
+
+- Players can turn it off in **Settings → Hide my IP online** to connect directly (player to player).
+- If the relay can't be reached, the game connects directly instead and says so in the Friends panel.
+- On Cloudflare's free plan the relay covers roughly 30 player-hours of matches a day (lobby time barely
+  counts). If the daily limit is reached it stops until the next day; the free plan never charges.
+
+`relay/worker.js` is an older, unused helper for Cloudflare's paid TURN service.
 
 ## Source for the app
 

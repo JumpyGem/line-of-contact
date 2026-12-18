@@ -1,5 +1,14 @@
 [
  {
+  "version": 68,
+  "title": "IP hiding on by default",
+  "notes": [
+   "Online play and voice chat now go through the game's Cloudflare server, so other players only see Cloudflare's address, never your IP",
+   "You can turn it off in Settings \u2192 Hide my IP online to connect directly",
+   "If the relay can't be reached, the game connects directly and tells you in the Friends panel"
+  ]
+ },
+ {
   "version": 67,
   "title": "Play with browser players",
   "notes": [

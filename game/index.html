@@ -7746,7 +7746,7 @@ const nregOwner=n=>{ const v=settings.nreg[unKey(n)]; return v?v[0]:null; };
 if(settings.uname) nregPut(settings.uname,settings.uid);
 const isFriend=id=>settings.friends.some(f=>f.id===id);
 const newUid=()=>Array.from({length:8},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.random()*31|0]).join('');
-const GAME_VER=67;
+const GAME_VER=68;
 let soLegacy=0, soMine=0;
 function lobbyPeers(){ let ps=[]; try{ ps=roomApi?roomApi.peers():[]; }catch(e){} const out=new Map(); soLegacy=0; soMine=0;
   for(const p of ps){ if(p.sameTab||p.kind!=='viewer') continue; const q=p.presence;
@@ -7983,10 +7983,96 @@ function relayNote(){ if(!RELAY.used) return ''; const st=RELAY.st;
   if(st==='on') return '<p class="frnote frok">🔒 Your IP is hidden: online play goes through a relay.</p>';
   if(st==='off') return '<p class="frnote frwarn">⚠ Hide my IP is off: players you connect with can see your IP address.</p>';
   if(st==='none') return '<p class="frnote frwarn">⚠ Direct connections: players you connect with can see your IP address.</p>';
+  if(st==='fail') return '<p class="frnote frwarn">⚠ The relay can\'t be reached right now, so you\'re connected directly: players you connect with can see your IP address.</p>';
   return ''; }
+/* ---------- IP hiding: online play through our Cloudflare Worker ----------
+   RelayPeer stands in for a PeerJS Peer (same events and calls), but instead of connecting player to player
+   it keeps one connection to the Worker, which passes every message on. Other players only ever see
+   Cloudflare's address, never your IP. Voice goes the same way: compressed 16 kHz audio, sent only while
+   you're talking. */
+function rlEm(o){ const h={}; o.on=(e,f)=>{ (h[e]=h[e]||[]).push(f); return o; }; o.off=(e,f)=>{ const l=h[e]; if(l){ const i=l.indexOf(f); if(i>=0) l.splice(i,1); } return o; };
+  o.emit=(e,...a)=>{ for(const f of (h[e]||[]).slice()) try{ f(...a); }catch(err){ console.error(err); } }; return o; }
+const rlId=()=>Math.random().toString(36).slice(2,10)+(Date.now()%1e6).toString(36);
+// mu-law: 8 bits per sample, the classic telephone format
+function rlMuEnc(x){ let s=Math.max(-1,Math.min(1,x))*32635, sg=s<0?0x80:0; s=Math.abs(s)+132; let e=7; for(let m=0x4000;(s&m)===0&&e>0;e--,m>>=1); return ~(sg|(e<<4)|((s>>(e+3))&15))&255; }
+function rlMuDec(u){ u=~u&255; const sg=u&0x80, e=(u>>4)&7, m=u&15; const s=(((m<<3)+132)<<e)-132; return (sg?-s:s)/32768; }
+const RL_CAP=new Map(); // one microphone capture per stream, shared by every call that sends it
+function rlCapture(stream,fn){ let C=RL_CAP.get(stream);
+  if(!C){ C={subs:new Set()}; try{ const ac=new (window.AudioContext||window.webkitAudioContext)(), src=ac.createMediaStreamSource(stream), pr=ac.createScriptProcessor(4096,1,1), g=ac.createGain();
+      g.gain.value=0; src.connect(pr); pr.connect(g); g.connect(ac.destination); if(ac.state==='suspended') ac.resume().catch(()=>{});
+      const step=ac.sampleRate/16000, acc=[]; let ph=0;
+      pr.onaudioprocess=e=>{ const x=e.inputBuffer.getChannelData(0);
+        while(ph<x.length){ const a=ph|0, b=Math.min(x.length,Math.max(a+1,(ph+step)|0)); let s=0; for(let i=a;i<b;i++) s+=x[i]; acc.push(s/(b-a)); ph+=step; } ph-=x.length;
+        while(acc.length>=1600){ const ch=acc.splice(0,1600); let pk=0; for(const v of ch) pk=Math.max(pk,Math.abs(v)); if(pk<.004) continue; // silence (or mic muted): send nothing
+          const u=new Uint8Array(1600); for(let i=0;i<1600;i++) u[i]=rlMuEnc(ch[i]); let bin=''; for(let i=0;i<1600;i++) bin+=String.fromCharCode(u[i]); const d=btoa(bin);
+          for(const f of C.subs) try{ f(d); }catch(_){} } };
+      C.stop=()=>{ try{ pr.disconnect(); src.disconnect(); ac.close(); }catch(_){} }; }
+    catch(e){ C.stop=()=>{}; } RL_CAP.set(stream,C); }
+  C.subs.add(fn); return ()=>{ C.subs.delete(fn); if(!C.subs.size){ C.stop(); RL_CAP.delete(stream); } }; }
+function rlPlayer(){ let ac, dest, t=0;
+  try{ ac=new (window.AudioContext||window.webkitAudioContext)(); dest=ac.createMediaStreamDestination(); if(ac.state==='suspended') ac.resume().catch(()=>{}); }catch(e){ return {stream:null,feed(){},stop(){}}; }
+  return { stream:dest.stream,
+    feed(d){ let bin; try{ bin=atob(d); }catch(e){ return; } const n=Math.min(bin.length,4000); if(!n) return; const b=ac.createBuffer(1,n,16000), ch=b.getChannelData(0);
+      for(let i=0;i<n;i++) ch[i]=rlMuDec(bin.charCodeAt(i)); const s=ac.createBufferSource(); s.buffer=b; s.connect(dest);
+      const now=ac.currentTime; if(t<now+.04||t>now+.8) t=now+.15; s.start(t); t+=n/16000; },
+    stop(){ try{ ac.close(); }catch(e){} } }; }
+
+function RelayPeer(id,host){
+  const P=rlEm({id,open:false,destroyed:false,disconnected:false,relay:true}), conns=new Map(), token=rlId()+rlId();
+  let ws=null, q=[], qt=0, hb=0, ever=false, rt=0;
+  const local=/^(localhost|127\.)/.test(host), url=(local?'ws://':'wss://')+host+(local&&!/:\d+$/.test(host)?':8787':'')+'/relay?id='+encodeURIComponent(id)+'&token='+token;
+  const flush=()=>{ qt=0; if(!ws||ws.readyState!==1||!q.length) return; const b=q; q=[]; try{ ws.send(JSON.stringify(b.length===1?b[0]:{b})); }catch(e){} };
+  const out=m=>{ if(P.destroyed) return; q.push(m); if(q.length>200) q.splice(0,q.length-200); if(!qt) qt=setTimeout(flush,0); };
+  const key=(p,c)=>p+'|'+c;
+  function endAll(){ for(const c of [...conns.values()]) c._end(); conns.clear(); }
+  function conn(peer,cid,inc){ const c=rlEm({peer,open:false,peerConnection:null,reliable:true,serialization:'json',_done:false});
+    c.send=d=>{ if(c.open) out({to:peer,c:cid,k:'d',d}); };
+    c.close=()=>{ if(c._done) return; out({to:peer,c:cid,k:'cl'}); c._end(); };
+    c._end=()=>{ if(c._done) return; c._done=true; c.open=false; conns.delete(key(peer,cid)); c.emit('close'); };
+    c._rx=m=>{ if(m.k==='ok'&&!c.open){ c.open=true; c.emit('open'); } else if(m.k==='d'&&c.open) c.emit('data',m.d); else if(m.k==='cl') c._end(); else if(m.k==='x'){ c.emit('error',{type:'peer-unavailable'}); c._end(); } };
+    conns.set(key(peer,cid),c); return c; }
+  function call(peer,cid,inc,stream){ const pc={connectionState:'new'}, c=rlEm({peer,open:false,peerConnection:pc,_done:false}); let stop=null, pl=null;
+    c.answer=()=>{ if(c._done||!inc) return; out({to:peer,c:cid,k:'ans'}); c.open=true; pc.connectionState='connected'; pl=rlPlayer(); stop=pl.stop; setTimeout(()=>{ if(!c._done&&pl.stream) c.emit('stream',pl.stream); },0); };
+    c.close=()=>{ if(c._done) return; out({to:peer,c:cid,k:'hang'}); c._end(); };
+    c._end=()=>{ if(c._done) return; c._done=true; c.open=false; pc.connectionState='closed'; conns.delete(key(peer,cid)); if(stop) try{ stop(); }catch(e){} c.emit('close'); };
+    c._rx=m=>{ if(m.k==='ans'&&!inc&&!c.open){ c.open=true; pc.connectionState='connected'; stop=rlCapture(stream,d=>out({to:peer,c:cid,k:'au',d})); }
+      else if(m.k==='au'&&inc&&pl&&typeof m.d==='string') pl.feed(m.d); else if(m.k==='hang') c._end(); else if(m.k==='x'){ c.emit('error',{type:'peer-unavailable'}); c._end(); } };
+    conns.set(key(peer,cid),c); return c; }
+  function rx(m){ if(!m||typeof m!=='object') return;
+    if(m.k==='open'){ P.open=true; ever=true; P.disconnected=false; clearInterval(hb); hb=setInterval(()=>{ if(ws&&ws.readyState===1) try{ ws.send('{"type":"HEARTBEAT"}'); }catch(e){} },5000); flush(); P.emit('open',id); return; }
+    if(m.k==='taken'){ const was=P.destroyed; P.destroy(); if(!was) P.emit('error',{type:'unavailable-id'}); return; }
+    if(typeof m.f!=='string'||typeof m.c!=='string') return;
+    const c=conns.get(key(m.f,m.c));
+    if(c) return c._rx(m);
+    if(m.k==='x') return P.emit('error',{type:'peer-unavailable'});
+    if(m.k==='conn'){ const n=conn(m.f,m.c,true); n.open=true; out({to:m.f,c:m.c,k:'ok'}); P.emit('connection',n); setTimeout(()=>{ if(n.open) n.emit('open'); },0); }
+    else if(m.k==='call'){ const n=call(m.f,m.c,true,null); P.emit('call',n); } }
+  function go(){ if(P.destroyed) return; try{ ws=new WebSocket(url); }catch(e){ return setTimeout(()=>P.emit('error',{type:'network'}),0); }
+    const me=ws;
+    me.onmessage=ev=>{ if(typeof ev.data!=='string') return; let m; try{ m=JSON.parse(ev.data); }catch(e){ return; } if(m&&m.type==='HEARTBEAT') return; if(m&&Array.isArray(m.b)) m.b.forEach(rx); else rx(m); };
+    me.onclose=()=>{ if(ws!==me) return; ws=null; clearInterval(hb); const was=P.open; P.open=false; endAll(); if(P.destroyed) return;
+      if(!ever) return P.emit('error',{type:'network'}); P.disconnected=true; if(was) P.emit('disconnected'); else P.reconnect(); }; }
+  P.connect=(peer)=>{ if(P.destroyed) return null; const cid=rlId(), c=conn(peer,cid,false); out({to:peer,c:cid,k:'conn'});
+    setTimeout(()=>{ if(!c.open&&!c._done){ c.emit('error',{type:'timeout'}); c._end(); } },12000); return c; };
+  P.call=(peer,stream)=>{ if(P.destroyed||!stream) return null; const cid=rlId(), c=call(peer,cid,false,stream); out({to:peer,c:cid,k:'call'}); return c; };
+  P.reconnect=()=>{ if(P.destroyed||ws||rt) return; rt=setTimeout(()=>{ rt=0; go(); },1500); };
+  P.destroy=()=>{ if(P.destroyed) return; P.destroyed=true; P.open=false; clearInterval(hb); clearTimeout(rt); endAll(); if(ws) try{ ws.close(1000); }catch(e){} ws=null; };
+  go(); return P; }
+
+// relay unless Hide my IP is off (or a test points at its own PeerJS server); direct only if the relay can't be reached
+const RLM={on:false,failed:false};
+function rlWant(){ return settings.hideIp!==false&&!!sigHost()&&typeof WebSocket==='function'&&!(window.LOC_PEER_OPTS&&window.LOC_PEER_OPTS.host); }
+function startRelay(){ return new Promise(ok=>{ let done=false, tries=0; const fin=v=>{ if(!done){ done=true; ok(v); } };
+  const mk=()=>{ let pr; try{ pr=RelayPeer(PID(settings.uid),sigHost()); }catch(e){ return fin(null); }
+    pr.on('open',()=>fin(pr));
+    pr.on('error',e=>{ if(done) return; const t=e&&e.type; pr.destroy();
+      if(t==='unavailable-id'&&tries++<3){ settings.uid=newUid(); try{ sessionStorage.setItem('loc-uid',settings.uid); }catch(_){} mk(); }
+      else if(t==='network'&&tries++<1) setTimeout(mk,1500); else fin(null); }); };
+  mk(); setTimeout(()=>fin(null),12000); }); }
 function startP2P(){ return new Promise(async res=>{
+  if(rlWant()){ const pr=await startRelay(); RELAY.used=true; if(pr){ RLM.on=true; RELAY.st='on'; return res(p2pApi(pr)); } RLM.failed=true; }
   if(typeof window.Peer!=='function'&&!await loadScript(window.LOC_P2P_LIB||P2P_LIB)) return res(null);
-  const ro=await relayOpts(); if(ro===null) return res(null);
+  const ro=await relayOpts(); if(ro===null) return res(null); if(RLM.failed) RELAY.st='fail';
   let done=false, tries=0; const end=v=>{ if(!done){ done=true; res(v); } };
   const mk=()=>{ let pr; try{ pr=new Peer(PID(settings.uid),Object.assign({debug:0},sigOpts(),ro,window.LOC_PEER_OPTS||{})); }catch(e){ return end(null); }
     pr.on('open',()=>end(p2pApi(pr)));
@@ -8077,7 +8163,7 @@ function p2pApi(pr){
     // refuses a second holder, so two players online can't share a name, and connecting to it asks who owns it.
     claimName(key){ return new Promise(res=>{ if(api._np&&api._nk===key&&!api._np.destroyed) return res('ok');
       let fin=false; const end=v=>{ if(!fin){ fin=true; res(v); } };
-      let np; try{ np=new Peer('loc3d-n-'+key,Object.assign({debug:0},sigOpts(),RELAY.st==='on'?{config:RELAY.cfg}:{},window.LOC_PEER_OPTS||{})); }catch(e){ return end('error'); }
+      let np; try{ np=RLM.on?RelayPeer('loc3d-n-'+key,sigHost()):new Peer('loc3d-n-'+key,Object.assign({debug:0},sigOpts(),RELAY.st==='on'&&RELAY.cfg?{config:RELAY.cfg}:{},window.LOC_PEER_OPTS||{})); }catch(e){ return end('error'); }
       np.on('open',()=>{ if(api._np&&api._np!==np) try{ api._np.destroy(); }catch(_){} api._np=np; api._nk=key; end('ok'); });
       np.on('error',e=>{ const t=e&&e.type; if(!fin){ try{ np.destroy(); }catch(_){} end(t==='unavailable-id'?'taken':'error'); } });
       np.on('connection',c=>{ c.on('open',()=>{ try{ c.send({t:'who',id:settings.uid,n:netName(),v:GAME_VER}); }catch(_){} setTimeout(()=>{ try{ c.close(); }catch(_){} },3000); }); });
@@ -8101,7 +8187,7 @@ function netLobbyStat(){
   if(!roomApi){ b.disabled=true; el.textContent=window.claude?'Online play needs this page opened on claude.ai by someone it is shared with.':(roomTried?'Offline: could not reach the matchmaking server. Solo play still works.':'Connecting…'); renderSocial(); return; }
   b.disabled=!!net.phase;
   let n=0,m=0; try{ for(const p of roomApi.peers()){ if(p.kind!=='viewer') continue; n++; if(p.presence&&p.presence.s==='match') m++; } }catch(e){}
-  el.textContent=roomApi.p2p?(n<=1?'Online · no friends connected yet. Open FRIENDS to add one by username.':`${n-1} friend${n>2?'s':''} connected directly · ${m} in a match`):n<=1?'Nobody else is online. Add friends and invite them to your squad.':`${n} online · ${m} in a match`;
+  el.textContent=roomApi.p2p?(n<=1?'Online · no friends connected yet. Open FRIENDS to add one by username.':`${n-1} friend${n>2?'s':''} connected${RLM.on?' · IP hidden':' directly'} · ${m} in a match`):n<=1?'Nobody else is online. Add friends and invite them to your squad.':`${n} online · ${m} in a match`;
   renderSocial();
 }
 function netModal(msg,sub,done){ $('netModal').hidden=false; $('netMsg').textContent=msg; $('netSub').textContent=sub||''; $('netCancel').textContent=done?'OK':'CANCEL'; }
