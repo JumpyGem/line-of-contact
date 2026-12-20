@@ -897,7 +897,8 @@ const FINISHES={
  carbon:{name:'Carbon fibre',c:[0x17191c,0x34383e],pat:4,r:.3,met:.25,note:'Woven carbon'},
  nebula:{name:'Nebula',c:[0x1c0a38,0x6a2bb0,0xd04f9e,0x2a4fc8],pat:5,r:.35,met:.3,note:'Purple galaxy with stars'},
  gold:{name:'Gilded',c:[0xffd36a],pat:6,r:.2,met:1,note:'Polished gold'},
- diamond:{name:'Diamond',c:[0xdff4ff,0x9fd8ff,0xffd6f4,0xffffff],pat:7,r:.08,met:.85,note:'Faceted crystal that sparkles'}};
+ diamond:{name:'Diamond',c:[0xdff4ff,0x9fd8ff,0xffd6f4,0xffffff],pat:7,r:.08,met:.85,note:'Faceted crystal that sparkles'},
+ roses:{name:'Roses & thorns',c:[0x151013,0x24401f,0x4f7a32,0xb3162c],pat:8,r:.45,met:.15,note:'Red roses on thorny black vines'}};
 const FIN_KEYS=Object.keys(FINISHES), finCache={};
 const hexc=n=>'#'+n.toString(16).padStart(6,'0');
 function finSwatch(f){ const F=FINISHES[f]; if(F.css) return F.css; const c=F.c.map(hexc);
@@ -907,6 +908,7 @@ function finSwatch(f){ const F=FINISHES[f]; if(F.css) return F.css; const c=F.c.
   if(F.pat===4) return `repeating-linear-gradient(45deg,${c[0]} 0 4px,${c[1]} 4px 8px),${c[0]}`;
   if(F.pat===5) return `radial-gradient(circle at 20% 30%,#fff 0 1px,transparent 2px),radial-gradient(circle at 70% 70%,#fff 0 1px,transparent 2px),radial-gradient(circle at 30% 70%,${c[2]},transparent 45%),radial-gradient(circle at 75% 30%,${c[3]},transparent 50%),linear-gradient(135deg,${c[1]},${c[0]})`;
   if(F.pat===7) return `radial-gradient(circle at 25% 30%,#fff 0 1px,transparent 2px),radial-gradient(circle at 70% 60%,#fff 0 1px,transparent 2px),conic-gradient(from 30deg,${c[0]},${c[1]},${c[2]},${c[3]},${c[1]},${c[0]})`;
+  if(F.pat===8) return `radial-gradient(circle at 30% 35%,${c[3]} 0 13%,#5e0a18 14% 17%,transparent 18%),radial-gradient(circle at 72% 68%,${c[3]} 0 11%,#5e0a18 12% 15%,transparent 16%),repeating-linear-gradient(35deg,transparent 0 8px,${c[1]} 8px 10px,transparent 10px 18px),${c[0]}`;
   if(F.pat===6) return `linear-gradient(135deg,#f6e3a0,${c[0]} 40%,#7a5a1e 70%,#e8c968)`;
   const m=F.met>.3; return m?`linear-gradient(135deg,${hexc(lighten(F.c[0],.35))},${c[0]} 45%,${hexc(lighten(F.c[0],-.35))})`:c[0]; }
 function lighten(n,k){ const r=n>>16&255,g=n>>8&255,b=n&255, f=v=>clamp(Math.round(k>0?v+(255-v)*k:v*(1+k)),0,255); return f(r)<<16|f(g)<<8|f(b); }
@@ -936,6 +938,15 @@ vec3 finPat(vec3 p){
     float n=fb(p*.22), m=fb(p*.45+3.1), k=fb(p*.3+9.7); vec3 col=mix(uC0,uC1,smoothstep(.3,.72,n)); col=mix(col,uC2,smoothstep(.55,.82,m)*.85); col=mix(col,uC3,smoothstep(.58,.85,k)*.6); return col;
   #elif FINPAT==7
     vec3 q=floor(p*vec3(1.4,1.4,.9)+fb(p*.2)*2.0); float h=fh(q), g=fh(q+3.1); vec3 col=mix(uC1,uC0,h); col=mix(col,uC2,step(.78,g)*.7); col=mix(col,uC3,step(.9,h)); return col;
+  #elif FINPAT==8
+    vec3 col=uC0*(0.9+0.2*fn(p*3.0));
+    float v1=abs(fb(p*.26+2.3)-.5), v2=abs(fb(p*.21+13.7)-.5), v=min(v1,v2);
+    float th=step(.9,fh(floor(p*3.0)))*.02;
+    if(v<.009+th) col=mix(uC1,uC2,fn(p*4.0)*.35);
+    vec3 q=floor(p/2.7); if(fh(q+9.3)>.3){ vec3 c=(q+.3+.4*vec3(fh(q),fh(q+1.7),fh(q+3.3)))*2.7, d=p-c; float r=length(d);
+      if(r<1.15){ float a=atan(d.y,d.z+d.x*.6); float sw=sin(a*2.0+r*10.0); col=mix(uC3*.45,uC3,smoothstep(-.3,.6,sw)); col*=1.0-smoothstep(.85,1.15,r)*.55; col=mix(col,uC3*.3,step(r,.16)); }
+      else if(r<1.55&&fh(q+4.4)>.55&&abs(d.y)<.22&&abs(d.x)<.5) col=mix(uC2,uC1,.5); }
+    return col;
   #elif FINPAT==6
     return uC0*(0.86+0.14*fn(vec3(p.x*.4,p.y*.4,p.z*14.0)));
   #else
@@ -7713,7 +7724,7 @@ WEAPONS.aug.build=buildAUGR; WEAPONS.famas.build=buildFAMASR; WEAPONS.m249.build
 const GUN_MAX=25;
 const GUN_FIN={std:{tier:0},fde:{tier:1,lv:2},od:{tier:1,lv:3},urban:{tier:1,lv:4},navy:{tier:1,lv:6},crimson:{tier:1,lv:8},purple:{tier:1,lv:10},
   woodland:{tier:2,lv:12},digital:{tier:2,lv:14},arctic:{tier:2,lv:16},tiger:{tier:2,lv:18},carbon:{tier:2,lv:20},
-  gold:{tier:3,k:250},nebula:{tier:3,k:500},diamond:{tier:3,k:1000}};
+  roses:{tier:2,lv:22},gold:{tier:3,k:250},nebula:{tier:3,k:500},diamond:{tier:3,k:1000}};
 const GUN_TIER=['Factory','Basic','Camo','Mastery'];
 function gxInit(){ if(!settings.gx||typeof settings.gx!=='object'){ settings.gx={}; const f=(settings.life&&settings.life.fav)||{}; for(const w in f) if(WEAPONS[w]) settings.gx[w]=Math.round(f[w]*110); } return settings.gx; }
 function gunNeed(n){ return 500+100*n; } // XP to go from level n to n+1
@@ -9171,7 +9182,7 @@ const nregOwner=n=>{ const v=settings.nreg[unKey(n)]; return v?v[0]:null; };
 if(settings.uname) nregPut(settings.uname,settings.uid);
 const isFriend=id=>settings.friends.some(f=>f.id===id);
 const newUid=()=>Array.from({length:8},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.random()*31|0]).join('');
-const GAME_VER=78;
+const GAME_VER=79;
 let soLegacy=0, soMine=0;
 function lobbyPeers(){ let ps=[]; try{ ps=roomApi?roomApi.peers():[]; }catch(e){} const out=new Map(); soLegacy=0; soMine=0;
   for(const p of ps){ if(p.sameTab||p.kind!=='viewer') continue; const q=p.presence;
