@@ -556,6 +556,14 @@ body.ctt .ammo,body.ctt #killfeed,body.ctt #lockHint{display:none!important}
 .crset p{font-size:13px;line-height:1.4;margin:4px 0} .crset code{display:block;word-break:break-all;font-size:12px;padding:6px;background:rgba(0,0,0,.35);margin:6px 0;user-select:all} .crset .crw{opacity:.7}
 #loadouts .opt .alv{display:table;margin-bottom:4px;font-style:normal;font-size:10px;letter-spacing:.08em;color:#ffcf5a;background:rgba(0,0,0,.45);padding:1px 6px;border-radius:3px}
 #ldOptLabel .nxu{margin-left:14px;color:#ffcf5a;opacity:.85;font-size:10px;letter-spacing:.06em;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:320px}
+#mlDead{position:fixed;inset:0;z-index:400;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;opacity:0;transition:opacity .5s;
+ background:radial-gradient(ellipse at center,rgba(60,0,0,.35) 0,rgba(40,0,0,.82) 70%,rgba(10,0,0,.95) 100%);color:#f3e6e2;font-family:'Barlow Condensed',sans-serif}
+#mlDead.on{opacity:1}
+#mlDead .mdx{font-size:90px;line-height:1;color:#ff4b3a;text-shadow:0 0 30px rgba(255,60,40,.6)}
+#mlDead .mdt{font-size:58px;font-weight:800;letter-spacing:.06em;color:#ff5a46;margin-top:6px}
+#mlDead .mds{font-size:20px;max-width:560px;margin-top:10px;opacity:.9;padding:0 16px}
+.mlspec{margin-top:8px;padding:8px 12px;background:rgba(120,20,16,.55);border-left:3px solid #ff5a46;font-size:15px}
+.mlspec b{display:block;color:#ff7a66;letter-spacing:.1em;font-size:13px} .mlspec em{font-style:normal;color:#fff;font-weight:700}
 </style>
 
 <canvas id="game" aria-label="Battlefield, first-person view"></canvas>
@@ -3045,7 +3053,7 @@ function kill(u,src,tag,head){
   if(!u.isPlayer) addCorpse(u);
   if(u.isPlayer&&u.throwSt&&u.throwSt.pin&&u.throwSt.phase==='ready'){ const k=u.throwSt.kind; if(k==='frag') u.gren--; else u.smoke--; const sb=nadeSub(u,k), g={x:u.x,y:u.y,vx:0,vy:0,t:sb==='molotov'?.05:k==='frag'?1.2:1,age:1,team:u.team,owner:u,z0:3,kind:k,sub:sb}; grens.push(g); netGren(g); }
   u.throwSt=null; u.pThrow=null;
-  if(src){src.kills++; if(src.isPlayer){ksOnKill(); svOnKill(head); src.fs++;stats.score+=head?150:100;hitKill=true;hitMark=.3; onPlayerKill(head,tag,Math.hypot(u.x-src.x,u.y-src.y)/20); if(head&&tag!=='FRAG'&&tag!=='ARTY') stats.heads++; stats.longest=Math.max(stats.longest,Math.hypot(u.x-src.x,u.y-src.y)/20);}}
+  if(src){src.kills++; if(src.isPlayer){ksOnKill(tag); svOnKill(head); src.fs++;stats.score+=head?150:100;hitKill=true;hitMark=.3; onPlayerKill(head,tag,Math.hypot(u.x-src.x,u.y-src.y)/20); if(head&&tag!=='FRAG'&&tag!=='ARTY') stats.heads++; stats.longest=Math.max(stats.longest,Math.hypot(u.x-src.x,u.y-src.y)/20);}}
   if(ZM.on&&u.zombie){ if(!u.remote) zmZombieDied(u,src); if(src&&(src.isPlayer||(player&&src.creditNid===player.nid))) zmPts(head?100:60); }
   if(!u.zombie) pushFeed(src,u,head&&tag!=='FRAG'&&tag!=='ARTY'?tag+' ✛':tag);
   if(BR.on) brOnKill(u,src);
@@ -3802,6 +3810,7 @@ function updateCamera(dt){
     const RA=settings.aimStyle!=='classic'?1:0, hT=RA*adsT*adsT*(3-2*adsT);
     camera.rotation.set(player.pitch+vp+knockCam(0)+(Math.random()-.5)*sh+Math.sin(gt*7)*sway,-player.a-Math.PI/2+(Math.random()-.5)*sh+Math.cos(gt*5)*sway,-player.lean*.13+vr+knockCam(1)-hT*.05);
     camera.position.y-=hT*.35;
+    if(ML.on) mlSpecCam();
     if(vehCrew(player)) vehCam(player,dt);
     const fov=lerp(baseFov,Math.min(baseFov,C.O.adsFov),adsT); if(Math.abs(camera.fov-fov)>.01){camera.fov=fov;camera.updateProjectionMatrix();}
     vmKick*=Math.exp(-dt*14); flashT-=dt;
@@ -4187,10 +4196,11 @@ function openKeybinds(){ kbCap=null; kbRender(); $('kbModal').hidden=false; }
    mouse steers, click fires the booster, it blows up on whatever it hits.
    Every 25 kills: a NUKE (press 5). Pick a spot on the map; a missile launches from your base, re-enters
    over the target and detonates: flash, fireball, mushroom cloud, shockwave. Enemies inside the blast die. */
-const KS={kills:0,m10:0,n25:0,missiles:0,nukes:0,st:null,t:0,m:null,netT:0,rm:new Map(),pick:false};
+const KS={sk:0,kills:0,m10:0,n25:0,missiles:0,nukes:0,st:null,t:0,m:null,netT:0,rm:new Map(),pick:false};
 const MS_EVERY=10, NK_EVERY=25;
-function ksReset(){ ksEnd(true); KS.m10=KS.n25=KS.missiles=KS.nukes=0; for(const r of KS.rm.values()) scene.remove(r.mesh); KS.rm.clear(); nkClear(); nkMapClose(); }
-function ksOnKill(){ if(ZM.on||SV.on||DU.on||ML.on||SK.on||CT.on||!player) return; const k=player.kills;
+function ksReset(){ ksEnd(true); KS.m10=KS.n25=KS.missiles=KS.nukes=KS.sk=0; for(const r of KS.rm.values()) scene.remove(r.mesh); KS.rm.clear(); nkClear(); nkMapClose(); }
+const KS_TAG=/NUKE|MISSILE/; // kills from killstreaks
+function ksOnKill(tag){ if(ZM.on||SV.on||DU.on||ML.on||SK.on||CT.on||!player) return; if(tag&&KS_TAG.test(tag)) return; const k=++KS.sk;
   if(k>=MS_EVERY*(KS.m10+1)){ KS.m10++; KS.missiles++; ksAnnounce('GUIDED MISSILE READY','PRESS '+kbName(kbEff('Digit4'))); }
   if(k>=NK_EVERY*(KS.n25+1)){ KS.n25++; KS.nukes++; ksAnnounce('☢ NUKE READY','PRESS '+kbName(kbEff('Digit5'))); } }
 function ksAnnounce(a,b){ KS.ann={a,b,t:3.5}; feedMsg(a+' — '+b); if(AC&&settings.vol>0){ const t=AC.currentTime,o=outChain(0,.18,t); tone(t,.12,'square',660,0,1,o); tone(t+.14,.12,'square',880,0,1,o); tone(t+.28,.25,'square',1320,0,1,o); } }
@@ -4262,7 +4272,7 @@ function ksOverlay(c){ if(!KS.st) return false; const cx=VW/2, cy=VH/2;
   const alt=Math.max(0,(m.z-terrH(m.x,m.y))/20); c.fillStyle='#fff'; c.font='700 18px "Barlow Condensed", monospace'; c.textAlign='left';
   c.fillText(`ALT ${alt.toFixed(0)} m`,cx-L,cy+L*.62+30); c.fillText(`SPD ${Math.round(m.spd*.18)} km/h`,cx-L,cy+L*.62+52); c.textAlign='right'; c.fillText(m.boost?'BOOST ENGAGED':'CLICK: BOOST',cx+L,cy+L*.62+30); c.fillText(`T-${Math.max(0,16-m.t).toFixed(1)}`,cx+L,cy+L*.62+52);
   c.textAlign='center'; c.font='800 20px "Barlow Condensed", sans-serif'; c.fillText('GUIDED MISSILE · MOUSE TO STEER',cx,cy-L*.62-18); return true; }
-function ksHud(c){ if(ZM.on||DU.on||ML.on||SK.on||CT.on||!player) return; if(SV.on){ if(!KS.missiles&&!KS.nukes) return; } const x=VW-18, y=VH*.42; c.textAlign='right'; c.font='700 15px "Barlow Condensed", sans-serif'; const k=player.kills;
+function ksHud(c){ if(ZM.on||DU.on||ML.on||SK.on||CT.on||!player) return; if(SV.on){ if(!KS.missiles&&!KS.nukes) return; } const x=VW-18, y=VH*.42; c.textAlign='right'; c.font='700 15px "Barlow Condensed", sans-serif'; const k=KS.sk;
   const row=(i,label,have,next,key)=>{ const yy=y+i*22; c.fillStyle=have?'#f0c04a':'rgba(230,235,225,.55)'; if(SV.on&&!have) return; c.fillText(have?`[${kbName(kbEff(key))}] ${label}${have>1?' ×'+have:''}`:`${label} ${k}/${next}`,x,yy); };
   row(0,'GUIDED MISSILE',KS.missiles,MS_EVERY*(KS.m10+1),'Digit4'); row(1,'☢ NUKE',KS.nukes,NK_EVERY*(KS.n25+1),'Digit5');
   if(KS.ann){ const a=Math.min(1,KS.ann.t); c.textAlign='center'; c.fillStyle=`rgba(240,192,74,${a})`; c.font='800 34px "Barlow Condensed", sans-serif'; c.fillText(KS.ann.a,VW/2,VH*.28); c.font='700 18px "Barlow Condensed", sans-serif'; c.fillText(KS.ann.b,VW/2,VH*.28+26); } }
@@ -8187,7 +8197,7 @@ async function mlReadRole(){ if(ML.gotRole||!ML.hk||!ML.myKey) return; const blo
 function mlAct(k,a){ if(mlAuth()) mlApply(k,a,player); else netSend('ml',k,a); }
 function mlNet(e,srcU){ if(!ML.on||!mlAuth()||!srcU) return; mlApply(e[2],e[3],srcU); }
 function mlApply(k,a,src){ const sid=mlId(src), role=ML.roles[sid];
-  if(ML.ph==='end') return;
+  if(ML.ph==='end'||src.mlGhost) return;
   if(k==='t'){ if(role==='c'&&ML_ST[a]&&!ML.cred.has(sid+'|'+a)&&[...ML.cred].filter(x=>x.startsWith(sid+'|')).length<ML_JOBS){ ML.cred.add(sid+'|'+a); ML.done++; } }
   else if(k==='k'){ const v=mlUnit(a); if(ML.ph!=='play'||role!=='m'||src.mlGhost||!v||v.mlGhost||ML.roles[a]!=='c') return; if(Math.hypot(v.x-src.x,v.y-src.y)>ML_REACH*2.2) return; mlKill(src,v); }
   else if(k==='r'){ if(ML.ph!=='play'||src.mlGhost) return; if(a==='alarm'){ if(ML.btn[sid]||ML.sab) return; ML.btn[sid]=1; mlMeet(src,null); } else { const b=ML.bodies.find(q=>q.id===a); if(b&&Math.hypot(b.x-src.x,b.y-src.y)<140) mlMeet(src,b); } }
@@ -8197,7 +8207,8 @@ function mlApply(k,a,src){ const sid=mlId(src), role=ML.roles[sid];
     if(ML.sab.k==='fire'){ ML.sab.f|=s.id==='pump'?1:2; if(ML.sab.f===3) mlSabEnd(); } else mlSabEnd(); }
   mlCheckWin(); }
 function mlSabEnd(){ ML.sab=null; ML.sabCD=ML_SABCD; }
-function mlKill(k,v){ v.mlGhost=true; ML.dead.add(mlId(v)); ML.bodies.push({id:mlId(v),x:v.x,y:v.y,a:v.a});
+function mlDropJobs(id){ if(ML.roles[id]!=='c') return; const got=[...ML.cred].filter(x=>x.startsWith(id+'|')).length; ML.total=Math.max(ML.done,ML.total-Math.max(0,ML_JOBS-got)); }
+function mlKill(k,v){ v.mlGhost=true; ML.dead.add(mlId(v)); mlDropJobs(mlId(v)); ML.bodies.push({id:mlId(v),x:v.x,y:v.y,a:v.a});
   if(k.ml) k.ml.kcd=ML_KCD; if(k===player) ML.kcd=ML_KCD;
   // bots that saw it remember
   for(const w of units) if(w.bot&&!w.remote&&w!==k&&w!==v&&!w.mlGhost&&w.ml&&Math.hypot(w.x-k.x,w.y-k.y)<ML_SEE&&mlLos(w.x,w.y,k.x,k.y)) w.ml.sus[mlId(k)]=99;
@@ -8209,7 +8220,7 @@ function mlResolve(){ const m=ML.meet, tally={}, liv=units.filter(u=>!u.mlGhost)
   let best=null, bc=0, tie=false; for(const k in tally){ if(tally[k]>bc){ bc=tally[k]; best=k; tie=false; } else if(tally[k]===bc) tie=true; }
   m.tally=tally; let txt;
   if(!best||best==='skip'||tie){ txt=tie?'The vote was tied. No one was removed.':'Most voted to skip. No one was removed.'; }
-  else { const u=mlUnit(best); if(u){ u.mlGhost=true; ML.dead.add(best); txt=`${u.name} was removed. ${ML.roles[best]==='m'?'They WERE a mole.':'They were NOT a mole.'}`; }
+  else { const u=mlUnit(best); if(u){ u.mlGhost=true; ML.dead.add(best); mlDropJobs(best); txt=`${u.name} was removed. ${ML.roles[best]==='m'?'They WERE a mole.':'They were NOT a mole.'}`; }
     const left=units.filter(q=>!q.mlGhost&&ML.roles[mlId(q)]==='m').length; if(u) txt+=` ${left} mole${left===1?'':'s'} left.`; }
   ML.res=txt; ML.ph='res'; ML.t=ML_RES; mlCheckWin(); }
 function mlCheckWin(){ if(!mlAuth()||ML.win) return; const liv=units.filter(u=>!u.mlGhost), mo=liv.filter(u=>ML.roles[mlId(u)]==='m').length, cr=liv.length-mo;
@@ -8227,7 +8238,9 @@ function mlTick(dt){ if(!ML.on) return; const auth=mlAuth();
     mlDealKeys(); }
   else mlReadRole();
   // my own state follows the shared one
-  const meId=mlId(player); if(ML.dead.has(meId)&&!player.mlGhost){ player.mlGhost=true; ML.doing=null; announce('YOU WERE TAKEN OUT','You are a ghost now. You can still do your jobs.','#9aa4b0'); }
+  const meId=mlId(player); if(ML.dead.has(meId)&&!player.mlGhost) player.mlGhost=true;
+  if(player.mlGhost&&!ML.meDead){ ML.meDead={t:0,voted:ML.ph==='meet'||ML.ph==='res'}; ML.doing=null; ML.specI=0; mlDeadScreen(true); try{ sfxHurt&&sfxHurt(); }catch(e){} }
+  if(ML.meDead){ ML.meDead.t+=dt; if(ML.meDead.t>4.2&&!ML.meDead.hid){ ML.meDead.hid=true; mlDeadScreen(false); } const clk=!!(mouse.down||keys.Space); if(clk&&!ML.specClk&&ML.meDead.t>1.5) ML.specI++; ML.specClk=clk; }
   if(ML.ph!==ML.lastPh){ mlPhase(ML.lastPh,ML.ph); ML.lastPh=ML.ph; }
   if(ML.ph==='meet'||ML.ph==='res'||ML.ph==='intro'){ const s=ML_SEATS[(ML.seatI[meId]||0)%ML_SEATS.length]; if(!player.mlGhost&&s&&ML.ph!=='intro'){ player.x=s.x; player.y=s.y; player.vx=player.vy=0; } }
   ML.kcd=Math.max(0,ML.kcd-(ML.ph==='play'?dt:0));
@@ -8249,7 +8262,7 @@ function mlDone(d){ const j=ML.jobs.find(q=>q.s===d.s&&!q.done); const s=ML_ST[d
   if(s.fix){ mlAct('f',d.s); sfxTick(false); return; } if(s.alarm){ mlAct('r','alarm'); return; }
   if(j){ j.done=true; mlAct('t',d.s); sfxTick(true); announce('JOB DONE',s.name,'#7fd36a'); } }
 // ---- player input ----
-function mlNearSt(){ let b=null, bd=40; for(let i=0;i<ML_ST.length;i++){ const s=ML_ST[i], d=Math.hypot(s.x-player.x,s.y-player.y); if(d<bd&&mlStUse(i)){ bd=d; b=i; } } return b; }
+function mlNearSt(){ if(player.mlGhost) return null; let b=null, bd=40; for(let i=0;i<ML_ST.length;i++){ const s=ML_ST[i], d=Math.hypot(s.x-player.x,s.y-player.y); if(d<bd&&mlStUse(i)){ bd=d; b=i; } } return b; }
 function mlStUse(i){ const s=ML_ST[i]; if(s.fix) return !!(ML.sab&&ML.sab.k===s.fix&&!(ML.sab.k==='fire'&&ML.sab.f&(s.id==='pump'?1:2)));
   if(s.alarm) return !player.mlGhost&&!ML.btn[mlId(player)]&&!ML.sab; return ML.jobs.some(j=>j.s===i&&!j.done); }
 function mlNearBody(){ if(player.mlGhost) return null; let b=null, bd=70; for(const q of ML.bodies){ const d=Math.hypot(q.x-player.x,q.y-player.y); if(d<bd){ bd=d; b=q; } } return b; }
@@ -8277,9 +8290,9 @@ function mlHud(){ const left=ML.total?Math.max(0,ML.total-ML.done):0, comms=ML.s
   const pr=ML.total?ML.done/ML.total:0, sab=ML.sab;
   let h=`<div class="mlbar"><i style="width:${(comms?0:pr*100).toFixed(1)}%"></i><span>${comms?'COMMS DOWN · fix at the Comms Room':'CREW JOBS '+Math.round(pr*100)+'%'}</span></div>`;
   if(sab){ const nm={lights:'POWER CUT · reset the breakers in the Reactor',fire:`FUEL FIRE · ${Math.ceil(sab.t)}s · close the valve (Fuel Store) AND shut the pump (Vehicle Bay)`,comms:'COMMS JAMMED · restore them in the Comms Room'}[sab.k]; h+=`<div class="mlsab">${nm}</div>`; }
-  h+=`<div class="mljobs"><b>${ML.me==='m'?'COVER STORY (fake jobs)':'YOUR JOBS'}</b>`+(comms?'<div>Comms are down</div>':ML.jobs.map(j=>{ const s=ML_ST[j.s]; return `<div class="${j.done?'d':''}">${esc(s.room)}: ${esc(s.name)}</div>`; }).join(''))+'</div>';
+  if(!player.mlGhost) h+=`<div class="mljobs"><b>${ML.me==='m'?'COVER STORY (fake jobs)':'YOUR JOBS'}</b>`+(comms?'<div>Comms are down</div>':ML.jobs.map(j=>{ const s=ML_ST[j.s]; return `<div class="${j.done?'d':''}">${esc(s.room)}: ${esc(s.name)}</div>`; }).join(''))+'</div>';
   if(ML.me==='m'&&!player.mlGhost) h+=`<div class="mlmole">CLICK take out (${ML.kcd>0?Math.ceil(ML.kcd)+'s':'ready'}) · G cut power · T fuel fire · V jam comms${ML.sabCD>0&&mlAuth()?' ('+Math.ceil(ML.sabCD)+'s)':''}</div>`;
-  if(ML.me==='m'&&player.mlGhost) h+=`<div class="mlmole">G cut power · T fuel fire · V jam comms</div>`;
+  if(player.mlGhost){ const t=mlSpecTarget(); h+=`<div class="mlspec"><b>YOU'RE OUT</b>${t?`Spectating <em>${esc(t.name)}</em> · click or Space for the next player`:'Nobody left to watch'}</div>`; }
   // the prompt in the middle
   let pmt=''; if(ML.ph==='play'){ if(ML.doing){ const d=ML.doing; pmt=`${esc(ML_ST[d.s].name)} <span class="mlprog"><i style="width:${(d.t/d.d*100).toFixed(0)}%"></i></span>`; }
     else { const b=mlNearBody(); if(b) pmt='<b>F</b> Report the body'; else { const i=mlNearSt(); if(i!==null) pmt=`<b>F</b> ${esc(ML_ST[i].name)}`; else { const t=mlTarget(); if(t) pmt=ML.kcd>0?`Take-out ready in ${Math.ceil(ML.kcd)}s`:`<b>CLICK</b> Take out ${esc(t.name)}`; } } } }
@@ -8318,7 +8331,7 @@ function mlMeetRender(){ const el=$('mlMeet'); if(!el||el.hidden) return; const 
   if(el._h!==h){ el._h=h; el.innerHTML=h; const i2=$('mlChat'); if(i2){ i2.value=val; if(had) i2.focus(); } } }
 setInterval(()=>{ if(ML.on&&(ML.ph==='meet'||ML.ph==='res')) mlMeetRender(); },500);
 // ---- bots ----
-function mlBot(u,dt){ const m=u.ml; if(!m){ u.mx=u.my=0; return; } u.sprint=false; u.crouch=false; u.mx=u.my=0;
+function mlBot(u,dt){ const m=u.ml; if(!m||u.mlGhost){ u.mx=u.my=0; u.sprint=false; return; } u.sprint=false; u.crouch=false; u.mx=u.my=0;
   if(ML.ph==='meet'){ if(!u.mlGhost&&ML.t<m.voteAt&&ML.meet.votes[mlId(u)]===undefined) mlApply('v',mlBotVote(u),u); return; }
   if(ML.ph!=='play') return;
   const id=mlId(u), mole=ML.roles[id]==='m'; m.kcd=Math.max(0,m.kcd-dt); m.think-=dt;
@@ -8371,6 +8384,17 @@ function mlApplySnap(q){ if(!q||typeof q!=='object'||mlAuth()) return; const okI
   if(q.w==='c'||q.w==='m'){ ML.win=q.w; ML.why=String(q.y||'').slice(0,100); }
   if(q.rk&&typeof q.rk==='object') ML.rk=q.rk; if(typeof q.hk==='string'&&q.hk.length<200) ML.hk=q.hk; }
 mlKeyInit();
+
+// ---- after you're out: a clear death screen, then you watch the players still in ----
+function mlDeadScreen(on){ let el=document.getElementById('mlDead');
+  if(!el){ el=document.createElement('div'); el.id='mlDead'; document.body.appendChild(el); }
+  if(on){ const v=ML.meDead&&ML.meDead.voted; el.innerHTML=`<div class="mdx">✕</div><div class="mdt">${v?'YOU WERE VOTED OUT':'YOU WERE TAKEN OUT'}</div><div class="mds">${v?'The crew voted to remove you.':'A mole got you.'} You can't do jobs any more. You'll watch the players who are still in until the game ends.</div>`; el.classList.add('on'); }
+  else el.classList.remove('on'); }
+function mlSpecTarget(){ const liv=units.filter(u=>u!==player&&!u.mlGhost&&u.alive!==false); if(!liv.length) return null; liv.sort((a,b)=>mlId(a)<mlId(b)?-1:1); return liv[((ML.specI||0)%liv.length+liv.length)%liv.length]; }
+function mlSpecCam(){ if(!ML.on||!player||!player.mlGhost||!ML.meDead||ML.ph==='meet'||ML.ph==='res') return false; const t=mlSpecTarget(); if(!t) return false;
+  const ez=(t.z||0)+(t.eye||EYE), bx=t.x-Math.cos(t.a)*64, by=t.y-Math.sin(t.a)*64; let cx=bx, cy=by;
+  if(!mlLos(t.x,t.y,bx,by)){ cx=t.x-Math.cos(t.a)*16; cy=t.y-Math.sin(t.a)*16; }
+  camera.position.set(cx,ez+20,cy); camera.lookAt(t.x,ez-2,t.y); return true; }
 
 /* ===== Skeet: a clay field you hang out on. Eight stations on a half circle, a high house and a low house.
    Step into a box and clays get thrown. At the range board anyone can start a race: first to N clays wins,
@@ -9182,7 +9206,7 @@ const nregOwner=n=>{ const v=settings.nreg[unKey(n)]; return v?v[0]:null; };
 if(settings.uname) nregPut(settings.uname,settings.uid);
 const isFriend=id=>settings.friends.some(f=>f.id===id);
 const newUid=()=>Array.from({length:8},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.random()*31|0]).join('');
-const GAME_VER=80;
+const GAME_VER=81;
 let soLegacy=0, soMine=0;
 function lobbyPeers(){ let ps=[]; try{ ps=roomApi?roomApi.peers():[]; }catch(e){} const out=new Map(); soLegacy=0; soMine=0;
   for(const p of ps){ if(p.sameTab||p.kind!=='viewer') continue; const q=p.presence;
@@ -9907,7 +9931,7 @@ function netHandle(e,srcU){
     if(!v.zombie) pushFeed(k,v,head&&tag!=='FRAG'&&tag!=='ARTY'?tag+' ✛':tag);
     if(v.remote){ net.dead[v.nid]=performance.now()+1500; if(v.alive){ v.alive=false; addCorpse(v); } }
     if(net.host&&v.human&&!NV.on) tickets[v.team]=Math.max(0,tickets[v.team]-1);
-    if(e[3]===net.myId&&player){ player.kills++; player.fs++; ksOnKill(); svOnKill(head); stats.score+=head?150:100; hitKill=true; hitMark=.3; onPlayerKill(head,'',0);
+    if(e[3]===net.myId&&player){ player.kills++; player.fs++; ksOnKill(tag); svOnKill(head); stats.score+=head?150:100; hitKill=true; hitMark=.3; onPlayerKill(head,'',0);
       if(ZM.on&&v.zombie) zmPts(head?100:60); if(BR.on) BR.kills++;
       if(head&&tag!=='FRAG'&&tag!=='ARTY') stats.heads++; stats.longest=Math.max(stats.longest,Math.hypot(v.x-player.x,v.y-player.y)/20); } }
   else if(T==='g'){ const [, ,x,y,vx,vy,kind,tm,own,z0,t10,a10,sb]=e; if(![x,y,vx,vy,tm,z0,t10].every(fin)||(tm!==1&&tm!==-1)) return;

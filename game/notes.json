@@ -1,5 +1,13 @@
 [
  {
+  "version": 81,
+  "notes": [
+   "Killstreaks: kills from your guided missile or nuke no longer count toward your next missile or nuke",
+   "Mole: when you're taken out or voted out you get a clear death screen, then you spectate the players still in (click or Space to switch)",
+   "Mole: once you're out you can't do jobs, sabotage or fix anything, and your unfinished jobs come off the crew's total"
+  ]
+ },
+ {
   "version": 80,
   "notes": [
    "Roses & thorns camo: smaller roses and thinner vines so the pattern is easy to make out"
