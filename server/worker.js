@@ -11,7 +11,7 @@ const ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,62}$/;
 const FORWARD = new Set(['OFFER', 'ANSWER', 'CANDIDATE', 'LEAVE', 'EXPIRE']);
 const STALE_MS = 20000;
 // creator party: the public half of JumpyGem's key (the private half never leaves their PC). Empty = feature off.
-const CR_PUB = '';
+const CR_PUB = '05b071npxKhET9Bie9jMLa92qJzbCQZW6KDl0ICPCKo.BPHwBDFbykkd3H0P-VjemFPWYHwEk2Ojaw_UmFny9XM';
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST', 'Cache-Control': 'no-store' };
 function b64u(s) { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
 async function crValid(b) {

@@ -1,5 +1,11 @@
 [
  {
+  "version": 76,
+  "notes": [
+   "JOIN JUMPYGEM is now live: when JumpyGem opens their creator party, a button appears in everyone's lobby to hop straight in"
+  ]
+ },
+ {
   "version": 75,
   "title": "Creator parties",
   "notes": [
