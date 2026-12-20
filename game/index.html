@@ -545,6 +545,15 @@ body.ctt .ammo,body.ctt #killfeed,body.ctt #lockHint{display:none!important}
 #ctUI .bjh span{font-size:14px} #ctUI .bjh em{font-style:normal;font-weight:700} #ctUI .bjh em.up{color:#7fd36a} #ctUI .bjh em.dn{color:#ff7a6a}
 #ctUI .ccd b,#ctUI .ccd i,#ctUI .ccd em{color:inherit!important}
 
+
+.crbar,.crjoin{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.crbar .crt{font:800 12px var(--f-display);letter-spacing:.12em;color:var(--acc)}
+.crbar button{font:800 12px var(--f-display);letter-spacing:.05em;background:transparent;color:inherit;border:1px solid var(--edge);padding:6px 9px;cursor:pointer}
+.crbar button.on{background:var(--acc);color:#141414;border-color:var(--acc)}
+.crjoin button{flex:1;font:800 17px var(--f-display);letter-spacing:.08em;background:#e0312b;color:#fff;border:0;padding:10px 12px;cursor:pointer;box-shadow:0 0 0 2px rgba(224,49,43,.35)}
+.crjoin button:hover{filter:brightness(1.1)} .crjoin span{font-size:12px;white-space:nowrap}
+.sqm .crk{margin-left:5px;background:none;border:0;color:inherit;opacity:.6;cursor:pointer;font-size:11px;padding:0 2px} .sqm .crk:hover{opacity:1;color:#ff6b5b}
+.crset p{font-size:13px;line-height:1.4;margin:4px 0} .crset code{display:block;word-break:break-all;font-size:12px;padding:6px;background:rgba(0,0,0,.35);margin:6px 0;user-select:all} .crset .crw{opacity:.7}
 </style>
 
 <canvas id="game" aria-label="Battlefield, first-person view"></canvas>
@@ -1390,6 +1399,7 @@ const DEFAULTS={gx:null,aimStyle:'real',uname:'',nreg:{},duelK:10,duelMap:'rando
    {name:'Battle rifle',wpn:'scarh',opt:'acog',att:{muzzle:'flash',under:'vgrip'},fin:'fde'},{name:'Long shot',wpn:'awm',opt:'mildot',att:{under:'bipod'}},{name:'Run and gun',wpn:'p90',opt:'p90',att:{under:'laser'}},{name:'Heavy',wpn:'m60',opt:'holo',att:{under:'bipod'},fin:'od'},{name:'Room sweeper',wpn:'aa12',opt:'holo',att:{mag:'ext'},fin:'urban'}],sens:3,adsSens:.8,fov:80,invert:false,adsHold:true,shake:true,gfx:'high',autoGfx:true,hideIp:true,fps:false,voice:true,vcVol:1,vcMode:'ptt',vcSens:'med',vol:.8,cash:10000,svStash:{},svUnl:[],svCfg:{},svInv:{},binds:{},crouchMode:'toggle',sprintMode:'hold'};
 let settings={...DEFAULTS};
 try{ const s=JSON.parse(localStorage.getItem('loc3d-v3')||'null'); if(s) for(const k in DEFAULTS) if(typeof s[k]===typeof DEFAULTS[k]) settings[k]=s[k];
+  if(s&&s.crKey&&typeof s.crKey==='object'&&['x','y','d'].every(k=>typeof s.crKey[k]==='string'&&s.crKey[k].length<100)) settings.crKey={kty:'EC',crv:'P-256',x:s.crKey.x,y:s.crKey.y,d:s.crKey.d};
   if(!settings.binds||typeof settings.binds!=='object'||Array.isArray(settings.binds)) settings.binds={}; if(!['hold','toggle'].includes(settings.crouchMode)) settings.crouchMode='toggle'; if(!['hold','toggle'].includes(settings.sprintMode)) settings.sprintMode='hold';
   if(!DIFF[settings.diff]) settings.diff=DEFAULTS.diff; if(!SIZES.includes(settings.size)) settings.size=DEFAULTS.size; if(!['zombies','br','warzone','surv','navy','duel','mole','skeet','cards','slap'].includes(settings.mode)) settings.mode='front'; }catch(e){}
 { const src=Array.isArray(settings.loadouts)?settings.loadouts:[]; settings.loadouts=DEFAULTS.loadouts.map((d,k)=>validLoadout(src[k])||validLoadout(d)); settings.loadouts=settings.loadouts.slice(0,3).map((l,i)=>Object.assign(l,{name:'Loadout '+(i+1)})); settings.active=clamp(settings.active|0,0,settings.loadouts.length-1); } svData();
@@ -4026,7 +4036,7 @@ function renderSettings(el,p){
     renderSeg($(`${p}-vcs`),[['low','Low'],['med','Medium'],['high','High']],settings.vcSens||'med',v=>{settings.vcSens=v;saveSettings();segs();});
     renderSeg($(`${p}-vcv`),[['0.5','50%'],['1','100%'],['1.5','150%']],String(settings.vcVol||1),v=>{settings.vcVol=+v;saveSettings();vcVolume();segs();}); };
   segs();
-  const kb=document.createElement('div'); kb.innerHTML='<div class="label">CONTROLS</div><button class="ghost" style="width:100%">KEYBINDS…</button>'; kb.querySelector('button').addEventListener('click',openKeybinds); el.appendChild(kb);
+  const kb=document.createElement('div'); kb.innerHTML='<div class="label">CONTROLS</div><button class="ghost" style="width:100%">KEYBINDS…</button>'; kb.querySelector('button').addEventListener('click',openKeybinds); el.appendChild(kb); crSettings(el);
 }
 function renderDeploy(){ renderLoadCards($('dLoads'),deploySel.load,i=>{ deploySel.load=i; renderDeploy(); },()=>{ if(!$('dGo').disabled) $('dGo').click(); }); }
 function renderSpawns(){
@@ -9014,7 +9024,7 @@ const nregOwner=n=>{ const v=settings.nreg[unKey(n)]; return v?v[0]:null; };
 if(settings.uname) nregPut(settings.uname,settings.uid);
 const isFriend=id=>settings.friends.some(f=>f.id===id);
 const newUid=()=>Array.from({length:8},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.random()*31|0]).join('');
-const GAME_VER=74;
+const GAME_VER=75;
 let soLegacy=0, soMine=0;
 function lobbyPeers(){ let ps=[]; try{ ps=roomApi?roomApi.peers():[]; }catch(e){} const out=new Map(); soLegacy=0; soMine=0;
   for(const p of ps){ if(p.sameTab||p.kind!=='viewer') continue; const q=p.presence;
@@ -9022,17 +9032,99 @@ function lobbyPeers(){ let ps=[]; try{ ps=roomApi?roomApi.peers():[]; }catch(e){
     // two browsers can't share an id; a second browser on the same computer profile can, so the newer tab takes a fresh one
     if(q.id===settings.uid){ if(p.isMe){ soMine++; continue; } settings.uid=newUid(); try{ sessionStorage.setItem('loc-uid',settings.uid); }catch(e){} setTimeout(lobbyPres,0); continue; }
     const ids=a=>Array.isArray(a)?a.filter(x=>typeof x==='string'&&ID_RE.test(x)).slice(0,60):[];
-    const g=q.go&&typeof q.go==='object'&&typeof q.go.k==='string'&&/^sq[a-z0-9]{4,22}$/.test(q.go.k)&&fin(q.go.t)?{k:q.go.k,t:q.go.t,m:MODES.includes(q.go.m)?q.go.m:'front',mp:MAP_IDS.includes(q.go.mp)?q.go.mp:'random',vs:!!q.go.vs,tm:q.go.tm&&typeof q.go.tm==='object'?Object.fromEntries(Object.entries(q.go.tm).filter(([k,v])=>ID_RE.test(k)&&(v===1||v===-1)).slice(0,8)):null}:null;
+    const g=q.go&&typeof q.go==='object'&&typeof q.go.k==='string'&&/^sq[a-z0-9]{4,22}$/.test(q.go.k)&&fin(q.go.t)?{k:q.go.k,t:q.go.t,m:MODES.includes(q.go.m)?q.go.m:'front',mp:MAP_IDS.includes(q.go.mp)?q.go.mp:'random',vs:!!q.go.vs,tm:q.go.tm&&typeof q.go.tm==='object'?Object.fromEntries(Object.entries(q.go.tm).filter(([k,v])=>ID_RE.test(k)&&(v===1||v===-1)).slice(0,64)):null}:null;
     out.set(q.id,{id:q.id,n:cleanName(q.n)||'Operator',s:q.s==='match'?'match':'lobby',fr:ids(q.fr),sq:ID_RE.test(q.sq)?q.sq:null,inv:ids(q.inv).slice(0,8),go:g,
-      rk:typeof q.rk==='string'&&/^[a-z0-9-]{1,30}$/.test(q.rk)?q.rk:null,m:MODES.includes(q.m)?q.m:null,v:Number.isInteger(q.v)?q.v:0});
+      rk:typeof q.rk==='string'&&/^[a-z0-9-]{1,30}$/.test(q.rk)?q.rk:null,m:MODES.includes(q.m)?q.m:null,v:Number.isInteger(q.v)?q.v:0,cr:crBeacon(q.cr),kk:Array.isArray(q.kk)?q.kk.filter(x=>typeof x==='string'&&ID_RE.test(x)).slice(0,200):null,vca:q.vca===1,cnt:fin(q.cnt)?Math.max(0,q.cnt|0):0});
     if(q.un===1) nregLearn(cleanName(q.n),q.id); if(Array.isArray(q.nr)) for(const e of q.nr.slice(0,120)) if(Array.isArray(e)) nregLearn(e[0],e[1]); }
   return out; }
 let nregDirty=false; function nregLearn(n,id){ if(typeof n==='string'&&nregPut(n,id)) nregDirty=true; }
 setInterval(()=>{ if(nregDirty){ nregDirty=false; saveSettings(); lobbyPres(); } },3000);
 function nregShare(){ const me=unKey(settings.uname), fr=new Set(settings.friends.map(f=>f.id)); const all=Object.entries(settings.nreg);
   all.sort((a,b)=>(fr.has(b[1][0])-fr.has(a[1][0]))||(b[1][1]-a[1][1])); return all.slice(0,100).map(([k,v])=>[k,v[0]]); }
+/* ---------- creator party: JumpyGem hosts, anyone can join with one button ----------
+   Only JumpyGem can show the JOIN JUMPYGEM button: their game signs an "I'm hosting" note with a key made on their
+   own PC, and every game checks that signature against the public half below. A copied username can't sign. */
+const CR_NAME='jumpygem', CR_PUB='';
+const CR={on:false,lock:false,cur:null,vca:false,kick:[],b:null,live:null,kicked:false,key:null,ok:new Map(),pollT:0,signT:0,postT:0};
+const crB64=buf=>{ const u=new Uint8Array(buf); let s=''; for(const c of u) s+=String.fromCharCode(c); return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); };
+const crUnb64=s=>{ s=String(s).replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s+='='; const b=atob(s), u=new Uint8Array(b.length); for(let i=0;i<b.length;i++) u[i]=b.charCodeAt(i); return u; };
+const crSelfPub=()=>settings.crKey?settings.crKey.x+'.'+settings.crKey.y:'';
+const crIsMe=()=>!!(CR_PUB&&crSelfPub()===CR_PUB);
+const crMsg=(id,t,o)=>new TextEncoder().encode('loc-creator|'+id+'|'+t+'|'+o);
+async function crSetup(){ if(settings.crKey||!(window.crypto&&crypto.subtle)) return;
+  const k=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']); const j=await crypto.subtle.exportKey('jwk',k.privateKey);
+  settings.crKey={kty:j.kty,crv:j.crv,x:j.x,y:j.y,d:j.d}; saveSettings(); }
+async function crSign(id,t,o){ if(!CR.key) CR.key=await crypto.subtle.importKey('jwk',Object.assign({ext:true},settings.crKey),{name:'ECDSA',namedCurve:'P-256'},false,['sign']);
+  return crB64(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},CR.key,crMsg(id,t,o))); }
+let crPubKey=null;
+async function crCheck(b){ // a beacon {id,t,o,s,n}: genuine, signed by JumpyGem and recent
+  if(!CR_PUB||!b||typeof b!=='object'||!ID_RE.test(b.id)||!fin(b.t)||(b.o!==0&&b.o!==1)||typeof b.s!=='string'||b.s.length>200) return false;
+  if(Math.abs(Date.now()-b.t)>90000) return false;
+  const k=b.id+'|'+b.t+'|'+b.o+'|'+b.s; if(CR.ok.has(k)) return CR.ok.get(k);
+  let ok=false; try{ if(!crPubKey){ const [x,y]=CR_PUB.split('.'); crPubKey=await crypto.subtle.importKey('jwk',{kty:'EC',crv:'P-256',x,y,ext:true},{name:'ECDSA',namedCurve:'P-256'},false,['verify']); }
+    ok=await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},crPubKey,crUnb64(b.s),crMsg(b.id,b.t,b.o)); }catch(e){ ok=false; }
+  if(CR.ok.size>200) CR.ok.clear(); CR.ok.set(k,ok); return ok; }
+const crUrl=()=>{ const h=sigHost(); if(!h) return ''; const local=/^(localhost|127\.)/.test(h); return (local?'http://':'https://')+h.replace(/^\w+:\/\//,'')+(local&&!/:\d+$/.test(h)?':8787':'')+'/creator'; };
+// am I in JumpyGem's party, and who leads it
+const crLeadId=()=>crIsMe()&&CR.on?settings.uid:(CR.cur&&soc.sq===CR.cur.id?CR.cur.id:null);
+const crParty=()=>!!crLeadId()&&soc.sq===crLeadId();
+const crBig=id=>!!(CR.cur&&id===CR.cur.id)||(crIsMe()&&CR.on&&id===settings.uid);
+
+function crToggle(on){ if(!crIsMe()) return; CR.on=on; CR.lock=false; CR.signT=0; if(on){ if(soc.sq&&soc.sq!==settings.uid) leaveSquad(); soc.sq=settings.uid; } else if(soc.sq===settings.uid) leaveSquad(); window.LOC_BIG_ROOM=on; crTick(); lobbyPres(); socTick(); }
+function crKick(id){ if(!crIsMe()||!ID_RE.test(id)) return; if(!CR.kick.includes(id)) CR.kick.push(id); if(CR.kick.length>200) CR.kick.shift(); lobbyPres(); socTick(); }
+function crJoin(){ const b=CR.live; if(!b||CR.kicked||crIsMe()) return; if(soc.sq&&soc.sq!==b.id) leaveSquad();
+  soc.sq=b.id; soc.inv=[]; soc.go=null; soc.lostT=-10; soc.seenGo=Date.now(); if(roomApi&&roomApi.connect) roomApi.connect(b.id); lobbyPres(); socTick(); }
+
+async function crTick(){ const now=Date.now();
+  if(crIsMe()){ // host side: sign a fresh note every 30 s and leave it with the server so viewers can find us
+    window.LOC_BIG_ROOM=CR.on;
+    if(CR.on){ const sq=squadInfo(), n=sq?sq.mem.length:0; if(n!==CR.lastN){ CR.lastN=n; CR.signT=0; } }
+    if(now-CR.signT>30000){ CR.signT=now; const t=now, o=CR.on&&!CR.lock?1:0; try{ const s=await crSign(settings.uid,t,o); const sq=CR.on?squadInfo():null;
+        CR.b={id:settings.uid,t,o,s,n:sq?sq.mem.length:0}; lobbyPres(); const u=crUrl();
+        if(u&&(CR.on||CR.postT)){ CR.postT=now; fetch(u,{method:'POST',body:JSON.stringify(CR.b),headers:{'Content-Type':'text/plain'}}).catch(()=>{}); } }catch(e){} }
+    return; }
+  // viewer side: look for JumpyGem in the lobby (claude.ai) or ask the server (downloaded game / website)
+  let b=null; try{ for(const o of lobbyPeers().values()) if(o.cr&&(!b||o.cr.t>b.t)) b=o.cr; }catch(e){}
+  if(now-CR.pollT>(CR.live?45000:30000)&&(state==='lobby'||state==='title'||state==='loadouts')){ CR.pollT=now; const u=crUrl();
+    if(u&&CR_PUB) try{ const r=await fetch(u,{cache:'no-store'}); if(r.ok){ const j=await r.json(); if(j&&j.id&&(!b||j.t>b.t)) b=j; } }catch(e){} }
+  if(!b&&CR.cur&&now-CR.cur.t<90000) b=CR.cur;
+  const ok=b&&await crCheck(b); const was=CR.live;
+  CR.cur=ok?{id:b.id,t:b.t,o:b.o,s:b.s,n:Math.max(0,Math.min(9999,b.n|0))}:null; CR.live=CR.cur&&CR.cur.o===1?CR.cur:null;
+  if(CR.cur&&roomApi&&roomApi.p2p&&(CR.live||soc.sq===CR.cur.id)) roomApi.connect(CR.cur.id);
+  if(!!was!==!!CR.live) renderSocial(); }
+setInterval(()=>{ if(roomApi||crIsMe()) crTick(); },5000);
+
+// the lobby strip: JumpyGem's controls, or everyone else's JOIN button
+function crHtml(sq){ let h='';
+  if(crIsMe()){ h+=`<div class="crbar"><span class="crt">CREATOR</span><button data-cr="${CR.on?0:1}" class="${CR.on?'on':''}">${CR.on?'END PARTY':'OPEN MY PARTY'}</button>`;
+    if(CR.on) h+=`<button data-crl="${CR.lock?0:1}" class="${CR.lock?'':'on'}">${CR.lock?'JOINING LOCKED':'ANYONE CAN JOIN'}</button><button data-crv="${CR.vca?0:1}" class="${CR.vca?'on':''}">VIEWER MICS ${CR.vca?'ON':'OFF'}</button>`; h+=`</div>`; return h; }
+  const L=CR.live; if(!L||CR.kicked||soc.sq===L.id) return h;
+  const P=lobbyPeers(), o=P.get(L.id), n=o&&o.cnt?o.cnt:L.n;
+  return `<div class="crjoin"><button id="crJoin">JOIN JUMPYGEM</button><span><i class="dot match"></i>Live${n?` · ${n} in the party`:''}</span></div>`; }
+function crWire(box){ const j=box.querySelector('#crJoin'); if(j) j.addEventListener('click',crJoin);
+  box.querySelectorAll('[data-cr]').forEach(b=>b.addEventListener('click',()=>crToggle(b.dataset.cr==='1')));
+  box.querySelectorAll('[data-crl]').forEach(b=>b.addEventListener('click',()=>{ CR.lock=b.dataset.crl==='1'; CR.signT=0; crTick(); renderSocial(); }));
+  box.querySelectorAll('[data-crv]').forEach(b=>b.addEventListener('click',()=>{ CR.vca=b.dataset.crv==='1'; lobbyPres(); renderSocial(); vcSync(); }));
+  box.querySelectorAll('[data-kick]').forEach(b=>b.addEventListener('click',()=>crKick(b.dataset.kick))); }
+// members follow JumpyGem's rules: removed players leave, and mics stay off unless JumpyGem turns them on
+function crMemberTick(P){ if(!CR.cur||soc.sq!==CR.cur.id) return false; const L=P.get(CR.cur.id); if(!L) return false;
+  if(L.kk&&L.kk.includes(settings.uid)){ CR.kicked=true; leaveSquad(); try{ vcSay('You were removed from JumpyGem\'s party'); }catch(e){} return true; } return false; }
+const crLeaderPres=()=>{ const id=crLeadId(); if(!id||id===settings.uid) return null; try{ return lobbyPeers().get(id)||null; }catch(e){ return null; } };
+function vcCanSend(id){ if(!crParty()) return true; if(crIsMe()) return true; const L=crLeaderPres(); return !!(L&&L.vca)&&id===crLeadId(); }
+function vcCanHear(id){ if(!crParty()) return true; if(crIsMe()) return CR.vca; return id===crLeadId(); }
+// Settings: JumpyGem makes their creator key here, once, on the PC they stream from
+function crSettings(el){ if(unKey(settings.uname)!==CR_NAME&&!settings.crKey) return; const d=document.createElement('div'); d.className='crset';
+  const draw=()=>{ let h='<div class="label">CREATOR</div>';
+    if(!settings.crKey) h+='<p>Make your creator key on the PC you stream from. Only your game will then be able to show the <b>JOIN JUMPYGEM</b> button.</p><button class="ghost" data-crk>MAKE CREATOR KEY</button>';
+    else if(!crIsMe()) h+=`<p>Send this code to Claude so the next update knows your key. It is safe to share: it can check your key but can't be used to copy it.</p><code>${esc(crSelfPub())}</code><button class="ghost" data-crc>COPY CODE</button><p class="crw">Your key lives only in this game on this PC, so don't clear the game's data.</p>`;
+    else h+='<p>Creator mode is on. Open your party from the lobby and anyone can join with the <b>JOIN JUMPYGEM</b> button.</p>';
+    d.innerHTML=h; const mk=d.querySelector('[data-crk]'); if(mk) mk.addEventListener('click',async()=>{ mk.disabled=true; await crSetup(); draw(); });
+    const cp=d.querySelector('[data-crc]'); if(cp) cp.addEventListener('click',()=>{ try{ navigator.clipboard.writeText(crSelfPub()); cp.textContent='COPIED'; }catch(e){} }); };
+  draw(); el.appendChild(d); }
+
+function crBeacon(b){ return b&&typeof b==='object'&&ID_RE.test(b.id)&&fin(b.t)&&(b.o===0||b.o===1)&&typeof b.s==='string'&&b.s.length<200?{id:b.id,t:b.t,o:b.o,s:b.s,n:fin(b.n)?b.n|0:0}:null; }
 function lobbyPres(){ if(!roomApi) return; const lead=soc.sq===settings.uid;
-  roomApi.presence({n:netName(),s:soc.s,id:settings.uid,fr:settings.friends.map(f=>f.id),sq:soc.sq,inv:lead?soc.inv:[],go:lead?(soc.go||(soc.vs?{k:'sq0000',t:0,vs:true}:null)):null,rk:soc.s==='match'?soc.rk:null,m:soc.s==='match'?soc.m:null,v:GAME_VER,un:settings.uname?1:0,nr:nregShare(),pc:profCard()}).catch(()=>{}); }
+  roomApi.presence({n:netName(),s:soc.s,id:settings.uid,fr:settings.friends.map(f=>f.id),sq:soc.sq,inv:lead?soc.inv:[],go:lead?(soc.go||(soc.vs?{k:'sq0000',t:0,vs:true}:null)):null,rk:soc.s==='match'?soc.rk:null,m:soc.s==='match'?soc.m:null,v:GAME_VER,un:settings.uname?1:0,nr:nregShare(),pc:profCard(),cr:crIsMe()&&CR.b?CR.b:null,kk:crIsMe()&&CR.on?CR.kick:null,vca:crIsMe()&&CR.on&&CR.vca?1:0,cnt:crIsMe()&&CR.on&&soc.sq===settings.uid?(squadInfo()||{mem:[]}).mem.length:0}).catch(()=>{}); }
 function squadInfo(P){ if(!soc.sq) return null; P=P||lobbyPeers(); const me={id:settings.uid,n:netName(),me:true,s:soc.s};
   const mem=[me]; for(const o of P.values()) if(o.sq===soc.sq) mem.push(o);
   const lead=soc.sq===settings.uid?me:P.get(soc.sq)||null; mem.sort((a,b)=>(b===lead)-(a===lead));
@@ -9046,6 +9138,7 @@ function socTick(){ const P=lobbyPeers(); let ch=false, pres=false;
     if(!L||L.sq!==L.id){ soc.lostT+=1; if(soc.lostT>=6&&soc.s==='lobby'){ soc.sq=null; soc.lostT=0; pres=true; } }
     else { soc.lostT=0;
       if(L.go&&L.go.t>soc.seenGo&&(state==='lobby'||state==='loadouts'||state==='title')&&!net.phase&&soc.s==='lobby'){ soc.seenGo=L.go.t; netPlay({code:L.go.k,mode:L.go.m,map:L.go.mp,side:L.go.vs&&L.go.tm?L.go.tm[settings.uid]:1}); } } }
+  if(crMemberTick(P)) pres=true;
   if(soc.sq===settings.uid){ const n=soc.inv.length; soc.inv=soc.inv.filter(id=>{ const o=P.get(id); return !(o&&o.sq===settings.uid)&&isFriend(id); }); if(soc.inv.length!==n) pres=true; }
   if(roomApi&&roomApi.p2p){ for(const f of settings.friends) roomApi.connect(f.id); if(soc.sq&&soc.sq!==settings.uid) roomApi.connect(soc.sq); }
   if(pres) lobbyPres(); renderSocial(P); }
@@ -9053,9 +9146,9 @@ setInterval(()=>{ if(roomApi) socTick(); },1000);
 function addFriend(id,n){ if(isFriend(id)||id===settings.uid||settings.friends.length>=50) return; settings.friends.push({id,n:cleanName(n)||'Operator',ok:false}); settings.ignore=settings.ignore.filter(i=>i!==id); saveSettings(); lobbyPres(); socTick(); }
 function removeFriend(id){ settings.friends=settings.friends.filter(f=>f.id!==id); soc.inv=soc.inv.filter(i=>i!==id); saveSettings(); lobbyPres(); socTick(); }
 function declineFriend(id){ if(!settings.ignore.includes(id)) settings.ignore.push(id); saveSettings(); socTick(); }
-function inviteSquad(id){ if(soc.sq&&soc.sq!==settings.uid) return; const sq=squadInfo(); if(sq&&sq.mem.length+soc.inv.length>=SQ_MAX) return;
+function inviteSquad(id){ if(soc.sq&&soc.sq!==settings.uid) return; const sq=squadInfo(); if(sq&&sq.mem.length+soc.inv.length>=SQ_MAX&&!crBig(settings.uid)) return;
   soc.sq=settings.uid; if(!soc.inv.includes(id)) soc.inv.push(id); lobbyPres(); socTick(); }
-function joinSquad(o){ const P=lobbyPeers(); let n=1; for(const q of P.values()) if(q.sq===o.id) n++; if(n>=SQ_MAX+1) return;
+function joinSquad(o){ const P=lobbyPeers(); let n=1; for(const q of P.values()) if(q.sq===o.id) n++; if(n>=SQ_MAX+1&&!crBig(o.id)) return;
   soc.sq=o.id; soc.inv=[]; soc.go=null; soc.lostT=0; soc.seenGo=o.go?o.go.t:0; soc.noInv.delete(o.id); lobbyPres(); socTick(); }
 function leaveSquad(){ soc.sq=null; soc.inv=[]; soc.go=null; lobbyPres(); socTick(); }
 function joinFriendMatch(o){ if(!o.rk||!o.m||net.phase) return; $('frModal').hidden=true; netPlay({code:o.rk,mode:o.m,map:'random'}); }
@@ -9068,12 +9161,12 @@ function renderSocial(P){ P=P||lobbyPeers(); const uid=settings.uid, sq=squadInf
   const invs=[...P.values()].filter(o=>o.sq===o.id&&o.inv.includes(uid)&&soc.sq!==o.id&&isFriend(o.id)&&!soc.noInv.has(o.id));
   const badge=reqs.length+invs.length+unreadTotal(), bd=$('frBadge'); bd.hidden=!badge; bd.textContent=badge;
   // squad panel in the lobby
-  const box=$('sqBox'); let h='';
+  const box=$('sqBox'); let h=crHtml(sq);
   for(const o of invs) h+=`<div class="sqinv"><span><b>${esc(o.n)}</b> invited you to their squad</span><button class="sqy" data-join="${o.id}">JOIN</button><button class="sqn" data-noinv="${o.id}" aria-label="Decline">✕</button></div>`;
   for(const o of reqs.slice(0,2)) h+=`<div class="sqinv"><span><b>${esc(o.n)}</b> ${esc(tagOf(o.id))} wants to be friends</span><button class="sqy" data-acc="${o.id}">ACCEPT</button><button class="sqn" data-dec="${o.id}" aria-label="Decline">✕</button></div>`;
   const duR=settings.mode==='duel';
-  if(sq){ h+=`<div class="sqhd"><span>${duR?'DUEL ROOM':'SQUAD'} · ${sq.mem.length}/${SQ_MAX}</span><button class="sqlink" id="sqLeave">${sq.isLead&&sq.mem.length<2?'DISBAND':'LEAVE'}</button></div><div class="sqmem">`+
-      sq.mem.map(m=>`<span class="sqm${m===sq.lead?' lead':''}">${m===sq.lead?'★ ':''}${esc(m.n)}${m.me?' (you)':''}${m.s==='match'?' · in match':''}</span>`).join('')+
+  if(sq){ h+=`<div class="sqhd"><span>${crParty()?'JUMPYGEM\'S PARTY':duR?'DUEL ROOM':'SQUAD'} · ${crParty()&&!crIsMe()&&sq.lead&&sq.lead.cnt>sq.mem.length?sq.lead.cnt:sq.mem.length}${crParty()?'':'/'+SQ_MAX}</span><button class="sqlink" id="sqLeave">${sq.isLead&&sq.mem.length<2?'DISBAND':'LEAVE'}</button></div><div class="sqmem">`+
+      (crParty()?sq.mem.slice(0,16):sq.mem).map(m=>`<span class="sqm${m===sq.lead?' lead':''}">${m===sq.lead?'★ ':''}${esc(m.n)}${m.me?' (you)':''}${m.s==='match'?' · in match':''}${crIsMe()&&CR.on&&!m.me?`<button class="crk" data-kick="${m.id}" aria-label="Remove ${esc(m.n)}">✕</button>`:''}</span>`).join('')+(crParty()&&sq.mem.length>16?`<span class="sqm pend">+${sq.mem.length-16} more</span>`:'')+
       (sq.isLead?soc.inv.map(id=>{ const f=settings.friends.find(q=>q.id===id); return `<span class="sqm pend">${esc(f?f.n:'Friend')} · invited</span>`; }).join(''):'')+`</div>`;
     if(!sq.lead) h+=`<div class="sqnote">Waiting for the squad leader…</div>`;
     const lg=sq.lead&&!sq.isLead&&sq.lead.go, vsOn=sq.isLead?soc.vs:!!(lg&&lg.vs);
@@ -9087,6 +9180,7 @@ function renderSocial(P){ P=P||lobbyPeers(); const uid=settings.uid, sq=squadInf
   box.querySelectorAll('[data-noinv]').forEach(b=>b.addEventListener('click',()=>{ soc.noInv.add(b.dataset.noinv); renderSocial(); }));
   box.querySelectorAll('[data-acc]').forEach(b=>b.addEventListener('click',()=>{ const o=P.get(b.dataset.acc); if(o) addFriend(o.id,o.n); }));
   box.querySelectorAll('[data-dec]').forEach(b=>b.addEventListener('click',()=>declineFriend(b.dataset.dec)));
+  crWire(box);
   const lv=$('sqLeave'); if(lv) lv.addEventListener('click',leaveSquad);
   box.querySelectorAll('[data-dside]').forEach(b=>b.addEventListener('click',()=>{ const sq2=squadInfo(), t=duTeams(sq2), id=b.dataset.dside; soc.dt=Object.assign({},t); soc.dt[id]=-(t[id]||1); lobbyPres(); renderSocial(); }));
   box.querySelectorAll('[data-vs]').forEach(b=>b.addEventListener('click',()=>{ soc.vs=b.dataset.vs==='1'; lobbyPres(); renderSocial(); }));
@@ -9100,7 +9194,7 @@ function renderFriends(P,reqs,sq){ const uid=settings.uid, el=$('frBody');
   if(!roomApi&&!window.claude&&RELAY.st==='fail'){ el.innerHTML='<div class="frh">NOT CONNECTED</div><p class="frnote">The relay that hides your IP address couldn\'t be reached, so online play is off to keep your IP private. Check this computer is online and restart the game. To connect directly instead, turn off <b>Settings → Hide my IP</b> (players you connect with will then be able to see your IP). Solo play still works.</p>'; return; }
   if(!roomApi&&!window.claude){ el.innerHTML='<div class="frh">NOT CONNECTED</div><p class="frnote">The game could not reach the matchmaking server, so it cannot connect to friends. Check that this computer is online, then reload the game. Solo play still works.</p>'; return; }
   if(!roomApi){ el.innerHTML='<div class="frh">NOT CONNECTED</div><p class="frnote">This copy of the page can\'t reach the online lobby, so nobody can see you and you can\'t see them. Online play works only when the page is opened on claude.ai while signed in, from an invitation to this artifact (its owner adds you in the Share menu). Opening it from a public link, while signed out, or as a downloaded file keeps you offline.</p>'; return; }
-  const canInv=(!soc.sq||soc.sq===uid)&&(!sq||sq.mem.length+soc.inv.length<SQ_MAX);
+  const canInv=(!soc.sq||soc.sq===uid)&&(!sq||crBig(uid)||sq.mem.length+soc.inv.length<SQ_MAX);
   let h=relayNote();
   if(reqs.length) h+='<div class="frh">FRIEND REQUESTS</div>'+reqs.map(o=>personRow(o.id,o.n,stDot(o),`<button class="frbt acc" data-acc="${o.id}">ACCEPT</button><button class="frbt" data-dec="${o.id}">DECLINE</button>`)).join('');
   h+=`<div class="frh">FRIENDS · ${settings.friends.length}</div>`;
@@ -9421,7 +9515,7 @@ function p2pApi(pr){
       leave(){ if(left) return Promise.resolve(); left=true; rooms.delete(name); if(amHub) toMem({t:'e',r:name}); else toHub({t:'q',r:name}); return Promise.resolve(); },
       msg(id,m){ const p=m.p&&typeof m.p==='object'&&!Array.isArray(m.p)?m.p:{};
         if(amHub){
-          if(m.t==='j'||m.t==='p'){ const isNew=!mem.has(id); if(isNew&&mem.size>=15){ const e=C.get(id); if(e) send(e.c,{t:'x',r:name}); return; }
+          if(m.t==='j'||m.t==='p'){ const isNew=!mem.has(id); if(isNew&&mem.size>=(window.LOC_BIG_ROOM?31:15)){ const e=C.get(id); if(e) send(e.c,{t:'x',r:name}); return; }
             if(m.t==='p'&&(wasGone(id)||!fresh(id,m.q))) return; if(m.t==='j'){ gone.delete(id); lq.delete(id); }
             mem.set(id,p); if(isNew||m.t==='j'){ const all={[meId]:myP}; for(const [k,v] of mem) if(k!==id) all[k]=v; const e=C.get(id); if(e) send(e.c,{t:'s',r:name,all}); }
             toMemFast({t:'s',r:name,id,p,q:m.q},id); fire(); }
@@ -9770,7 +9864,7 @@ function vcDropIn(id){ const o=VC.inn.get(id); if(!o) return; VC.inn.delete(id);
 function vcCloseAll(){ for(const c of VC.out.values()) try{ c.close(); }catch(e){} VC.out.clear(); for(const id of [...VC.inn.keys()]) vcDropIn(id); }
 function vcVolume(){ for(const o of VC.inn.values()) if(o.a) o.a.volume=Math.min(1,(settings.vcVol||1)*(settings.vol!=null?Math.max(.3,settings.vol):1)); }
 function vcHook(){ if(VC.hooked||!roomApi||!roomApi.onCall) return; VC.hooked=true;
-  roomApi.onCall(c=>{ const m=/^loc3d-([a-z0-9]{8})$/.exec(c.peer||''); if(!m||!vcOk()||!vcMembers().includes(m[1])){ try{ c.close(); }catch(e){} return; }
+  roomApi.onCall(c=>{ const m=/^loc3d-([a-z0-9]{8})$/.exec(c.peer||''); if(!m||!vcOk()||!vcMembers().includes(m[1])||!vcCanHear(m[1])){ try{ c.close(); }catch(e){} return; }
     const id=m[1]; vcDropIn(id); const o={c,a:null,an:null,buf:null,lvl:0}; VC.inn.set(id,o);
     try{ c.answer(); }catch(e){ vcDropIn(id); return; }
     c.on('stream',st=>{ if(VC.inn.get(id)!==o) return; const a=new Audio(); a.autoplay=true; a.srcObject=st; o.a=a; vcVolume(); a.play().catch(()=>{});
@@ -9779,9 +9873,9 @@ function vcHook(){ if(VC.hooked||!roomApi||!roomApi.onCall) return; VC.hooked=tr
 function vcSync(){ if(!vcOk()){ vcCloseAll(); vcHud(); return; } vcHook(); if(vcOpen()&&!VC.stream&&vcMembers().length) vcMic();
   const want=new Set(vcMembers()), t=performance.now();
   for(const [id,c] of [...VC.out]){ const st=c.peerConnection&&c.peerConnection.connectionState;
-    if(!want.has(id)||st==='failed'||st==='closed'||(st!=='connected'&&t-c._t>20000)){ try{ c.close(); }catch(e){} VC.out.delete(id); } }
+    if(!want.has(id)||!vcCanSend(id)||st==='failed'||st==='closed'||(st!=='connected'&&t-c._t>20000)){ try{ c.close(); }catch(e){} VC.out.delete(id); } }
   for(const id of [...VC.inn.keys()]) if(!want.has(id)) vcDropIn(id);
-  if(VC.stream) for(const id of want) if(!VC.out.has(id)&&roomApi.linked(id)){ const c=roomApi.call(id,VC.stream); if(!c) continue; c._t=t; VC.out.set(id,c);
+  if(VC.stream) for(const id of want) if(!VC.out.has(id)&&vcCanSend(id)&&roomApi.linked(id)){ const c=roomApi.call(id,VC.stream); if(!c) continue; c._t=t; VC.out.set(id,c);
     const rm=()=>{ if(VC.out.get(id)===c) VC.out.delete(id); }; c.on('close',rm); c.on('error',rm); }
   vcHud(); }
 const vcOpen=()=>vcOk()&&settings.vcMode==='open';
@@ -9792,7 +9886,8 @@ function vcGate(){ if(!VC.stream) return; let on=VC.talk;
     const th={low:.06,med:.03,high:.015}[settings.vcSens||'med']||.03; const t=performance.now(); if(rms>th) VC.openT=t+700; on=t<(VC.openT||0); }
   VC.open=on&&!VC.talk; const tr=VC.stream.getAudioTracks(); if(tr.length&&tr[0].enabled!==on){ tr.forEach(x=>x.enabled=on); vcHud(); } }
 function vcPTT(on){ if(on&&!VC.talk){ if(!vcOk()){ vcSay(roomApi&&roomApi.p2p?'Squad voice is off (Settings)':'Squad voice works in the downloaded game'); return; }
-    if(!vcMembers().length){ vcSay('Join a squad to use voice chat'); return; } }
+    if(!vcMembers().length){ vcSay('Join a squad to use voice chat'); return; }
+    if(crParty()&&!crIsMe()&&!vcCanSend(crLeadId())){ vcSay('JumpyGem has viewer mics turned off'); return; } }
   VC.talk=!!on; if(on&&!VC.stream) vcMic(); if(VC.stream) VC.stream.getAudioTracks().forEach(t=>t.enabled=VC.talk); vcGate(); vcHud(); }
 let vcHudKey='';
 function vcHud(){ const el=$('vcHud'); if(!el) return; const P=(()=>{ try{ return lobbyPeers(); }catch(e){ return new Map(); } })(), rows=[];

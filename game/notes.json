@@ -1,5 +1,15 @@
 [
  {
+  "version": 75,
+  "title": "Creator parties",
+  "notes": [
+   "When JumpyGem is hosting, a red JOIN JUMPYGEM button appears in everyone's lobby. One click puts you in JumpyGem's party, no friend request needed",
+   "JumpyGem's party has no size limit, and matches from it can hold up to 32 players",
+   "JumpyGem can lock joining, remove players and choose whether viewers' mics are on (they're off to start with)",
+   "Only JumpyGem's own game can show the button: it's protected by a key on their PC, so a copied name doesn't work"
+  ]
+ },
+ {
   "version": 74,
   "title": "Clearer voice chat",
   "notes": [
