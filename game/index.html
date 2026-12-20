@@ -1383,7 +1383,7 @@ function applyAttVis(H,info,att){ att=att||{}; const by=info.boreY;
   if(att.under==='vgrip'){ const [,hy,hz]=info.hl; H.box(.95,.3,1.6,GM.blk,0,hy+.35,hz); H.box(.85,2.8,1.0,GM.poly,0,hy-1.15,hz); info.hl=[0,hy-1.9,hz]; }
   else if(att.under==='agrip'){ const [,hy,hz]=info.hl; H.box(.85,1.1,2.6,GM.poly,0,hy-.35,hz+.2,-.55,0,0); info.hl=[0,hy-.9,hz+.6]; }
   else if(att.under==='bipod'){ const [,hy,hz]=info.hl; H.box(1.0,.5,1.2,GM.blk,0,hy+.55,hz-3.2); H.box(.22,.22,6,GM.steel,-.38,hy+.2,hz-6.2); H.box(.22,.22,6,GM.steel,.38,hy+.2,hz-6.2); }
-  else if(att.under==='laser'){ const [,hy,hz]=info.hl; H.box(.7,.75,2.2,GM.blk,.95,hy+.95,hz-1.6); H.disc(.16,GM.red,.95,hy+1.05,hz-2.72).rotation.y=Math.PI; }
+  else if(att.under==='laser'){ const [,hy,hz]=info.hl; H.box(.7,.75,2.2,GM.blk,.95,hy+.95,hz-1.6); H.disc(.16,GM.red,.95,hy+1.05,hz-2.72).rotation.y=Math.PI; info.laser=[.95,hy+1.05,hz-2.8]; }
   if(att.mag==='ext'&&info.mag) info.mag.scale.set(1,1.4,1.1);
   if(att.stock==='heavy') H.box(1.3,.5,2.6,GM.rubber,0,info.sightY-1.2,info.eyeZ+4.6);
   if(att.muzzle==='osupp'){ H.cyl(.7,6,GM.blk,0,by,info.muzzleZ-2.8,16); H.cyl(.74,.5,GM.steel,0,by,info.muzzleZ-5.6,16); info.muzzleZ-=5.9; }
@@ -2333,13 +2333,14 @@ const GM={ blk:lam({color:0x1d1e20}), steel:lam({color:0x2c2e31}), park:lam({col
 const vmMat={olive:GM.olive,mid:GM.steel,glove:GM.glove,sleeve:GM.sleeve};
 // scope lens: samples a magnified render of the scene, draws the reticle on top
 const scopeRT=new THREE.WebGLRenderTarget(512,512), scopeCam=new THREE.PerspectiveCamera(10,1,1,9000); scopeCam.rotation.order='YXZ';
-const lensMat=new THREE.ShaderMaterial({uniforms:{tex:{value:scopeRT.texture},center:{value:new THREE.Vector2()},size:{value:100},ret:{value:1},uOn:{value:0}},
+const lensMat=new THREE.ShaderMaterial({uniforms:{tex:{value:scopeRT.texture},center:{value:new THREE.Vector2()},size:{value:100},ret:{value:1},uOn:{value:0},therm:{value:0}},
  vertexShader:`void main(){ gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
- fragmentShader:`uniform sampler2D tex; uniform vec2 center; uniform float size; uniform int ret; uniform float uOn;
+ fragmentShader:`uniform sampler2D tex; uniform vec2 center; uniform float size; uniform int ret; uniform float uOn; uniform float therm;
  float ln(float d,float w){ return 1.0-smoothstep(w,w+0.003,abs(d)); }
  void main(){ vec2 p=(gl_FragCoord.xy-center)/size; float r=length(p);
   if(uOn<0.5){ gl_FragColor=vec4(vec3(0.05,0.07,0.09)+0.12*(0.5-r),1.0); return; }
   vec3 col=texture2D(tex,clamp(p+0.5,0.0,1.0)).rgb; float k=0.0, red=0.0;
+  if(therm>0.5){ float l=dot(col,vec3(0.3,0.59,0.11)); l=l>0.95?1.0:l*0.75; l+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-0.5)*0.05; col=vec3(l); }
   if(ret==1){ // ACOG TA31: red chevron, black bullet-drop stadia
     if(p.y<0.0&&p.y>-0.055) red+=ln(abs(p.x)-(-p.y)*0.8,0.0045);
     if(p.y<-0.065&&p.y>-0.30) k+=ln(p.x,0.0016);
@@ -2355,6 +2356,8 @@ const lensMat=new THREE.ShaderMaterial({uniforms:{tex:{value:scopeRT.texture},ce
     k+=ln(p.x,0.0011)+ln(p.y,0.0011); k+=ln(p.x,0.006)*step(0.3,abs(p.y))+ln(p.y,0.006)*step(0.3,abs(p.x));
     for(int i=1;i<6;i++){ float m=0.05*float(i); k+=1.0-smoothstep(0.004,0.006,length(vec2(abs(p.x)-m,p.y))); k+=1.0-smoothstep(0.004,0.006,length(vec2(p.x,abs(p.y)-m))); } }
   else if(ret==5){ k+=(ln(p.x,0.0012)*step(abs(p.y),0.12)+ln(p.y,0.0012)*step(abs(p.x),0.12)); k+=ln(p.x,0.007)*step(0.12,abs(p.y))+ln(p.y,0.007)*step(0.12,abs(p.x)); red+=1.0-smoothstep(0.003,0.005,r); }
+  else if(ret==6){ k+=ln(r-0.06,0.0025)*step(-0.035,p.y); k+=ln(p.x,0.0016)*step(p.y,-0.06)*step(-0.2,p.y); red+=1.0-smoothstep(0.004,0.006,r); }
+  else if(ret==7){ red+=(ln(p.x,0.0016)*step(0.015,abs(p.y))+ln(p.y,0.0016)*step(0.015,abs(p.x)))*step(r,0.25); red+=1.0-smoothstep(0.002,0.004,r); }
   else { k+=ln(r-0.075,0.0028); k+=1.0-smoothstep(0.004,0.006,r); } // AUG ring reticle
   col=mix(col,vec3(0.0),clamp(k,0.0,1.0)); col=mix(col,vec3(1.0,0.16,0.08),clamp(red,0.0,1.0));
   col*=1.0-smoothstep(0.40,0.5,r); gl_FragColor=vec4(col,1.0); }`});
@@ -2801,7 +2804,7 @@ function tpParts(wpn,opt,att,fin){ const k=wpn+'|'+opt+'|'+JSON.stringify(att||{
   const root=new THREE.Group(); const RH=mk(root), inf=WEAPONS[wpn].build(RH,opt); applyAttVis(RH,inf,att); bridgeGaps(root,inf); applyFinish(root,fin); root.updateMatrixWorld(true); const by=new Map();
   root.traverse(o=>{ if(!o.isMesh) return; if(o.material.isShaderMaterial||o.material.transparent||o.material.isMeshBasicMaterial){ o.geometry.dispose(); return; }
     const g=(o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()); g.applyMatrix4(o.matrixWorld); if(!by.has(o.material)) by.set(o.material,[]); by.get(o.material).push(g); o.geometry.dispose(); });
-  const bb=new THREE.Box3().setFromObject(root); const out=[]; out.rh=inf.rh.slice(); out.hl=inf.hl.slice(); out.rear=bb.max.z; out.bot=bb.min.y;
+  const bb=new THREE.Box3().setFromObject(root); const out=[]; out.rh=inf.rh.slice(); out.hl=inf.hl.slice(); out.laser=inf.laser?inf.laser.slice():null; out.rear=bb.max.z; out.bot=bb.min.y;
   for(const [mat,gs] of by){ let n=0; for(const g of gs) n+=g.attributes.position.count; const pos=new Float32Array(n*3), nor=new Float32Array(n*3); let o=0;
     for(const g of gs){ pos.set(g.attributes.position.array,o*3); nor.set(g.attributes.normal.array,o*3); o+=g.attributes.position.count; g.dispose(); }
     const mg=new THREE.BufferGeometry(); mg.setAttribute('position',new THREE.BufferAttribute(pos,3)); mg.setAttribute('normal',new THREE.BufferAttribute(nor,3)); mg.computeBoundingSphere(); out.push([mg,mat]); }
@@ -2810,7 +2813,7 @@ const TPS=.8, BLADE=.35; // gun scale; how far the upper body turns into a rifle
 function tpGun(wpn,opt,att,fin){ const piv=new THREE.Group(), g=new THREE.Group(); piv.add(g); g.rotation.y=-Math.PI/2; g.scale.setScalar(TPS);
   const P=tpParts(wpn,opt,att,fin); for(const [geo,mat] of P){ const m=new THREE.Mesh(geo,mat); m.castShadow=true; g.add(m); }
   g.position.x=(P.rear||0)*TPS; g.updateMatrix(); // the pivot is the butt of the stock
-  piv.userData.rh=new THREE.Vector3(...(P.rh||[0,-2,1])).applyMatrix4(g.matrix); piv.userData.hl=new THREE.Vector3(...(P.hl||[0,-1,-8])).applyMatrix4(g.matrix); return piv; }
+  piv.userData.rh=new THREE.Vector3(...(P.rh||[0,-2,1])).applyMatrix4(g.matrix); piv.userData.hl=new THREE.Vector3(...(P.hl||[0,-1,-8])).applyMatrix4(g.matrix); if(P.laser) piv.userData.laser=new THREE.Vector3(...P.laser).applyMatrix4(g.matrix); return piv; }
 // two-bone IK: point the upper arm and bend the elbow so the hand lands on T (all in the soldier's upper-body space)
 const _ik={d:new THREE.Vector3(),p:new THREE.Vector3(),u:new THREE.Vector3(),e:new THREE.Vector3(),f:new THREE.Vector3(),y:new THREE.Vector3(),z:new THREE.Vector3(),m:new THREE.Matrix4(),t:new THREE.Vector3()};
 function armIK(A,T,pole){ const S=A.position, k=_ik, L1=ARM_L1, L2=ARM_HAND; k.d.subVectors(T,S); let d=k.d.length(); if(d<1e-3) return; k.d.multiplyScalar(1/d);
@@ -2855,7 +2858,7 @@ function buildVM(u){
   vm.userData={g,info,magHold,ch:info.ch||null,chBase:info.ch?info.ch.o.position.clone():null,mag:info.mag,magBase:info.mag?info.mag.position.clone():null,hl,hlBase:hl.position.clone(),shell,lens:info.lens||null,
     bolt:info.bolt||null,boltBase:info.bolt?info.bolt.position.clone():null,pump:info.pump||null,cover:info.cover||null};
   vm.scale.setScalar(VMS); vmScene.add(vm);
-  lensMat.uniforms.ret.value=u.C.O.ret||1;
+  lensMat.uniforms.ret.value=u.C.O.ret||1; lensMat.uniforms.therm.value=u.C.O.therm?1:0;
 }
 
 const nadeVM=new THREE.Group(); nadeVM.scale.setScalar(.72); nadeVM.visible=false; vmScene.add(nadeVM);
@@ -2976,7 +2979,7 @@ function spreadNow(u,C,ads){ const P=sprOf(C), spd=Math.hypot(u.vx,u.vy), mv=cla
   sp*=(u.crouch?.78:1)*(u.prone?(u.att&&u.att.under==='bipod'?.45:.62):1);
   const bipod=u.prone&&u.att&&u.att.under==='bipod';
   sp*=1+bloomNow(u,C)*P.bloom*(bipod?.4:1);
-  if(u.isPlayer) sp*=lerp((1+(C.hip||0))*(C.hipK||1),P.ads*(C.O&&C.O.mag&&P.ads<.5?.8:1),ads);
+  if(u.isPlayer) sp*=lerp((1+(C.hip||0))*(C.hipK||1),P.ads*(C.O&&C.O.mag&&P.ads<.5?.8:1),ads); if(u.isPlayer&&C.O&&C.O.aimK) sp*=lerp(1,C.O.aimK,ads);
   if(P.sway) sp+=P.sway*(mv+(air?2.5:0)); // a scope can't be held on target while moving
   return sp; }
 function addBloom(u,C){ const b=bloomNow(u,C); u.bloom=Math.min(1,b+clamp(C.recoil/.05,.3,2)*(C.auto?.16:.35)); u.blT=gt; }
@@ -3880,9 +3883,9 @@ function updateLens(){ scopeOn=false; const ud=vm&&vm.userData, L=ud&&ud.lens; i
     scopeCam.position.copy(camera.position); scopeCam.quaternion.copy(camera.quaternion); scopeCam.updateProjectionMatrix(); } }
 let shF=0;
 function render(){
-  updateLens(); { const G=settings.gfx||'high'; if(++shF>=(G==='high'?2:3)){ shF=0; renderer.shadowMap.needsUpdate=true; } }
+  updateLens(); try{ updateLasers(); }catch(e){} { const G=settings.gfx||'high'; if(++shF>=(G==='high'?2:3)){ shF=0; renderer.shadowMap.needsUpdate=true; } }
   renderer.clear(); renderer.render(scene,camera);
-  if(scopeOn){ renderer.setRenderTarget(scopeRT); renderer.clear(); renderer.render(scene,scopeCam); renderer.setRenderTarget(null); }
+  if(scopeOn){ renderer.setRenderTarget(scopeRT); renderer.clear(); if(player.C.O.therm) thermalPass(); else renderer.render(scene,scopeCam); renderer.setRenderTarget(null); }
   if(player&&player.alive&&state==='play'&&((vm&&vm.visible)||nadeVM.visible||vaultVM.visible)){ renderer.clearDepth(); renderer.render(vmScene,vmCam); }
 }
 const DFONT="'Big Shoulders Stencil Display', Impact, sans-serif";
@@ -7777,6 +7780,82 @@ function attUnl(w,s,o){ return gunLv(w).L>=attNeed(w,s,o); }
 // drop anything this gun hasn't unlocked yet (Survivor bought parts are exempt)
 function loUnl(lo){ if(!lo||!WEAPONS[lo.wpn]||lo.name==='Survivor') return lo; const W=WEAPONS[lo.wpn]; if(!attUnl(lo.wpn,'optic',lo.opt)) lo.opt=W.optics[0]; for(const s in (lo.att||{})) if(!attUnl(lo.wpn,s,lo.att[s])) delete lo.att[s]; return lo; }
 function attsAt(w,lv){ const t=attLvTable(w), out=[]; for(const k in t) if(t[k]===lv){ const [s,o]=k.split(':'); out.push(s==='optic'?OPTICS[o].name:ATT[s].opts[o].name); } return out; }
+/* ---- v78: more sights (that change how you aim) and lasers you can see ---- */
+const GM_TRI=new THREE.MeshBasicMaterial({color:0x6dff7a});
+Object.assign(OPTICS,{
+ tritium:{name:'Tritium night sights',adsFov:62,eye:6.5,ads:.06,aimK:.88,pros:['Glowing green dots','+6% aim speed'],cons:[]},
+ peep:{name:'Ghost ring',adsFov:63,eye:6.5,ads:.16,aimK:1.15,pros:['+16% aim speed','Wide-open view'],cons:[]},
+ mini:{name:'Mini reflex',adsFov:58,eye:8.5,ads:.05,aimK:.95,pros:['+5% aim speed','Tiny frame, clear view'],cons:[]},
+ prism:{name:'Prism 2×',adsFov:54,eye:3.6,mag:2,ret:6,ads:-.05,aimK:.8,pros:['2× magnification','Etched reticle'],cons:['−5% aim speed']},
+ vari:{name:'Vudu 6×',adsFov:50,eye:3.6,mag:6,ret:5,ads:-.16,aimK:.62,pros:['6× magnification','Lit duplex crosshair'],cons:['−16% aim speed']},
+ thermal:{name:'Thermal 4×',adsFov:52,eye:3.6,mag:4,ret:7,therm:1,ads:-.18,aimK:.76,pros:['4× magnification','People glow white-hot','Sees through smoke'],cons:['−18% aim speed','Grey picture']}});
+Object.assign(OPTICS.iron,{aimK:1}); Object.assign(OPTICS.reddot,{aimK:.9}); Object.assign(OPTICS.holo,{aimK:.88}); Object.assign(OPTICS.acog,{aimK:.72});
+Object.assign(OPTICS.pso,{aimK:.72}); Object.assign(OPTICS.mildot,{aimK:.5}); Object.assign(OPTICS.aug,{aimK:.85}); Object.assign(OPTICS.lpvo,{aimK:.76}); Object.assign(OPTICS.p90,{aimK:.95});
+for(const k in OPTICS){ const O=OPTICS[k]; O.pros=(O.pros||[]).slice(); O.cons=(O.cons||[]).slice(); const d=Math.round((1-(O.aimK||1))*100);
+  if(d>0) O.pros.push(`−${d}% spread when aiming`); else if(d<0) O.cons.push(`+${-d}% spread when aiming`); }
+// models for the new optics
+{ const ao=attachOptic; attachOptic=function(H,type,top,z,x){ x=x||0;
+  if(type==='mini'){ const a=top+.62; H.box(.8,.22,1.2,GM.blk,x,top+.11,z); H.box(.12,.62,1.0,GM.blk,x-.36,top+.5,z-.05); H.box(.12,.62,1.0,GM.blk,x+.36,top+.5,z-.05); H.box(.84,.12,.5,GM.blk,x,a+.36,z-.35);
+    H.plane(.62,.6,GM.glass,x,a,z-.4); H.sph(.022,GM.red,x,a,z-.38); return {sightY:a,axisX:x,eyeZ:z+.8}; }
+  if(type==='prism'){ const a=top+1.45; H.box(.8,.7,1.6,GM.blk,x,top+.35,z); H.box(1.0,1.15,2.4,GM.blk,x,a-.05,z-.1); H.cyl(.62,1.0,GM.blk,x,a,z-1.7,16,.7);
+    H.cylY(.24,.35,GM.blk,x,a+.7,z-.3); H.cylX(.24,.35,GM.blk,x+.65,a,z-.3); const lens=H.lens(.46,x,a,z+1.12); return {sightY:a,axisX:x,eyeZ:z+1.15,lens}; }
+  if(type==='vari') return tubeScope(H,x,top+1.55,z-1.6,false,top);
+  if(type==='thermal'){ const a=top+1.4; H.box(.85,.7,2.0,GM.blk,x,top+.35,z); H.box(1.35,1.5,3.8,GM.poly,x,a,z-.3); H.cyl(.85,1.6,GM.blk,x,a,z-2.9,16,.95);
+    H.box(.4,.5,1.2,GM.blk,x+.85,a+.2,z); H.cyl(.62,1.0,GM.rubber,x,a,z+2.0,16,.55); const lens=H.lens(.5,x,a,z+2.52); return {sightY:a,axisX:x,eyeZ:z+2.55,lens}; }
+  return ao(H,type,top,z,x); }; }
+// iron-sight variants use the gun's own irons plus a little extra
+for(const w in WEAPONS){ const W=WEAPONS[w]; if(!W.build||!WEAPON_CAT[w]||W.rocket||!(W.optics||[]).includes('iron')) continue; const b0=W.build;
+  W.build=function(H,opt){ if(opt!=='tritium'&&opt!=='peep') return b0.apply(this,arguments); const info=b0.call(this,H,'iron'); if(info&&info.sightY!=null){ const y=info.sightY, z=info.eyeZ||0;
+    if(opt==='tritium'){ H.sph(.07,GM_TRI,-.3,y,z+.02); H.sph(.07,GM_TRI,.3,y,z+.02); H.sph(.06,GM_TRI,0,y+.1,z-3); }
+    else { H.tor(.42,.1,GM.steel,0,y,z); H.box(.12,.5,.14,GM.blk,-.5,y-.4,z); H.box(.12,.5,.14,GM.blk,.5,y-.4,z); } } return info; }; }
+// which guns get which sights (the gun's first sight stays its free factory one)
+for(const w in WEAPONS){ const W=WEAPONS[w], c=WEAPON_CAT[w]; if(!c||W.rocket||!W.optics) continue; const L=W.optics, add=(o,after)=>{ if(L.includes(o)) return; const i=after?L.indexOf(after):-1; if(i>=0) L.splice(i+1,0,o); else L.push(o); };
+  if(L.includes('iron')){ add('tritium','iron'); add('peep','tritium'); }
+  const rail=L.includes('reddot')||L.includes('holo');
+  if(rail&&c!=='mr') add('mini');
+  if(rail&&(c==='ar'||c==='lmg'||w==='mk14')) add('prism');
+  if(rail&&(c==='ar'||c==='lmg'||c==='mr')&&w!=='aug') add('thermal');
+  if(c==='mr'&&w!=='svd'||w==='scarh'||w==='hk416') add('vari'); }
+Object.assign(ATT_TIER,{tritium:1,peep:1,mini:1,prism:2,vari:3,thermal:3});
+// thermal: the scope picture is redrawn grey with people bright white
+const thCold=new THREE.MeshLambertMaterial({color:0x4a4a4a}), thHot=new THREE.MeshBasicMaterial({color:0xffffff});
+function thermalPass(){ const hid=[psN.m,psA.m]; for(const m of hid) m.visible=false; scene.overrideMaterial=thCold; renderer.render(scene,scopeCam);
+  for(const u of units) if(u.alive&&u.vis&&u.vis.g&&u!==player) u.vis.g.traverse(o=>o.layers.enable(3));
+  scopeCam.layers.set(3); scene.overrideMaterial=thHot; renderer.render(scene,scopeCam); scopeCam.layers.set(0); scene.overrideMaterial=null; for(const m of hid) m.visible=true; }
+// lasers: a beam and a dot where it lands, for you and for everyone who can see you
+const LZ_N=32, lzPos=new Float32Array(LZ_N*6), lzDot=new Float32Array(LZ_N*3);
+const lzLine=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xff2a1a,transparent:true,opacity:.5,blending:THREE.AdditiveBlending,depthWrite:false}));
+lzLine.geometry.setAttribute('position',new THREE.BufferAttribute(lzPos,3)); lzLine.frustumCulled=false; lzLine.renderOrder=4;
+const lzPts=new THREE.Points(new THREE.BufferGeometry(),new THREE.PointsMaterial({color:0xff3a22,size:7,sizeAttenuation:false,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
+lzPts.geometry.setAttribute('position',new THREE.BufferAttribute(lzDot,3)); lzPts.frustumCulled=false; lzPts.renderOrder=4;
+const _lz=new THREE.Vector3(), _lz2=new THREE.Vector3(), _lzd=new THREE.Vector3();
+function lzDist(x,y,z,dx,dy,dz,max,self){ let d=max;
+  if(!losZ(x,y,z,x+dx*max,y+dy*max,z+dz*max)){ let lo=0,hi=max; for(let i=0;i<12;i++){ const m=(lo+hi)/2; if(losZ(x,y,z,x+dx*m,y+dy*m,z+dz*m)) lo=m; else hi=m; } d=lo; }
+  if(dz<-1e-4&&!TER.on){ const g=-z/dz; if(g>0&&g<d) d=g; }
+  for(const q of units){ if(!q.alive||q===self||q.veh) continue; const ox=q.x-x, oy=q.y-y, t=ox*dx+oy*dy; if(t<=0||t>=d) continue; const px=ox-dx*t, py=oy-dy*t;
+    if(px*px+py*py<49){ const zz=z+dz*t, b=q.z||0; if(zz>=b&&zz<=b+(q.h||UH)) d=t; } }
+  return d; }
+function updateLasers(){ if(lzLine.parent!==scene){ scene.add(lzLine); scene.add(lzPts); } let n=0;
+  if(state==='play'){ const cx=camera.position.x, cy=camera.position.z;
+    for(const u of units){ if(n>=LZ_N) break; if(!u.alive||!u.att||u.att.under!=='laser'||u.veh||u.swim||u.reloadT>0) continue;
+      let sx,sy,sz,dx,dy,dz,ex,ey,ez;
+      if(u===player){ if(!vm||!vm.visible||!vm.userData.info||!vm.userData.info.laser) continue; const I=vm.userData.info; vm.updateMatrixWorld(true);
+        _lz.set(...I.laser); vm.userData.g.localToWorld(_lz); const dist=_lz.length(); _lz.project(vmCam); _lzd.set(_lz.x,_lz.y,.5).unproject(camera).sub(camera.position).normalize();
+        _lz2.copy(camera.position).addScaledVector(_lzd,dist); sx=_lz2.x; sy=_lz2.z; sz=_lz2.y;
+        const cp=Math.cos(u.pitch); dx=Math.cos(u.a)*cp; dy=Math.sin(u.a)*cp; dz=Math.sin(u.pitch); const bp=bodyPos(u), ez0=u.z+u.eye;
+        const d=lzDist(bp.x,bp.y,ez0,dx,dy,dz,2400,u); ex=bp.x+dx*d; ey=bp.y+dy*d; ez=ez0+dz*d; }
+      else { const v=u.vis, G=v&&v.gun; if(!G||!G.userData.laser||!v.g.visible) continue; if((u.x-cx)**2+(u.y-cy)**2>3200*3200) continue;
+        G.updateWorldMatrix(true,false); _lz.copy(G.userData.laser); G.localToWorld(_lz); sx=_lz.x; sy=_lz.z; sz=_lz.y;
+        const p=u.pitch!=null?u.pitch:(u.ai&&u.ai.pitch)||0, cp=Math.cos(p); dx=Math.cos(u.a)*cp; dy=Math.sin(u.a)*cp; dz=Math.sin(p);
+        const d=lzDist(sx,sy,sz,dx,dy,dz,2400,u); ex=sx+dx*d; ey=sy+dy*d; ez=sz+dz*d; }
+      const k=n*6; lzPos[k]=sx; lzPos[k+1]=sz; lzPos[k+2]=sy; lzPos[k+3]=ex; lzPos[k+4]=ez; lzPos[k+5]=ey;
+      // pull the dot back a hair so it sits on the surface instead of inside it
+      const bx=ex-dx*1.5, by=ey-dy*1.5, bz=ez-dz*1.5; lzDot[n*3]=bx; lzDot[n*3+1]=bz; lzDot[n*3+2]=by; n++; } }
+  lzLine.geometry.setDrawRange(0,n*2); lzLine.geometry.attributes.position.needsUpdate=true; lzPts.geometry.setDrawRange(0,n); lzPts.geometry.attributes.position.needsUpdate=true;
+  lzLine.visible=lzPts.visible=n>0; }
+ATT.under.opts.laser.cons=(ATT.under.opts.laser.cons||[]).concat(['Everyone can see your beam']);
+ATT.under.opts.laser.pros=['−30% hip-fire spread','Red dot shows where you’re pointing'];
+
 function nextUnl(w){ const L=gunLv(w).L, t=attLvTable(w); let best=0; for(const k in t) if(t[k]>L&&(!best||t[k]<best)) best=t[k]; return best?{lv:best,names:attsAt(w,best)}:null; }
 
 function attCode(a){ let c=0; a=a||{}; ATT_SLOTS.forEach((s,i)=>{ const ks=ATT[s]?Object.keys(ATT[s].opts):[]; const j=ks.indexOf(a[s]); if(j>=0) c+=(j+1)*Math.pow(16,i); }); return c; }
@@ -9092,7 +9171,7 @@ const nregOwner=n=>{ const v=settings.nreg[unKey(n)]; return v?v[0]:null; };
 if(settings.uname) nregPut(settings.uname,settings.uid);
 const isFriend=id=>settings.friends.some(f=>f.id===id);
 const newUid=()=>Array.from({length:8},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.random()*31|0]).join('');
-const GAME_VER=77;
+const GAME_VER=78;
 let soLegacy=0, soMine=0;
 function lobbyPeers(){ let ps=[]; try{ ps=roomApi?roomApi.peers():[]; }catch(e){} const out=new Map(); soLegacy=0; soMine=0;
   for(const p of ps){ if(p.sameTab||p.kind!=='viewer') continue; const q=p.presence;

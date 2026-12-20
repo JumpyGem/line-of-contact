@@ -1,5 +1,13 @@
 [
  {
+  "version": 78,
+  "notes": [
+   "New sights: tritium night sights, ghost ring, mini reflex, Prism 2\u00d7, Vudu 6\u00d7 and a Thermal 4\u00d7 scope where people glow white-hot",
+   "Every sight now changes how tight your shots are while aiming, shown in the loadout screen",
+   "Laser sights now shine a visible beam with a red dot where they point, for you and for everyone who can see you"
+  ]
+ },
+ {
   "version": 77,
   "notes": [
    "New attachments: monolithic suppressor, linear compensator, heavy and fluted barrels, stubby grip, handstop, drum, polymer and taped mags, tactical stock, cheek riser and no stock",
