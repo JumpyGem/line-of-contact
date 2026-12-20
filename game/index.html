@@ -940,12 +940,12 @@ vec3 finPat(vec3 p){
     vec3 q=floor(p*vec3(1.4,1.4,.9)+fb(p*.2)*2.0); float h=fh(q), g=fh(q+3.1); vec3 col=mix(uC1,uC0,h); col=mix(col,uC2,step(.78,g)*.7); col=mix(col,uC3,step(.9,h)); return col;
   #elif FINPAT==8
     vec3 col=uC0*(0.9+0.2*fn(p*3.0));
-    float v1=abs(fb(p*.26+2.3)-.5), v2=abs(fb(p*.21+13.7)-.5), v=min(v1,v2);
-    float th=step(.9,fh(floor(p*3.0)))*.02;
+    float v1=abs(fb(p*.42+2.3)-.5), v2=abs(fb(p*.36+13.7)-.5), v=min(v1,v2);
+    float th=step(.9,fh(floor(p*4.5)))*.018;
     if(v<.009+th) col=mix(uC1,uC2,fn(p*4.0)*.35);
-    vec3 q=floor(p/2.7); if(fh(q+9.3)>.3){ vec3 c=(q+.3+.4*vec3(fh(q),fh(q+1.7),fh(q+3.3)))*2.7, d=p-c; float r=length(d);
-      if(r<1.15){ float a=atan(d.y,d.z+d.x*.6); float sw=sin(a*2.0+r*10.0); col=mix(uC3*.45,uC3,smoothstep(-.3,.6,sw)); col*=1.0-smoothstep(.85,1.15,r)*.55; col=mix(col,uC3*.3,step(r,.16)); }
-      else if(r<1.55&&fh(q+4.4)>.55&&abs(d.y)<.22&&abs(d.x)<.5) col=mix(uC2,uC1,.5); }
+    vec3 q=floor(p/1.75); if(fh(q+9.3)>.45){ vec3 c=(q+.3+.4*vec3(fh(q),fh(q+1.7),fh(q+3.3)))*1.75, d=p-c; float r=length(d);
+      if(r<.72){ float a=atan(d.y,d.z+d.x*.6); float sw=sin(a*2.0+r*16.0); col=mix(uC3*.45,uC3,smoothstep(-.3,.6,sw)); col*=1.0-smoothstep(.52,.72,r)*.55; col=mix(col,uC3*.3,step(r,.1)); }
+      else if(r<1.0&&fh(q+4.4)>.55&&abs(d.y)<.14&&abs(d.x)<.32) col=mix(uC2,uC1,.5); }
     return col;
   #elif FINPAT==6
     return uC0*(0.86+0.14*fn(vec3(p.x*.4,p.y*.4,p.z*14.0)));
@@ -9182,7 +9182,7 @@ const nregOwner=n=>{ const v=settings.nreg[unKey(n)]; return v?v[0]:null; };
 if(settings.uname) nregPut(settings.uname,settings.uid);
 const isFriend=id=>settings.friends.some(f=>f.id===id);
 const newUid=()=>Array.from({length:8},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.random()*31|0]).join('');
-const GAME_VER=79;
+const GAME_VER=80;
 let soLegacy=0, soMine=0;
 function lobbyPeers(){ let ps=[]; try{ ps=roomApi?roomApi.peers():[]; }catch(e){} const out=new Map(); soLegacy=0; soMine=0;
   for(const p of ps){ if(p.sameTab||p.kind!=='viewer') continue; const q=p.presence;
