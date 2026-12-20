@@ -1,5 +1,13 @@
 [
  {
+  "version": 77,
+  "notes": [
+   "New attachments: monolithic suppressor, linear compensator, heavy and fluted barrels, stubby grip, handstop, drum, polymer and taped mags, tactical stock, cheek riser and no stock",
+   "New Ammo slot: FMJ, hollow points, subsonic, plus magnum and flechette shells for shotguns",
+   "Attachments and extra optics now unlock as you level each gun, up to gun level 24. The loadout screen shows what level each part needs and what you unlock next"
+  ]
+ },
+ {
   "version": 76,
   "notes": [
    "JOIN JUMPYGEM is now live: when JumpyGem opens their creator party, a button appears in everyone's lobby to hop straight in"

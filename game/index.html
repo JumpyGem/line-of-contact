@@ -554,6 +554,8 @@ body.ctt .ammo,body.ctt #killfeed,body.ctt #lockHint{display:none!important}
 .crjoin button:hover{filter:brightness(1.1)} .crjoin span{font-size:12px;white-space:nowrap}
 .sqm .crk{margin-left:5px;background:none;border:0;color:inherit;opacity:.6;cursor:pointer;font-size:11px;padding:0 2px} .sqm .crk:hover{opacity:1;color:#ff6b5b}
 .crset p{font-size:13px;line-height:1.4;margin:4px 0} .crset code{display:block;word-break:break-all;font-size:12px;padding:6px;background:rgba(0,0,0,.35);margin:6px 0;user-select:all} .crset .crw{opacity:.7}
+#loadouts .opt .alv{display:table;margin-bottom:4px;font-style:normal;font-size:10px;letter-spacing:.08em;color:#ffcf5a;background:rgba(0,0,0,.45);padding:1px 6px;border-radius:3px}
+#ldOptLabel .nxu{margin-left:14px;color:#ffcf5a;opacity:.85;font-size:10px;letter-spacing:.06em;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:320px}
 </style>
 
 <canvas id="game" aria-label="Battlefield, first-person view"></canvas>
@@ -1325,13 +1327,14 @@ function svInvCard(el,onGo){ el.classList.remove('many'); const kia=el.parentEle
   const [a,s]=el.querySelectorAll('.lcard'); if(onGo) a.addEventListener('dblclick',onGo); s.addEventListener('click',()=>svShopOpen(state==='pick'?'pick':state==='dead'?'dead':'menu')); }
 
 function finalStats(wpn,opt,att){ const Wp=WEAPONS[wpn], C=Object.assign({},Wp), fx={}; C.adsSpd=1+((OPTICS[opt]&&OPTICS[opt].ads)||0); C.quiet=false;
-  for(const s in (att||{})){ const A=ATT[s]&&ATT[s].opts[att[s]]; if(!A) continue; for(const k in A.fx) fx[k]=(fx[k]||0)+A.fx[k]; if(A.quiet) C.quiet=true; if(s==='mag'&&att[s]==='ext') C.mag=Wp.extMag||Math.round(Wp.mag*1.5); }
+  for(const s in (att||{})){ const A=ATT[s]&&ATT[s].opts[att[s]]; if(!A) continue; for(const k in A.fx) fx[k]=(fx[k]||0)+A.fx[k]; if(A.quiet) C.quiet=true; if(s==='mag'&&att[s]==='ext') C.mag=Wp.extMag||Math.round(Wp.mag*1.5); if(s==='mag'&&att[s]==='drum') C.mag=DRUM_MAG(wpn); }
+  C.dmg*=1+(fx.dmg||0);
   C.cat=WEAPON_CAT[wpn]||''; C.hipK=1+(fx.hipk||0); C.range*=1+(fx.range||0); C.speed*=1+(fx.speed||0); C.recoil*=1+(fx.recoil||0); C.spread*=1+(fx.spread||0); C.move*=1+(fx.move||0); C.reload*=1+(fx.reload||0); C.adsSpd*=1+(fx.ads||0);
   return C; }
 function validLoadout(lo){ const Wp=lo&&WEAPONS[lo.wpn]; if(!Wp||!WEAPON_CAT[lo.wpn]) return null;
   const o={name:String(lo.name||'Loadout').slice(0,18),wpn:lo.wpn,opt:Wp.optics.includes(lo.opt)?lo.opt:Wp.optics[0],att:{},fin:FINISHES[lo.fin]?lo.fin:'std'}; if(NADES[lo.leth]&&NADES[lo.leth].slot==='leth') o.leth=lo.leth; if(NADES[lo.tac]&&NADES[lo.tac].slot==='tac') o.tac=lo.tac;
   for(const s in (lo.att||{})) if(Wp.atts&&Wp.atts[s]&&Wp.atts[s].includes(lo.att[s])) o.att[s]=lo.att[s]; return o; }
-function setLoadout(u,lo){ const cat=CAT_BY[WEAPON_CAT[lo.wpn]]; u.cls=cat.cls; u.wpn=lo.wpn; u.opt=lo.opt; u.att=Object.assign({},lo.att); u.fin=(u.isPlayer||u===player)?gunFinOK(lo.wpn,lo.fin):(lo.fin||'std');
+function setLoadout(u,lo){ if(u.isPlayer||u===player) lo=loUnl({...lo,att:{...(lo.att||{})}}); const cat=CAT_BY[WEAPON_CAT[lo.wpn]]; u.cls=cat.cls; u.wpn=lo.wpn; u.opt=lo.opt; u.att=Object.assign({},lo.att); u.fin=(u.isPlayer||u===player)?gunFinOK(lo.wpn,lo.fin):(lo.fin||'std');
   u.leth=NADES[lo.leth]?lo.leth:'frag'; u.tac=NADES[lo.tac]?lo.tac:'smoke'; u.C=Object.assign(finalStats(lo.wpn,lo.opt,lo.att),{gren:u.leth==='frag'?cat.gren:Math.min(cat.gren||0,NADES[u.leth].n)||NADES[u.leth].n,smoke:u.tac==='smoke'?cat.smoke:NADES[u.tac].n,O:OPTICS[lo.opt]}); }
 function setKit(u,cls,wpn,opt,att){ const Cl=CLASSES[cls]; if(!WEAPONS[wpn]||!Cl.weapons.includes(wpn)) wpn=Cl.weapons[0]; const Wp=WEAPONS[wpn]; if(!Wp.optics.includes(opt)) opt=Wp.optics[0];
   u.cls=cls; u.wpn=wpn; u.opt=opt; u.att=att||{}; if(!u.isPlayer){ const r=Math.random(); u.leth=r<.8?'frag':r<.9?'semtex':'molotov'; u.tac='smoke'; } u.C=Object.assign(finalStats(wpn,opt,u.att),{gren:Cl.gren,smoke:Cl.smoke,O:OPTICS[opt]}); }
@@ -1383,6 +1386,16 @@ function applyAttVis(H,info,att){ att=att||{}; const by=info.boreY;
   else if(att.under==='laser'){ const [,hy,hz]=info.hl; H.box(.7,.75,2.2,GM.blk,.95,hy+.95,hz-1.6); H.disc(.16,GM.red,.95,hy+1.05,hz-2.72).rotation.y=Math.PI; }
   if(att.mag==='ext'&&info.mag) info.mag.scale.set(1,1.4,1.1);
   if(att.stock==='heavy') H.box(1.3,.5,2.6,GM.rubber,0,info.sightY-1.2,info.eyeZ+4.6);
+  if(att.muzzle==='osupp'){ H.cyl(.7,6,GM.blk,0,by,info.muzzleZ-2.8,16); H.cyl(.74,.5,GM.steel,0,by,info.muzzleZ-5.6,16); info.muzzleZ-=5.9; }
+  else if(att.muzzle==='linear'){ H.cyl(.62,2.2,GM.blk,0,by,info.muzzleZ-1,12); H.cyl(.66,.3,GM.steel,0,by,info.muzzleZ-.2,12); info.muzzleZ-=2.1; }
+  if(att.barrel==='heavyb'){ H.cyl(.42,3.4,GM.blk,0,by,info.muzzleZ-1.4,10); info.muzzleZ-=3.2; }
+  else if(att.barrel==='fluted'){ H.cyl(.28,2.4,GM.steel,0,by,info.muzzleZ-1,8); for(let i=0;i<4;i++) H.box(.05,.62,2,GM.blk,0,by,info.muzzleZ-1,0,0,i*.785); info.muzzleZ-=2.2; }
+  if(att.under==='stub'){ const [,hy,hz]=info.hl; H.box(.85,1.4,1.0,GM.poly,0,hy-.4,hz); info.hl=[0,hy-.9,hz]; }
+  else if(att.under==='hstop'){ const [,hy,hz]=info.hl; H.box(.8,.7,.6,GM.poly,0,hy-.1,hz-1.3,.4,0,0); }
+  if(att.mag==='drum'&&info.mag){ const bb=new THREE.Box3().setFromObject(info.mag), c=bb.getCenter(new THREE.Vector3()); info.mag.parent&&info.mag.parent.worldToLocal(c); H.cyl(1.5,1.3,GM.blk,c.x,c.y-1.2,c.z,16).rotation.z=Math.PI/2; }
+  else if(att.mag==='taped'&&info.mag){ info.mag.scale.set(1.9,1,1); }
+  if(att.stock==='tstock') H.box(1.1,1.6,.5,GM.rubber,0,info.sightY-1.6,info.rear!==undefined?info.rear+.2:info.eyeZ+5);
+  else if(att.stock==='cheek') H.box(.7,.45,2.2,GM.poly,0,info.sightY-.5,info.eyeZ+3.4);
 }
 
 const DIFF={
@@ -4046,7 +4059,7 @@ function renderSpawns(){
 /* ---------- front end: title, lobby, gunsmith ---------- */
 const MENU_STATES=['title','lobby','loadouts'];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const SLOT_NAMES={optic:'Optic',muzzle:'Muzzle',barrel:'Barrel',under:'Underbarrel',mag:'Magazine',stock:'Stock',fin:'Finish',leth:'Lethal',tac:'Tactical'};
+const SLOT_NAMES={ammo:'Ammo',optic:'Optic',muzzle:'Muzzle',barrel:'Barrel',under:'Underbarrel',mag:'Magazine',stock:'Stock',fin:'Finish',leth:'Lethal',tac:'Tactical'};
 const lobbyScene=new THREE.Scene(); lobbyScene.background=new THREE.Color(0x101511); lobbyScene.fog=new THREE.Fog(0x101511,240,760);
 const lobbyCam=new THREE.PerspectiveCamera(30,1,1,3000);
 let lobbyT=0, lobbyChar=null, lobbyKey='', prevGun=null, prevKey='', poseCur=0, poseNext=0, poseK=1, poseHold=3, charSpin=0, prevSpin=0, drag=null;
@@ -4486,8 +4499,8 @@ function renderLobbyUI(){
 
 // gunsmith: ten loadouts down the left, the gun in the middle with a tag on each part you can change
 let edIdx=0, edSlot='optic', edCat=null, edHover=null, wmCat=null, prevInfo=null, prevInner=null;
-const SLOT_ORDER=['optic','muzzle','barrel','under','mag','stock','fin'];
-function openLoadouts(){ hideAllUI(); state='loadouts'; $('loadouts').hidden=false; edIdx=settings.active; edSlot='optic'; edHover=null; prevSpin=0; renderEditor(); }
+const SLOT_ORDER=['optic','muzzle','barrel','under','mag','stock','ammo','fin'];
+function openLoadouts(){ try{ settings.loadouts.forEach(loUnl); saveSettings(); }catch(e){} hideAllUI(); state='loadouts'; $('loadouts').hidden=false; edIdx=settings.active; edSlot='optic'; edHover=null; prevSpin=0; renderEditor(); }
 const loNum=i=>String((i+1)%10);
 function renderLdList(){ const el=$('ldList');
   el.innerHTML=settings.loadouts.map((lo,i)=>`<button class="ltab" role="tab" data-i="${i}" aria-selected="${i===edIdx}" aria-pressed="${i===edIdx}"><kbd>${loNum(i)}</kbd><span class="lt"><b>${esc(lo.name)}</b><small>${WEAPONS[lo.wpn].name} · ${OPTICS[lo.opt].name}</small></span>${i===settings.active?'<i class="eqd">IN USE</i>':''}</button>`).join('');
@@ -4495,17 +4508,18 @@ function renderLdList(){ const el=$('ldList');
 const slotsOf=lo=>SLOT_ORDER.filter(s=>s==='optic'||s==='fin'||(WEAPONS[lo.wpn].atts&&WEAPONS[lo.wpn].atts[s])).concat(['leth','tac']);
 function optList(lo,slot){ const Wp=WEAPONS[lo.wpn];
   if(slot==='leth'||slot==='tac') return (slot==='leth'?LETH_KEYS:TAC_KEYS).map(k=>({id:k,name:NADES[k].name+' ×'+NADES[k].n,pros:NADES[k].pros,cons:NADES[k].cons}));
-  if(slot==='optic') return Wp.optics.map(o=>({id:o,name:OPTICS[o].name,pros:OPTICS[o].pros||[],cons:OPTICS[o].cons||[]}));
+  if(slot==='optic') return Wp.optics.map(o=>({id:o,name:(attUnl(lo.wpn,'optic',o)?'':'🔒 ')+OPTICS[o].name,pros:OPTICS[o].pros||[],cons:OPTICS[o].cons||[],lv:attNeed(lo.wpn,'optic',o)}));
   if(slot==='fin') return FIN_KEYS.map(f=>({id:f,name:(fUnlW(lo.wpn,f)?'':'🔒 ')+FINISHES[f].name,sw:finSwatch(f),pros:[],cons:[],note:(GUN_FIN[f]&&GUN_FIN[f].tier?GUN_TIER[GUN_FIN[f].tier].toUpperCase()+' · ':'')+(fUnlW(lo.wpn,f)?FINISHES[f].note:finReq(lo.wpn,f))}));
   return [{id:'none',name:'Standard',pros:[],cons:[]}].concat(Wp.atts[slot].map(id=>{ const A=ATT[slot].opts[id], pros=A.pros.slice();
     if(slot==='mag'&&id==='ext') pros.unshift(`+${(Wp.extMag||Math.round(Wp.mag*1.5))-Wp.mag} ${Wp.perRound?'shells':'rounds'} (${Wp.extMag||Math.round(Wp.mag*1.5)} total)`);
-    return {id,name:A.name,pros,cons:A.cons}; })); }
+    if(slot==='mag'&&id==='drum') pros.unshift(`+${DRUM_MAG(lo.wpn)-Wp.mag} rounds (${DRUM_MAG(lo.wpn)} total)`);
+    return {id,name:(attUnl(lo.wpn,slot,id)?'':'🔒 ')+A.name,pros,cons:A.cons,lv:attNeed(lo.wpn,slot,id)}; })); }
 const slotVal=(lo,s)=>s==='leth'?(lo.leth||'frag'):s==='tac'?(lo.tac||'smoke'):s==='optic'?lo.opt:s==='fin'?(lo.fin||'std'):(lo.att[s]||'none');
 const slotName=(lo,s)=>s==='leth'?NADES[lo.leth||'frag'].name:s==='tac'?NADES[lo.tac||'smoke'].name:s==='optic'?OPTICS[lo.opt].name:s==='fin'?FINISHES[lo.fin||'std'].name:(lo.att[s]?ATT[s].opts[lo.att[s]].name:'Standard');
 function setSlot(lo,s,v){ if(s==='leth'||s==='tac') lo[s]=v; else if(s==='optic') lo.opt=v; else if(s==='fin') lo.fin=v; else if(v==='none') delete lo.att[s]; else lo.att[s]=v; }
 // the loadout as it would look with the option under the pointer
 function previewLo(){ const lo=settings.loadouts[edIdx]; if(!edHover) return lo; const c={...lo,att:{...lo.att}}; setSlot(c,edHover.s,edHover.v); return c; }
-const PART_GROUPS=[['Attachments',['optic','muzzle','barrel','under','mag','stock']],['Grenades',['leth','tac']],['Look',['fin']]];
+const PART_GROUPS=[['Attachments',['optic','muzzle','barrel','under','mag','stock','ammo']],['Grenades',['leth','tac']],['Look',['fin']]];
 const isMod=(lo,s)=>slotVal(lo,s)!=='none'&&s!=='optic'&&s!=='leth'&&s!=='tac'&&!(s==='fin'&&slotVal(lo,s)==='std');
 function renderEditor(){
   const lo=settings.loadouts[edIdx], Wp=WEAPONS[lo.wpn];
@@ -4520,10 +4534,10 @@ function renderEditor(){
   sl.innerHTML=h;
   sl.querySelectorAll('.prow').forEach(b=>b.addEventListener('click',()=>{ edSlot=b.dataset.s; edHover=null; renderEditor(); }));
   const opts=optList(lo,edSlot), sel=slotVal(lo,edSlot), ol=$('ldOpts');
-  $('ldOptLabel').innerHTML=`<i>3</i>CHOOSE ${SLOT_NAMES[edSlot].toUpperCase()} <small>${opts.length} options · point to compare, click to fit</small>`;
-  ol.innerHTML=opts.map(o=>{ const lk=edSlot==='fin'&&!fUnlW(lo.wpn,o.id); return `<button class="opt${o.sw!==undefined?' fin':''}${lk?' locked':''}" data-o="${o.id}" aria-pressed="${o.id===sel}">${o.id===sel?'<em class="fit">✓ FITTED</em>':''}${o.sw!==undefined?`<i class="sw" style="background:${o.sw}"></i>`:''}<span class="on">${o.name}</span><span class="pc">${o.pros.map(p=>`<i class="up">+ ${p}</i>`).join('')}${o.cons.map(p=>`<i class="dn">− ${p}</i>`).join('')}${!o.pros.length&&!o.cons.length?`<i>${o.note||'No change'}</i>`:''}</span></button>`; }).join('');
+  $('ldOptLabel').innerHTML=`<i>3</i>CHOOSE ${SLOT_NAMES[edSlot].toUpperCase()} <small>${opts.length} options · point to compare, click to fit</small>`+(n=>n?`<span class="nxu">NEXT UNLOCK · GUN LV ${n.lv} · ${n.names.join(', ')}</span>`:'')(nextUnl(lo.wpn));
+  ol.innerHTML=opts.map(o=>{ const lk=edSlot==='fin'?!fUnlW(lo.wpn,o.id):(edSlot!=='leth'&&edSlot!=='tac'&&!attUnl(lo.wpn,edSlot,o.id)); return `<button class="opt${o.sw!==undefined?' fin':''}${lk?' locked':''}" data-o="${o.id}" aria-pressed="${o.id===sel}">${o.id===sel?'<em class="fit">✓ FITTED</em>':''}${lk&&edSlot!=='fin'?`<em class="alv">GUN LV ${o.lv}</em>`:''}${o.sw!==undefined?`<i class="sw" style="background:${o.sw}"></i>`:''}<span class="on">${o.name}</span><span class="pc">${o.pros.map(p=>`<i class="up">+ ${p}</i>`).join('')}${o.cons.map(p=>`<i class="dn">− ${p}</i>`).join('')}${!o.pros.length&&!o.cons.length?`<i>${o.note||'No change'}</i>`:''}</span></button>`; }).join('');
   ol.querySelectorAll('.opt').forEach(b=>{ const o=b.dataset.o;
-    b.addEventListener('click',()=>{ if(edSlot==='fin'&&!fUnlW(lo.wpn,o)){ sfxDeny(); return; } setSlot(lo,edSlot,o); edHover=null; saveSettings(); renderEditor(); });
+    b.addEventListener('click',()=>{ if(edSlot==='fin'?!fUnlW(lo.wpn,o):(edSlot!=='leth'&&edSlot!=='tac'&&!attUnl(lo.wpn,edSlot,o))){ sfxDeny(); return; } setSlot(lo,edSlot,o); edHover=null; saveSettings(); renderEditor(); });
     b.addEventListener('pointerenter',()=>{ edHover={s:edSlot,v:o}; $('ldStats').innerHTML=statsHTML(previewLo(),lo); $('ldCmp').textContent='comparing: '+b.querySelector('.on').textContent; });
     b.addEventListener('pointerleave',()=>{ edHover=null; $('ldStats').innerHTML=statsHTML(lo); $('ldCmp').textContent='point at an option to compare'; }); });
   $('ldStats').innerHTML=statsHTML(lo);
@@ -4534,7 +4548,7 @@ addEventListener('keydown',e=>{ if(state!=='loadouts'||!$('wpnModal').hidden||e.
 function renderHots(){ const el=$('ldHots'), lo=settings.loadouts[edIdx];
   el.innerHTML='<svg id="ldLines" aria-hidden="true"></svg>'+slotsOf(lo).filter(s=>s!=='leth'&&s!=='tac').map(s=>`<button class="hot${s===edSlot?' on':''}${slotVal(lo,s)!=='none'&&s!=='optic'&&!(s==='fin'&&slotVal(lo,s)==='std')?' mod':''}" data-s="${s}"><span>${SLOT_NAMES[s]}</span><b>${slotName(lo,s)}</b></button>`).join('');
   el.querySelectorAll('.hot').forEach(b=>b.addEventListener('click',()=>{ edSlot=b.dataset.s; edHover=null; renderEditor(); })); }
-const HOT_OFF={optic:[-10,-96],muzzle:[-120,-50],barrel:[-60,72],under:[10,112],mag:[90,96],stock:[60,-90],fin:[150,40]};
+const HOT_OFF={ammo:[-150,110],optic:[-10,-96],muzzle:[-120,-50],barrel:[-60,72],under:[10,112],mag:[90,96],stock:[60,-90],fin:[150,40]};
 const _hv=new THREE.Vector3();
 function hotAnchor(s){ const I=prevInfo; if(!I) return null;
   if(s==='optic') return [I.axisX||0,(I.sightY||2.5)+.6,(I.eyeZ||0)-2.2];
@@ -7705,14 +7719,68 @@ function gunKills(w){ return ((settings.life&&settings.life.fav)||{})[w]||0; }
 function fUnlW(w,f){ const g=GUN_FIN[f]; if(!g||!g.tier) return true; if(g.lv) return gunLv(w).L>=g.lv; return gunKills(w)>=g.k; }
 function finReq(w,f){ const g=GUN_FIN[f]; if(!g||!g.tier) return ''; return g.lv?`Gun level ${g.lv}`:`${Math.min(gunKills(w),g.k)} / ${g.k} kills`; }
 function gunXP(w,amt){ if(!w||!WEAPONS[w]||WEAPONS[w].rocket) return; const before=gunLv(w).L, kb=gunKills(w)-1, gx=gxInit(); gx[w]=(gx[w]||0)+amt; const after=gunLv(w).L;
-  const got=[]; for(const f in GUN_FIN){ const g=GUN_FIN[f]; if(g.lv&&g.lv>before&&g.lv<=after) got.push(FINISHES[f].name); if(g.k&&kb<g.k&&gunKills(w)>=g.k) got.push(FINISHES[f].name); }
-  try{ if(after>before) feedMsg(`${WEAPONS[w].name} reached level ${after}`+(got.length?` · ${got.join(', ')} camo unlocked`:'')); else if(got.length) feedMsg(`${WEAPONS[w].name}: ${got.join(', ')} camo unlocked`); }catch(e){}
+  const got=[]; for(let l=before+1;l<=after;l++) for(const nm of attsAt(w,l)) got.push(nm); for(const f in GUN_FIN){ const g=GUN_FIN[f]; if(g.lv&&g.lv>before&&g.lv<=after) got.push(FINISHES[f].name); if(g.k&&kb<g.k&&gunKills(w)>=g.k) got.push(FINISHES[f].name); }
+  try{ if(after>before) feedMsg(`${WEAPONS[w].name} reached level ${after}`+(got.length?` · unlocked ${got.join(', ')}`:'')); else if(got.length) feedMsg(`${WEAPONS[w].name}: unlocked ${got.join(', ')}`); }catch(e){}
   if(after>before||got.length){ try{ sfxCap(); }catch(e){} } }
 function gunFinOK(w,f){ return f&&FINISHES[f]&&fUnlW(w,f)?f:'std'; }
 // online: attachments packed into one number (3 bits per slot)
-const ATT_SLOTS=['muzzle','barrel','under','mag','stock'];
-function attCode(a){ let c=0; a=a||{}; ATT_SLOTS.forEach((s,i)=>{ const ks=ATT[s]?Object.keys(ATT[s].opts):[]; const j=ks.indexOf(a[s]); if(j>=0) c+=(j+1)*Math.pow(8,i); }); return c; }
-function attDecode(c){ const a={}; c=c|0; ATT_SLOTS.forEach((s,i)=>{ const j=Math.floor(c/Math.pow(8,i))%8; const ks=ATT[s]?Object.keys(ATT[s].opts):[]; if(j>0&&ks[j-1]) a[s]=ks[j-1]; }); return a; }
+const ATT_SLOTS=['muzzle','barrel','under','mag','stock','ammo'];
+/* ---- v77: more attachments, an ammo slot, and attachments unlocked by gun level ---- */
+Object.assign(ATT.muzzle.opts,{
+  osupp:{name:'Monolithic suppressor',fx:{range:-.05,recoil:-.08,ads:-.1,move:-.02},quiet:true,pros:['Quiet shots','−8% recoil','Only −5% range'],cons:['−10% aim speed','−2% move speed']},
+  linear:{name:'Linear compensator',fx:{recoil:-.2,hipk:.1},pros:['−20% recoil','Blast pushed forward'],cons:['+10% hip-fire spread']}});
+Object.assign(ATT.barrel.opts,{
+  heavyb:{name:'Heavy barrel',fx:{recoil:-.12,range:.12,speed:.06,move:-.05,ads:-.1},pros:['−12% recoil','+12% range','+6% bullet speed'],cons:['−5% move speed','−10% aim speed']},
+  fluted:{name:'Fluted barrel',fx:{ads:.1,move:.03,recoil:.05},pros:['+10% aim speed','+3% move speed'],cons:['+5% recoil']}});
+Object.assign(ATT.under.opts,{
+  stub:{name:'Stubby grip',fx:{recoil:-.1,ads:.06},pros:['−10% recoil','+6% aim speed'],cons:[]},
+  hstop:{name:'Handstop',fx:{ads:.12,hipk:-.12},pros:['+12% aim speed','−12% hip-fire spread'],cons:[]}});
+Object.assign(ATT.mag.opts,{
+  drum:{name:'Drum magazine',fx:{reload:.35,move:-.05,ads:-.12},pros:[],cons:['+35% reload time','−12% aim speed','−5% move speed']},
+  pmag:{name:'Polymer mag',fx:{reload:-.12,ads:.04},pros:['−12% reload time','+4% aim speed'],cons:[]},
+  taped:{name:'Taped mags',fx:{reload:-.4,ads:-.04},pros:['−40% reload time'],cons:['−4% aim speed']}});
+Object.assign(ATT.stock.opts,{
+  tstock:{name:'Tactical stock',fx:{recoil:-.08,ads:.05},pros:['−8% recoil','+5% aim speed'],cons:[]},
+  cheek:{name:'Cheek riser',fx:{spread:-.1,ads:-.03},pros:['−10% spread'],cons:['−3% aim speed']},
+  nostock:{name:'No stock',fx:{move:.1,ads:.25,recoil:.3},pros:['+10% move speed','+25% aim speed'],cons:['+30% recoil']}});
+ATT.ammo={name:'Ammo',opts:{
+  fmj:{name:'FMJ rounds',fx:{range:.1,speed:.08},pros:['+10% range','+8% bullet speed'],cons:[]},
+  hp:{name:'Hollow points',fx:{dmg:.1,range:-.15},pros:['+10% damage'],cons:['−15% range']},
+  sub:{name:'Subsonic rounds',fx:{speed:-.18,range:-.1,recoil:-.08},quiet:true,pros:['Quiet shots','−8% recoil'],cons:['−18% bullet speed','−10% range']},
+  magnum:{name:'Magnum shells',fx:{dmg:.15,recoil:.15,range:.1},pros:['+15% damage','+10% range'],cons:['+15% recoil']},
+  flech:{name:'Flechette shells',fx:{spread:-.2,range:.25,dmg:-.06},pros:['−20% pellet spread','+25% range'],cons:['−6% damage']}}};
+const DRUM_MAG=w=>{ const W=WEAPONS[w]; return Math.max(W.extMag||0,Math.round(W.mag*2)); };
+// give every gun its share of the new parts
+for(const w in WEAPONS){ const W=WEAPONS[w], c=WEAPON_CAT[w]; if(!c||W.rocket) continue; const a=W.atts||(W.atts={}); const add=(s,ids)=>{ const l=a[s]||(a[s]=[]); for(const i of ids) if(!l.includes(i)) l.push(i); };
+  const sg=c==='sg', bolt=W.action==='bolt';
+  if(sg){ add('ammo',['magnum','flech']); if(a.under) add('under',['stub']); if(a.stock) add('stock',['tstock']); if(a.mag) add('mag',['pmag']); continue; }
+  add('ammo',bolt?['fmj','hp']:['fmj','hp','sub']);
+  if(a.muzzle) add('muzzle',c==='mr'?['osupp']:['osupp','linear']);
+  if(a.barrel||c==='ar'||c==='lmg') add('barrel',c==='smg'?['fluted']:['heavyb','fluted']);
+  if(a.under&&!bolt) add('under',['stub','hstop']);
+  if(a.mag){ add('mag',['pmag']); if(!bolt) add('mag',['taped']); if((c==='ar'||c==='smg')&&W.mag<60) add('mag',['drum']); }
+  if(a.stock){ add('stock',['tstock','cheek']); if(c==='smg') add('stock',['nostock']); } }
+// unlock order: simple parts first, the strongest last. Level 1 is the factory gun.
+const ATT_TIER={flash:1,stub:1,pmag:1,fmj:1,short:1,light:1,vgrip:1,fast:1,reddot:1,holo:1,iron:1,
+  comp:2,brake:2,agrip:2,laser:2,long:2,fluted:2,ext:2,tstock:2,cheek:2,hp:2,choke:2,magnum:2,lpvo:2,acog:2,pso:2,aug:2,p90:2,
+  supp:3,osupp:3,linear:3,heavyb:3,bipod:3,hstop:3,drum:3,taped:3,heavy:3,nostock:3,sub:3,flech:3,mildot:3};
+const ATT_LV={};
+function attLvTable(w){ if(ATT_LV[w]) return ATT_LV[w]; const W=WEAPONS[w], L=[], t={};
+  (W.optics||[]).slice(1).forEach((o,i)=>L.push(['optic',o,i]));
+  ATT_SLOTS.forEach(s=>((W.atts||{})[s]||[]).forEach((o,i)=>L.push([s,o,i])));
+  L.sort((x,y)=>(ATT_TIER[x[1]]||2)-(ATT_TIER[y[1]]||2)||x[2]-y[2]||ATT_SLOTS.indexOf(x[0])-ATT_SLOTS.indexOf(y[0]));
+  const n=L.length, top=Math.min(GUN_MAX-1,Math.max(8,n+1));
+  L.forEach((e,i)=>{ t[e[0]+':'+e[1]]=n<2?2:2+Math.round(i*(top-2)/(n-1)); });
+  return ATT_LV[w]=t; }
+function attNeed(w,s,o){ if(!o||o==='none') return 0; if(s==='optic'&&(WEAPONS[w].optics||[])[0]===o) return 0; return attLvTable(w)[s+':'+o]||0; }
+function attUnl(w,s,o){ return gunLv(w).L>=attNeed(w,s,o); }
+// drop anything this gun hasn't unlocked yet (Survivor bought parts are exempt)
+function loUnl(lo){ if(!lo||!WEAPONS[lo.wpn]||lo.name==='Survivor') return lo; const W=WEAPONS[lo.wpn]; if(!attUnl(lo.wpn,'optic',lo.opt)) lo.opt=W.optics[0]; for(const s in (lo.att||{})) if(!attUnl(lo.wpn,s,lo.att[s])) delete lo.att[s]; return lo; }
+function attsAt(w,lv){ const t=attLvTable(w), out=[]; for(const k in t) if(t[k]===lv){ const [s,o]=k.split(':'); out.push(s==='optic'?OPTICS[o].name:ATT[s].opts[o].name); } return out; }
+function nextUnl(w){ const L=gunLv(w).L, t=attLvTable(w); let best=0; for(const k in t) if(t[k]>L&&(!best||t[k]<best)) best=t[k]; return best?{lv:best,names:attsAt(w,best)}:null; }
+
+function attCode(a){ let c=0; a=a||{}; ATT_SLOTS.forEach((s,i)=>{ const ks=ATT[s]?Object.keys(ATT[s].opts):[]; const j=ks.indexOf(a[s]); if(j>=0) c+=(j+1)*Math.pow(16,i); }); return c; }
+function attDecode(c){ const a={}; c=c|0; ATT_SLOTS.forEach((s,i)=>{ const j=Math.floor(c/Math.pow(16,i))%16; const ks=ATT[s]?Object.keys(ATT[s].opts):[]; if(j>0&&ks[j-1]) a[s]=ks[j-1]; }); return a; }
 
 /* ---- body animation: knees, gait, weapon holds, reload, vault and prone (third person) ---- */
 const ANM={mag:new THREE.MeshLambertMaterial({color:0x23262b}),magG:new THREE.BoxGeometry(1.3,3.6,1.1),
@@ -9024,7 +9092,7 @@ const nregOwner=n=>{ const v=settings.nreg[unKey(n)]; return v?v[0]:null; };
 if(settings.uname) nregPut(settings.uname,settings.uid);
 const isFriend=id=>settings.friends.some(f=>f.id===id);
 const newUid=()=>Array.from({length:8},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.random()*31|0]).join('');
-const GAME_VER=76;
+const GAME_VER=77;
 let soLegacy=0, soMine=0;
 function lobbyPeers(){ let ps=[]; try{ ps=roomApi?roomApi.peers():[]; }catch(e){} const out=new Map(); soLegacy=0; soMine=0;
   for(const p of ps){ if(p.sameTab||p.kind!=='viewer') continue; const q=p.presence;
