@@ -1,5 +1,27 @@
 [
  {
+  "version": 84,
+  "notes": [
+   "NEW: Sidearms. Every soldier now carries a pistol as well as their main gun",
+   "Controls: 1 = main gun, 2 = sidearm, or scroll the mouse wheel to flip between them. Controller: D-pad left/right. Touch: tap the weapon list above your ammo",
+   "Swapping takes about 0.3 s to draw (faster than reloading), cancels a reload, and drops you out of aiming",
+   "Each gun keeps its own ammo. Your rifle mag stays where you left it while you use the pistol",
+   "4 sidearms, picked in the loadout screen under the new SIDEARM row:",
+   "  M17: 24 dmg, semi-auto, 17 rds, 1.5 s reload. Accurate all-rounder (default)",
+   "  Glock 18: 18 dmg, full-auto ~1,100 rpm, 19 rds, 1.6 s reload. Shreds up close, kicks a lot",
+   "  Desert Eagle: 54 dmg, semi-auto, 7 rds, 1.9 s reload. Two body hits usually kill, huge recoil",
+   "  .357 Revolver: 47 dmg, 6 rds, 2.5 s reload. Tightest spread of the four",
+   "Pistols move faster than any main gun (1.10\u20131.16x run speed)",
+   "HUD: the ammo panel now lists both guns with their key, name and ammo. The one in your hands is highlighted",
+   "Pistols have their own first-person hold: arms out in front, two-handed when aiming down the sights",
+   "Bots carry sidearms too (mostly M17s, some Glocks, revolvers and Deagles). They pull them when their main gun runs dry in a close fight, then switch back",
+   "Online: other players and bots are shown holding the pistol when they switch",
+   "After you respawn you always start on your main gun with a full sidearm",
+   "Not in Battle Royale, Survivor, Zombies, Mole, Skeet or the card games (those have their own weapon rules)",
+   "Key settings: 1 and 2 are now labelled 'Primary weapon / seat 1' and 'Sidearm / seat 2'. In vehicles they still change seats"
+  ]
+ },
+ {
   "version": 83,
   "notes": [
    "New mode: Realistic (Battle tab). Frontline on any map, played hardcore",
