@@ -1,5 +1,17 @@
 [
  {
+  "version": 83,
+  "notes": [
+   "New mode: Realistic (Battle tab). Frontline on any map, played hardcore",
+   "Realistic: where you get hit matters. A headshot kills, a leg hit can knock you down and leaves you limping, an arm hit makes your aim shaky",
+   "Realistic: body hits make you bleed until you bandage (hold X, 3 bandages per life). No health regen",
+   "Realistic: badly wounded soldiers often go down instead of dying, and a teammate can revive them (hold F)",
+   "Realistic: guns jam. Press R to smack the mag and rack the gun to clear it. Bots jam too",
+   "Realistic: no crosshair, no hitmarkers, no killstreaks",
+   "Grenades in every mode now fly a real arc and bounce along the ground and off walls"
+  ]
+ },
+ {
   "version": 82,
   "notes": [
    "Navy: escort destroyers now have their own hull and actually sink when destroyed (their guns go down with them, and their carrier loses 6%)",
