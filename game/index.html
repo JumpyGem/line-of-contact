@@ -569,8 +569,8 @@ body.ctt .ammo,body.ctt #killfeed,body.ctt #lockHint{display:none!important}
 #nvPrompt{position:fixed;left:50%;bottom:27%;transform:translateX(-50%);z-index:30;pointer-events:none;background:rgba(10,14,18,.72);border-left:3px solid #ffb347;padding:8px 16px 9px;color:#fff;font:700 17px 'Barlow Condensed',sans-serif;letter-spacing:.05em;white-space:nowrap;min-width:260px;text-align:center}
 #nvPrompt i{position:absolute;left:0;bottom:0;height:3px;background:#ffb347;display:none}
 #rlHud{position:fixed;left:50%;bottom:19%;transform:translateX(-50%);z-index:30;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:3px;font:700 16px 'Barlow Condensed',sans-serif;letter-spacing:.05em;color:#f1ece4;text-shadow:0 1px 3px #000;min-width:220px;text-align:center}
-#rlHud b{font-size:24px;letter-spacing:.06em}#rlHud .rj{color:#ffb04a}#rlHud .rm{color:#ff6a5a}#rlHud .rb{color:#ff5a4a}
-#rlHud i{display:block;height:4px;background:#ffb04a;align-self:flex-start;margin-top:4px}
+#rlHud b{font-size:19px;letter-spacing:.06em}#rlHud .rj{color:#ffb04a}#rlHud .rm{color:#ff6a5a}#rlHud .rb{color:#ff5a4a}
+#rlHud i{display:block;height:4px;background:#7ad06a;align-self:stretch;max-width:100%;margin-top:2px}#rlHud .rp{color:#9fe08f;font-size:18px}#rlHud .rc{display:flex;gap:6px;margin-top:4px}#rlHud .rc span{font-size:13px;padding:2px 8px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.18)}#rlHud .rc .rb{color:#ff6a5a;border-color:#ff6a5a}#rlHud .rc .rk{color:#fff}#rlHud kbd{font:700 11px monospace;border:1px solid #fff;padding:0 4px;margin-right:3px}
 </style>
 
 <canvas id="game" aria-label="Battlefield, first-person view"></canvas>
@@ -3009,7 +3009,7 @@ function spreadNow(u,C,ads){ const P=sprOf(C), spd=Math.hypot(u.vx,u.vy), mv=cla
   sp*=1+bloomNow(u,C)*P.bloom*(bipod?.4:1);
   if(u.isPlayer) sp*=lerp((1+(C.hip||0))*(C.hipK||1),P.ads*(C.O&&C.O.mag&&P.ads<.5?.8:1),ads); if(u.isPlayer&&C.O&&C.O.aimK) sp*=lerp(1,C.O.aimK,ads);
   if(P.sway) sp+=P.sway*(mv+(air?2.5:0)); // a scope can't be held on target while moving
-  if(RL.on&&u.wArm) sp*=1.6;
+  if(RL.on&&u.wArm) sp*=1.3;
   return sp; }
 function addBloom(u,C){ const b=bloomNow(u,C); u.bloom=Math.min(1,b+clamp(C.recoil/.05,.3,2)*(C.auto?.16:.35)); u.blT=gt; }
 function sprDev(){ let g=gauss(); return clamp(g,-2.2,2.2); }
@@ -3441,7 +3441,7 @@ function updatePlayer(dt){
 function moveUnit(u,dt){
   const C=u.C; let mx=u.mx,my=u.my; const l=Math.hypot(mx,my); if(l>1){mx/=l;my/=l;}
   if(u.sprint&&u.lastShot>gt-.3) u.sprint=false;
-  const sp=SPEED*C.move*(u.sprint?1.5:1)*(u.crouch?.55:1)*(u.prone?.45:1)*(u.ads?.6:1)*(u.reloadT>0?.85:1)*(u.lean?.7:1)*(u.downed?.3:1)*(u.stunT>0?.45:1)*(u.swim?.5:1)*(RL.on&&u.wLeg?.66:1), k=Math.min(1,dt*(u.knockT>0?2.5:12)); const ox=u.x, oy=u.y;
+  const sp=SPEED*C.move*(u.sprint?1.5:1)*(u.crouch?.55:1)*(u.prone?.45:1)*(u.ads?.6:1)*(u.reloadT>0?.85:1)*(u.lean?.7:1)*(u.downed?.3:1)*(u.stunT>0?.45:1)*(u.swim?.5:1)*(RL.on&&u.wLeg?.8:1), k=Math.min(1,dt*(u.knockT>0?2.5:12)); const ox=u.x, oy=u.y;
   u.vx+=(mx*sp-u.vx)*k; u.vy+=(my*sp-u.vy)*k; u.x+=u.vx*dt; u.y+=u.vy*dt; collide(u); if(NV.on) nvMoveGuard(u,ox,oy);
 }
 function collide(u){
@@ -6968,8 +6968,9 @@ let dnGiveT=0, knockRoll=1;
 const RL={on:false,msg:'',msgT:0,bandT:0,lastHud:''};
 const RLZ=['','head','chest','gut','arm','leg'];
 const RL_K={chest:1.25,gut:1,arm:.6,leg:.7};
-const RL_BLEED={chest:1.7,gut:1.4,leg:1.1,arm:.7,blast:1.2};
+const RL_BLEED={chest:1.0,gut:.8,leg:.6,arm:.35,blast:.7};
 const RL_DOWN={chest:.5,gut:.65,leg:.85,arm:.85,blast:.4};
+const RL_BAND=1.4;
 const RL_SIDE=()=>Math.random()<.5?'LEFT':'RIGHT';
 function rlZone(f,off,head){ if(head) return 'head'; if(f<.42) return 'leg'; if(off>.62) return 'arm'; if(f>.62) return 'chest'; return 'gut'; }
 function rlMsg(t){ RL.msg=t; RL.msgT=2.4; }
@@ -6978,67 +6979,67 @@ function rlDmg(u,dmg,src,tag,head){
   const z=u.rlZT===gt?u.rlZ:(head?'head':null); u.rlZ=null;
   if(src&&src!==u) u.rlBy=src;
   if(!z){ const blast=/FRAG|ARTY|SEMTEX|RPG|AT4|ROCKET|SHELL|BOMB|MOLOTOV|C4|MISSILE/.test(String(tag||''));
-    if(blast){ dmg*=1.15; if(dmg>20) rlWound(u,'blast'); u.rlLastZ='blast'; } return dmg; }
+    if(blast){ dmg*=1.15; if(dmg>20) rlWound(u,'blast',dmg); u.rlLastZ='blast'; } return dmg; }
   u.rlLastZ=z; dmg*=1.3;
   if(z==='head') return Math.max(dmg,u.hp+120);
-  dmg*=RL_K[z]; rlWound(u,z); return dmg; }
-function rlWound(u,z){ u.bleedR=Math.min(5,(u.bleedR||0)+RL_BLEED[z]);
-  if(z==='leg'){ u.wLeg=1; if(!u.veh&&!u.downed&&Math.random()<.45){ u.knockT=u.knockDur=1.15; u.knockFwd=Math.random()<.5; if(u.isPlayer){ mouse.ads=false; adsToggle=false; u.ads=false; u.sprint=false; knockRoll=Math.random()<.5?-1:1; } } }
+  dmg*=RL_K[z]; rlWound(u,z,dmg); return dmg; }
+function rlWound(u,z,dmg){ u.bleedR=Math.min(3,(u.bleedR||0)+RL_BLEED[z]);
+  if(z==='leg'){ u.wLeg=1; if(!u.veh&&!u.downed&&(dmg||0)>=30&&Math.random()<.35){ u.knockT=u.knockDur=.7; u.knockFwd=Math.random()<.5; if(u.isPlayer){ mouse.ads=false; adsToggle=false; u.ads=false; u.sprint=false; knockRoll=Math.random()<.5?-1:1; } } }
   if(z==='arm') u.wArm=1;
-  if(u.isPlayer) rlMsg(z==='leg'?'HIT · '+RL_SIDE()+' LEG':z==='arm'?'HIT · '+RL_SIDE()+' ARM':z==='chest'?'HIT · CHEST':z==='gut'?'HIT · STOMACH':'BLAST WOUNDS'); }
-function rlJamP(u){ const C=u.C||{}; let p=C.pellets>1?.0045:C.perRound?.0028:C.auto?.005:.004; if(u.ammo<=3) p*=1.7; return p; }
+  if(u.isPlayer) rlMsg(z==='leg'?RL_SIDE()+' LEG':z==='arm'?RL_SIDE()+' ARM':z==='chest'?'CHEST':z==='gut'?'STOMACH':'SHRAPNEL'); }
+function rlJamP(u){ const C=u.C||{}; let p=C.pellets>1?.003:C.perRound?.0018:C.auto?.0032:.0026; if(u.ammo<=3) p*=1.5; return p; }
 // returns true when the gun can't fire this time
 function rlJam(u){ if(u.clearT>0) return true;
-  if(!u.jam&&Math.random()<rlJamP(u)){ u.jam=true; u.jamW=0; if(u.isPlayer) rlMsg('JAMMED'); }
-  if(u.jam){ u.fireT=Math.max(u.fireT,.12); if(u.isPlayer&&gt-(u.dryT||0)>.3){ u.dryT=gt; sfxGun({f:3300,d:.012,thump:0,v:.3},u.x,u.y,true,false); } return true; }
+  if(!u.jam&&Math.random()<rlJamP(u)){ u.jam=true; u.jamW=0; u.jamAt=gt; if(u.isPlayer) sfxGun({f:3300,d:.012,thump:0,v:.35},u.x,u.y,true,false); }
+  if(u.jam){ u.fireT=Math.max(u.fireT,.08); if(u.isPlayer&&gt-u.jamAt>.22) rlClear(u); return true; }
   return false; }
-function rlClear(u){ if(u.clearT>0) return; u.clearT=u.clearDur=u.C&&u.C.perRound?1.45:1.2; u.clearPh=0; u.reloadT=0; if(u.isPlayer){ mouse.ads=false; adsToggle=false; } }
+function rlClear(u){ if(u.clearT>0) return; u.clearT=u.clearDur=u.C&&u.C.perRound?.85:.65; u.clearPh=0; u.reloadT=0; }
 function rlTick(dt){ const p=player;
   for(const u of units){ if(!u.alive) continue;
     if(u.clearT>0){ const pr0=1-u.clearT/u.clearDur; u.clearT-=dt; const pr=1-Math.max(0,u.clearT)/u.clearDur;
-      if(u.isPlayer||Math.hypot(u.x-(p?p.x:0),u.y-(p?p.y:0))<900){ if(pr0<.3&&pr>=.3) sfxGun({f:380,d:.05,thump:110,v:u.isPlayer?.45:.25},u.x,u.y,u.isPlayer,false); if(pr0<.56&&pr>=.56&&u.isPlayer) sfxShell(); }
+      if(u.isPlayer||Math.hypot(u.x-(p?p.x:0),u.y-(p?p.y:0))<900){ if(pr0<.2&&pr>=.2) sfxGun({f:380,d:.05,thump:110,v:u.isPlayer?.45:.25},u.x,u.y,u.isPlayer,false); if(pr0<.5&&pr>=.5&&u.isPlayer) sfxShell(); }
       if(u.clearT<=0){ u.clearT=0; u.jam=false; u.fireT=.12; if(u.isPlayer&&RL.msg==='JAMMED') RL.msgT=0; } }
     if(u.remote) continue;
-    if(u.bot&&u.jam&&!(u.clearT>0)){ u.jamW=(u.jamW||0)+dt; if(u.jamW>.45){ u.jamW=0; rlClear(u); } }
+    if(u.bot&&u.jam&&!(u.clearT>0)){ u.jamW=(u.jamW||0)+dt; if(u.jamW>.3){ u.jamW=0; rlClear(u); } }
     if(u.wLeg) u.sprint=false;
     if(u.downed){ u.bleedR=0; continue; }
-    if(u.bleedR>0){ u.hp-=u.bleedR*dt;
+    if(u.healR>0){ const h=Math.min(u.healR,12*dt); u.healR-=h; u.hp=Math.min(u.maxHp||100,u.hp+h); }
+    if(u.bleedR>0){ u.hp-=u.bleedR*dt; u.bleedR=Math.max(0,u.bleedR-dt*.012);
       if(Math.random()<dt*u.bleedR*1.2) pushPart({x:u.x+rand(-4,4),y:u.y+rand(-4,4),z:u.z+u.h*.5,vx:rand(-10,10),vy:rand(-10,10),vz:-20,grav:300,life:.8,max:.8,s:2.5,c:[.42,.03,.03],a:.9});
       if(u.isPlayer&&Math.random()<dt*.8) hurtFlash=Math.min(.45,hurtFlash+.12);
-      if(u.bot){ u.bandT=(u.bandT||0)+dt; if(u.bandT>(u.ai&&u.ai.target?9:4)){ u.bandT=0; u.bleedR=0; u.hp=Math.min(100,u.hp+12); } }
+      if(u.bot){ u.bandT=(u.bandT||0)+dt; if(u.bandT>(u.ai&&u.ai.target?9:4)){ u.bandT=0; u.bleedR=0; u.wLeg=u.wArm=0; u.healR=15; } }
       if(u.hp<=0){ u.hp=0; if(dnOn()&&!u.veh&&Math.random()<.6){ u.rlLastZ='gut'; dnDown(u,u.rlBy||null,'BLED OUT'); } else kill(u,u.rlBy||null,'BLED OUT'); continue; } } }
   // the player bandages with X
-  if(p&&p.alive&&!p.downed&&!p.veh&&state==='play'&&(keys.KeyX||touch.heal)&&(p.band||0)>0&&(p.bleedR>0||p.hp<85)){ RL.bandT+=dt; p.fireT=Math.max(p.fireT,.1); p.sprint=false; mouse.ads=false;
-    if(RL.bandT>=2.8){ RL.bandT=0; p.band--; p.bleedR=0; p.hp=Math.min(100,p.hp+22); sfxShell(); rlMsg(p.band?'BANDAGED · '+p.band+' LEFT':'BANDAGED · LAST ONE'); } }
+  if(p&&p.alive&&!p.downed&&!p.veh&&state==='play'&&(keys.KeyX||touch.heal)&&(p.band||0)>0&&(p.bleedR>0||p.wLeg||p.wArm||p.hp<85)){ if(!RL.bandT) sfxShell(); RL.bandT+=dt; p.fireT=Math.max(p.fireT,.1); p.sprint=false; mouse.ads=false; adsToggle=false; p.reloadT=0; p.drawT=Math.min(p.drawT,.25);
+    if(RL.bandT>=RL_BAND){ RL.bandT=0; p.band--; p.bleedR=0; p.wLeg=p.wArm=0; p.healR=25; sfxShell(); rlMsg(p.band?'PATCHED UP · '+p.band+' LEFT':'PATCHED UP · NONE LEFT'); } }
   else RL.bandT=0;
-  RL.msgT-=dt; if(RL.msgT<=0&&RL.msg!=='JAMMED') RL.msg='';
-  if(p&&p.jam&&!(p.clearT>0)) RL.msg='JAMMED';
+  RL.msgT-=dt; if(RL.msgT<=0) RL.msg='';
   hitMark=0; hitKill=false;
   rlHud(); }
 function rlHud(){ const el=$('rlHud'), p=player; if(!el) return; if(!RL.on||!p||!p.alive||state!=='play'){ if(!el.hidden) el.hidden=true; return; }
-  const K=k=>kbName(kbEff(k)), lines=[];
-  if(p.jam) lines.push(`<b class="rj">${p.clearT>0?'CLEARING…':'JAMMED — PRESS '+K('KeyR')+' TO SMACK & RACK IT'}</b>`);
-  else if(RL.msg) lines.push(`<b class="rm">${RL.msg}</b>`);
-  if(p.bleedR>0) lines.push(`<span class="rb">BLEEDING${p.bleedR>2.5?' HEAVILY':''} — HOLD ${K('KeyX')} TO BANDAGE (${p.band||0})</span>`);
-  else if(p.hp<85&&p.band>0) lines.push(`<span>HOLD ${K('KeyX')} TO PATCH UP (${p.band})</span>`);
-  if(p.wLeg) lines.push('<span>LEG WOUND · LIMPING</span>'); if(p.wArm) lines.push('<span>ARM WOUND · SHAKY AIM</span>');
-  if(RL.bandT>0) lines.push(`<i style="width:${Math.round(RL.bandT/2.8*100)}%"></i>`);
-  const h=lines.join(''); if(h!==RL.lastHud){ RL.lastHud=h; el.innerHTML=h; } el.hidden=!h; }
+  const K=k=>kbName(kbEff(k)), chips=[]; let top='';
+  if(p.jam||p.clearT>0) top=`<b class="rj">${p.clearT>0?'CLEARING JAM':'JAMMED'}</b>`;
+  else if(RL.msg) top=`<b class="rm">${RL.msg}</b>`;
+  if(RL.bandT>0) top=`<b class="rp">BANDAGING</b><i style="width:${Math.round(RL.bandT/RL_BAND*100)}%"></i>`;
+  if(p.bleedR>0) chips.push(`<span class="rb">BLEEDING${p.bleedR>1.8?' HEAVILY':''}</span>`);
+  if(p.wLeg) chips.push('<span>LEG</span>'); if(p.wArm) chips.push('<span>ARM</span>');
+  if((p.bleedR>0||p.wLeg||p.wArm||p.hp<85)&&RL.bandT<=0) chips.push(p.band>0?`<span class="rk"><kbd>${K('KeyX')}</kbd> BANDAGE ×${p.band}</span>`:'<span>NO BANDAGES</span>');
+  const h=top+(chips.length?`<div class="rc">${chips.join('')}</div>`:''); if(h!==RL.lastHud){ RL.lastHud=h; el.innerHTML=h; } el.hidden=!h; }
 function rlVm(g,ud,p){ const pr=clamp(1-p.clearT/p.clearDur,0,1), e=t=>t*t*(3-2*t), seg=(a,b)=>e(clamp((pr-a)/(b-a),0,1)), hb=ud.hlBase;
-  const tilt=pr<.14?seg(0,.14):pr<.86?1:1-seg(.86,1);
-  g.rotation.z=.6*tilt; g.rotation.x=.14*tilt; g.position.set(-1.4*tilt,-.9*tilt,-2.2*tilt);
-  const slap=Math.max(0,1-Math.abs(pr-.3)/.07); g.position.y+=slap*1.1; g.rotation.x+=slap*.06;
+  const tilt=pr<.15?seg(0,.15):pr<.8?1:1-seg(.8,1);
+  g.rotation.z=.32*tilt; g.rotation.x=.06*tilt; g.position.set(-.7*tilt,-.5*tilt,-1.0*tilt);
+  const slap=Math.max(0,1-Math.abs(pr-.2)/.08); g.position.y+=slap*1.1; g.rotation.x+=slap*.06;
   if(ud.mag) ud.mag.position.y=ud.magBase.y+slap*.5;
-  const hand=pr<.12?0:pr<.3?seg(.12,.3):pr<.38?1:pr<.48?1-seg(.38,.48):0;
+  const hand=pr<.05?0:pr<.2?seg(.05,.2):pr<.26?1:pr<.36?1-seg(.26,.36):0;
   ud.hl.position.set(hb.x-hand*1.5,hb.y-hand*4.5,hb.z+hand*2.5);
-  const rack=pr<.5?0:pr<.6?(pr-.5)/.1:pr<.74?1-(pr-.6)/.14:0;
+  const rack=pr<.42?0:pr<.52?(pr-.42)/.1:pr<.66?1-(pr-.52)/.14:0;
   if(ud.bolt){ ud.bolt.position.z=ud.boltBase.z+rack*2.6; ud.bolt.rotation.z=rack*.9; } if(ud.ch&&ud.ch.o) ud.ch.o.position.z=ud.chBase.z+rack*2.4; if(ud.pump) ud.pump.position.z=rack*1.9;
   g.position.z+=rack*.7; g.rotation.z+=rack*.08; }
 // mode wiring
 { const f0=startReload; startReload=function(u){ if(RL.on&&u.jam){ rlClear(u); return; } f0(u); }; }
 { const f0=dnCan; dnCan=function(u,dmg,tag){ if(!f0(u,dmg,tag)) return false; if(!RL.on) return true; const z=u.rlLastZ; if(z==='head') return false; return Math.random()<(RL_DOWN[z]||.5); }; }
 { const f0=dnOn; dnOn=function(){ return f0()||RL.on; }; }
-{ const f0=spawnAt; spawnAt=function(u,p){ f0(u,p); u.bleedR=0; u.wLeg=0; u.wArm=0; u.jam=false; u.clearT=0; u.band=3; u.rlBy=null; u.rlLastZ=null; }; }
+{ const f0=spawnAt; spawnAt=function(u,p){ f0(u,p); u.bleedR=0; u.wLeg=0; u.wArm=0; u.jam=false; u.clearT=0; u.band=3; u.healR=0; u.rlBy=null; u.rlLastZ=null; }; }
 { const f0=sfxTick; sfxTick=function(h){ if(RL.on) return; f0(h); }; }
 { const f0=ksOnKill; ksOnKill=function(t){ if(RL.on) return; f0(t); }; }
 
@@ -9616,7 +9617,7 @@ const nregOwner=n=>{ const v=settings.nreg[unKey(n)]; return v?v[0]:null; };
 if(settings.uname) nregPut(settings.uname,settings.uid);
 const isFriend=id=>settings.friends.some(f=>f.id===id);
 const newUid=()=>Array.from({length:8},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.random()*31|0]).join('');
-const GAME_VER=84;
+const GAME_VER=85;
 let soLegacy=0, soMine=0;
 function lobbyPeers(){ let ps=[]; try{ ps=roomApi?roomApi.peers():[]; }catch(e){} const out=new Map(); soLegacy=0; soMine=0;
   for(const p of ps){ if(p.sameTab||p.kind!=='viewer') continue; const q=p.presence;

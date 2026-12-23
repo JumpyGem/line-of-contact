@@ -1,5 +1,23 @@
 [
  {
+  "version": 85,
+  "notes": [
+   "Realistic mode: jams, bandaging and wounds reworked to feel smoother",
+   "JAMS: about half as common as before (roughly 1 in 300-400 rounds, a bit more often on the last 3 rounds of a mag)",
+   "JAMS: just keep pulling the trigger. After one dry click your soldier taps and racks the gun by themselves, and firing carries on. R still clears it by hand",
+   "JAMS: clearing takes 0.65 s (0.85 s for pump and bolt guns) instead of 1.2-1.45 s, and no longer knocks you out of aiming",
+   "JAMS: smaller, quicker clear animation (tap the mag, rack the slide). Bots clear theirs in 0.3 s",
+   "BANDAGING: hold X for 1.4 s instead of 2.8 s, and you can keep walking while you do it (no sprinting or shooting). Your gun lowers while your hands are busy",
+   "BANDAGING: stops the bleeding, fixes leg and arm wounds, and gives back 25 health over about 2 seconds instead of all at once",
+   "BANDAGING: also works for a wound that isn't bleeding (leg or arm), not just bleeding or low health",
+   "WOUNDS: bleeding is about 40% slower (chest 1.0/s, stomach 0.8, leg 0.6, arm 0.35, blast 0.7), caps at 3/s instead of 5, and slowly eases on its own",
+   "WOUNDS: leg hits only knock you over on big hits (30+ damage, 35% chance) and only for 0.7 s instead of 1.15 s",
+   "WOUNDS: a leg wound slows you to 80% speed (was 66%). An arm wound adds 30% spread (was 60%)",
+   "HUD: the long instruction lines are gone. Now there are small tags (BLEEDING / LEG / ARM), the bandage key with how many you have left, a short hit message (e.g. LEFT LEG), and a progress bar while bandaging",
+   "Bots bandaging now also fix their leg and arm wounds and heal over time"
+  ]
+ },
+ {
   "version": 84,
   "notes": [
    "NEW: Sidearms. Every soldier now carries a pistol as well as their main gun",
