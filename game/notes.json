@@ -1,5 +1,15 @@
 [
  {
+  "version": 82,
+  "notes": [
+   "Navy: escort destroyers now have their own hull and actually sink when destroyed (their guns go down with them, and their carrier loses 6%)",
+   "Navy: big hits start fires on ships. Fires keep burning the hull until someone stands next to them and holds F to put them out",
+   "Navy: every ship has automatic CIWS guns that shoot down rockets and bombs and shred enemy aircraft that fly too close. Hit them to knock them out for a while",
+   "Navy: board the enemy carrier and plant a charge on its magazine (yellow hatch, middle of the flight deck). It blows in 30 s for 15% unless they defuse it",
+   "Navy: the HUD shows each side's escorts, magazine timers and the hull of whatever ship you just hit"
+  ]
+ },
+ {
   "version": 81,
   "notes": [
    "Killstreaks: kills from your guided missile or nuke no longer count toward your next missile or nuke",

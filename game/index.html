@@ -564,6 +564,8 @@ body.ctt .ammo,body.ctt #killfeed,body.ctt #lockHint{display:none!important}
 #mlDead .mds{font-size:20px;max-width:560px;margin-top:10px;opacity:.9;padding:0 16px}
 .mlspec{margin-top:8px;padding:8px 12px;background:rgba(120,20,16,.55);border-left:3px solid #ff5a46;font-size:15px}
 .mlspec b{display:block;color:#ff7a66;letter-spacing:.1em;font-size:13px} .mlspec em{font-style:normal;color:#fff;font-weight:700}
+#nvPrompt{position:fixed;left:50%;bottom:27%;transform:translateX(-50%);z-index:30;pointer-events:none;background:rgba(10,14,18,.72);border-left:3px solid #ffb347;padding:8px 16px 9px;color:#fff;font:700 17px 'Barlow Condensed',sans-serif;letter-spacing:.05em;white-space:nowrap;min-width:260px;text-align:center}
+#nvPrompt i{position:absolute;left:0;bottom:0;height:3px;background:#ffb347;display:none}
 </style>
 
 <canvas id="game" aria-label="Battlefield, first-person view"></canvas>
@@ -583,7 +585,7 @@ body.ctt .ammo,body.ctt #killfeed,body.ctt #lockHint{display:none!important}
   <div class="obj"><div class="k" id="objK">ATTACK</div><div class="v" id="objV">CHARLIE</div><div class="s" id="objS">Mill</div><div class="s2" id="objS2"></div></div>
   <div id="feed"></div>
   <div id="cap" hidden><div class="t" id="capT">CAPTURING</div><div class="bar"><i id="capI"></i></div></div>
-  <div id="announce"></div>
+  <div id="nvPrompt" hidden><span></span><i></i></div><div id="announce"></div>
   <div id="oob" hidden>ENEMY STAGING AREA · TURN BACK</div>
   <div id="lockHint" hidden>CLICK TO CAPTURE MOUSE</div>
   <div id="prompt" hidden><kbd>SPACE</kbd>VAULT</div>
@@ -6324,7 +6326,7 @@ function nvIslandPoint(){ const z=zones[0]; for(let k=0;k<60;k++){ const a=rand(
 
 /* ---- spawning ---- */
 function nvSpawnOptions(T){ const list=[], cv=nvCV(T); list.push({label:'CARRIER',sub:cv?cv.name+' · flight deck':'',ship:cv});
-  for(const S of NV.ships) if(S.k==='dd'&&S.team===T) list.push({label:'ESCORT '+S.tag,sub:S.name+' · destroyer',ship:S});
+  for(const S of NV.ships) if(S.k==='dd'&&S.team===T&&!S.sunkAt) list.push({label:'ESCORT '+S.tag,sub:S.name+' · destroyer',ship:S});
   const z=zones[0]; if(z&&z.owner===T&&Math.abs(z.cap)>=50&&enemiesNear(T,z.x,z.y,500)===0) list.unshift({label:'ISLAND',sub:'Fort Sentinel',zone:z});
   return list; }
 function nvSpawnPoint(T,opt){ if(opt&&opt.zone) return nvIslandPoint(); const S=(opt&&opt.ship)||nvCV(T); return nvDeckPoint(S); }
@@ -6483,10 +6485,10 @@ function nvAirGoal(v,u){ const cv=nvCV(-v.team); return Math.random()<.5||!cv?zo
 /* ---- hull damage, the island meter, sinking ---- */
 function nvBlast(x,y,z,team,owner,tag,r){ const water=terrH(x,y)<-12&&z<30&&!nvShipAt(x,y,0);
   if(water){ for(let i=0;i<Math.min(40,8+r/6);i++){ const a=rand(0,TAU), q=rand(10,60)*(r/150); pushPart({x:x+Math.cos(a)*rand(0,r*.3),y:y+Math.sin(a)*rand(0,r*.3),z:2,vx:Math.cos(a)*q,vy:Math.sin(a)*q,vz:rand(150,420)*Math.min(1.6,r/150),grav:400,life:rand(1,2),max:2,s:rand(20,46),grow:1.5,c:[.9,.94,.97],a:.7}); } return; }
-  const S=nvShipAt(x,y,40); if(!S||S.team===team||z<-80||z>S.deck+320) return;
-  let amt=NV_DMG[tag]; if(amt==null) amt=clamp(r/170,.2,1.6); if(S.k==='dd') amt*=.35;
+  const S=nvShipAt(x,y,40); if(!S||S.team===team||S.sunkAt||z<-80||z>S.deck+320) return;
+  let amt=NV_DMG[tag]; if(amt==null) amt=clamp(r/170,.2,1.6);
   if(owner&&owner.isPlayer){ NV.hitT=gt; NV.hitS=S; hitMark=.3; }
-  if(net.on&&!net.host) return; nvHull(S.team,amt,owner); }
+  if(net.on&&!net.host) return; nv2Hit(S,x,y,z,amt,owner); }
 function nvHull(T,amt,owner){ if(NV.sinkAt[T]||!(tickets[T]>0)) return; const hit=Math.min(amt,tickets[T]); tickets[T]-=amt; if(owner&&owner.isPlayer) stats.score+=Math.round(hit*4);
   if(tickets[T]<=0){ tickets[T]=.5; NV.sinkAt[T]=gt; const mine=T===1; announce(mine?'OUR CARRIER IS SINKING':'ENEMY CARRIER SINKING',mine?'Abandon ship!':'Her hull is broken','#ffcf6a'); } }
 function nvTick(dt,auth){ NV.t+=dt;
@@ -6503,6 +6505,207 @@ function nvTick(dt,auth){ NV.t+=dt;
   for(const v of BR.veh){ if(v.dead||!(v.t==='jet'||HELI(v))) continue; if(v.z<4&&terrH(v.x,v.y)<-12&&!nvShipAt(v.x,v.y,0)){ v.wetT=(v.wetT||0)+dt; if(v.wetT>1.2){ v.down=false; vehDestroy(v,v.killer||null); } } else v.wetT=0; }
   for(const T of [1,-1]) if(NV.sinkAt[T]&&gt-NV.sinkAt[T]>7&&tickets[T]>0) tickets[T]=0; }
 function nvVehTick(v,dt){ return false; }
+
+/* ---- Navy 2: escorts that sink, deck fires, CIWS, magazine sabotage ---- */
+const NV2={fid:1,ciws:[],extT:0,magT:0,prompt:'',pk:0,mag:{},sunkSeen:{}};
+const NV_DD_HP=100, NV_CI_R=1500, NV_CI_RK=760, NV_CI_TAGS={'HYDRA ROCKETS':1,'BOMB':1}, NV_MAG_FUSE=30;
+function nvAbs(T){ return T*(net.on?net.side:1); }      // host team <-> local team (same formula both ways)
+function nvKey(S){ return (S.k==='cv'?'C':S.tag)+(nvAbs(S.team)>0?'+':'-'); }
+function nvByKey(k){ return NV.ships.find(S=>nvKey(S)===k)||null; }
+function nvAuth(){ return !net.on||net.host; }
+// remember which rects and ladders belong to each escort so the whole ship can go under
+{ const f0=nvBuildEscort; nvBuildEscort=function(S){ const r0=rects.length, l0=ladders.length; f0(S); S.rects=rects.slice(r0); S.lads=ladders.slice(l0); for(const r of S.rects) if(r.t==='rail'){ r.inv=true; r.dRail=true; } }; }
+{ const f0=nvShipAt; nvShipAt=function(x,y,m){ m=m||0; for(const S of NV.ships){ if(S.gone) continue; if(y<S.y0-m||y>S.y1+m) continue; const hb=nvHB(S,clamp(y-S.y0,0,S.L)); if(Math.abs(x-S.x)<=hb+m) return S; } return null; }; }
+
+function nv2Start(){ NV2.fid=1; NV2.extT=0; NV2.magT=0; NV2.sunkSeen={};
+  for(const S of NV.ships){ S.hp=S.k==='dd'?NV_DD_HP:0; S.sunkAt=0; S.gone=false; S.fires=[];
+    if(S.rects) for(const r of S.rects){ if(r.oz0==null){ r.oz0=r.z0; r.oh3=r.h3; } r.z0=r.oz0; r.h3=r.oh3; }
+    if(S.lads) for(const l of S.lads){ if(l.otop==null){ l.otop=l.top; l.oz0=l.z0; } l.top=l.otop; l.z0=l.oz0; } }
+  NV2.mag={}; for(const T of [1,-1]) NV2.mag[T]={fuse:0,cd:0,n:0,seen:0,plant:0,def:0,by:null}; }
+function nv2Mag(T){ const S=nvCV(T); if(!S) return null; if(!S.magP){ const p=nvP(S,250,1900); S.magP={x:p.x,y:p.y}; } return S.magP; }
+
+/* ---- 3D: CIWS mounts, magazine hatches ---- */
+function nv2Build3D(){ NV2.ciws=[];
+  const grey=new THREE.MeshPhongMaterial({color:0xb7bec5,shininess:30}), white=new THREE.MeshPhongMaterial({color:0xf1f2f3,shininess:50}), dark=new THREE.MeshPhongMaterial({color:0x24282d}), blk=new THREE.MeshPhongMaterial({color:0x1b1d20});
+  for(const S of NV.ships){ const spots=S.k==='cv'?[[-290,1640,S.deck+260],[-290,2160,S.deck+260]]:[[0,555,S.deck+146]];
+    spots.forEach(([lat,s,z],i)=>{ const p=nvP(S,lat,s), c={S,i,key:nvKey(S)+i,x:p.x,y:p.y,z,a:S.out>0?Math.PI:0,el:0,hp:100,deadT:0,scan:Math.random()*.3,tgt:null,fT:0,sT:0,spin:0};
+      const g=new THREE.Group(); g.position.set(c.x,z,c.y);
+      const base=new THREE.Mesh(new THREE.CylinderGeometry(17,20,14,14),grey); base.position.y=7; g.add(base);
+      const head=new THREE.Group(); head.position.y=14; g.add(head);
+      const body=new THREE.Mesh(new THREE.BoxGeometry(30,22,24),grey); body.position.set(-4,11,0); head.add(body);
+      const dome=new THREE.Mesh(new THREE.CylinderGeometry(11,12.5,26,14),white); dome.position.set(-6,35,0); head.add(dome);
+      const cap=new THREE.Mesh(new THREE.SphereGeometry(11,14,8,0,TAU,0,Math.PI/2),white); cap.position.set(-6,48,0); head.add(cap);
+      const gun=new THREE.Group(); gun.position.set(10,13,0); head.add(gun);
+      const drum=new THREE.Mesh(new THREE.CylinderGeometry(6,6,12,10),blk); drum.rotation.z=-Math.PI/2; drum.position.x=6; gun.add(drum);
+      const bar=new THREE.Group(); bar.position.x=12; gun.add(bar);
+      for(let k=0;k<6;k++){ const b=new THREE.Mesh(new THREE.CylinderGeometry(1.3,1.3,34,5),dark); b.rotation.z=-Math.PI/2; const q=k/6*TAU; b.position.set(17,Math.cos(q)*3.6,Math.sin(q)*3.6); bar.add(b); }
+      scene.add(g); NV.meshes.push(g); c.mesh=g; c.head=head; c.gun=gun; c.bar=bar; NV2.ciws.push(c); }); }
+  const railM=new THREE.MeshPhongMaterial({color:0x30353a,shininess:40});
+  for(const S of NV.ships){ if(!S.rects) continue; const g=new THREE.Group(); for(const r of S.rects){ if(!r.dRail) continue; const b=new THREE.Mesh(new THREE.BoxGeometry(r.w,r.h3-r.z0,r.h),railM); b.position.set(r.x+r.w/2,(r.z0+r.h3)/2,r.y+r.h/2); b.castShadow=true; g.add(b); } scene.add(g); NV.meshes.push(g); S.railG=g; }
+  for(const T of [1,-1]){ const m=nv2Mag(T), S=nvCV(T); if(!m) continue; const g=new THREE.Group(); g.position.set(m.x,S.deck+.5,m.y);
+    const plate=new THREE.Mesh(new THREE.BoxGeometry(70,2,70),new THREE.MeshPhongMaterial({color:0xe0b326})); g.add(plate);
+    for(let k=-2;k<=2;k++){ const st=new THREE.Mesh(new THREE.BoxGeometry(8,2.4,74),blk); st.position.set(k*14,0,0); st.rotation.y=.6; g.add(st); }
+    const hatch=new THREE.Mesh(new THREE.BoxGeometry(44,5,44),new THREE.MeshPhongMaterial({color:0x5b636b,shininess:20})); hatch.position.y=3; g.add(hatch);
+    const wheel=new THREE.Mesh(new THREE.TorusGeometry(9,1.6,6,16),dark); wheel.rotation.x=Math.PI/2; wheel.position.y=7; g.add(wheel);
+    const lamp=new THREE.Mesh(new THREE.SphereGeometry(4,10,8),new THREE.MeshBasicMaterial({color:0x551010})); lamp.position.set(26,6,26); g.add(lamp);
+    const box=new THREE.Mesh(new THREE.BoxGeometry(16,10,10),new THREE.MeshPhongMaterial({color:0x3f4a2e})); box.position.set(0,11,0); box.visible=false; g.add(box);
+    scene.add(g); NV.meshes.push(g); S.magMesh={g,lamp,box}; } }
+
+/* ---- damage ---- */
+function nv2Hit(S,x,y,z,amt,owner){
+  if(S.k==='dd'){ if(S.sunkAt) return; S.hp-=amt; nvHull(S.team,amt*.1,owner); if(owner&&owner.isPlayer) stats.score+=Math.round(amt*2); if(S.hp<=0) nv2SinkDD(S,owner); }
+  else nvHull(S.team,amt,owner);
+  if(amt>=5&&Math.random()<.5) nv2Ignite(S,x,y);
+  for(const c of NV2.ciws) if(c.S===S&&c.hp>0&&Math.hypot(c.x-x,c.y-y)<170) c.hp-=amt*4; }
+function nv2Ignite(S,x,y,id){ if(S.sunkAt||NV.sinkAt[S.team]) return null; if(id==null&&S.fires.length>=(S.k==='cv'?5:2)) return null;
+  const s=clamp(y-S.y0,S.k==='cv'?200:120,S.L-60), hb=nvHB(S,s)*.8, lat=clamp((S.x-x)/S.out,-hb,hb), px=nvW(S,lat), py=S.y0+s;
+  if(id==null&&S.fires.some(f=>Math.hypot(f.x-px,f.y-py)<140)) return null;
+  const f={id:id!=null?id:NV2.fid++,S,x:px,y:py,z:S.deck,t:0,ext:0,pt:0}; S.fires.push(f); return f; }
+function nv2SinkDD(S,owner){ if(S.sunkAt) return; S.sunkAt=gt; S.hp=0; S.fires=[]; nvHull(S.team,60,owner);
+  if(owner&&owner.isPlayer){ stats.score+=300; feedMsg('You sank '+S.name+' +300'); }
+  for(const v of BR.veh) if(v.ship===S&&v.t!=='boat'&&!v.dead) vehDestroy(v,owner||null);
+  nv2SinkFx(S); }
+function nv2SinkFx(S){ if(NV2.sunkSeen[nvKey(S)]) return; NV2.sunkSeen[nvKey(S)]=1; const mine=S.team===player.team;
+  announce(mine?S.name+' IS SINKING':'ENEMY DESTROYER SUNK',mine?'Escort '+S.tag+' is lost · their carrier hits harder now':S.name+' is going under · −6% to their carrier',mine?'#ff8a6a':'#ffcf6a');
+  for(let k=0;k<26;k++){ const q=rand(0,TAU), r=rand(40,200); pushPart({add:k<12,x:S.x+rand(-60,60),y:S.y0+S.L*rand(.3,.7),z:S.deck+10,vx:Math.cos(q)*r,vy:Math.sin(q)*r,vz:rand(120,400),grav:200,life:rand(1.5,3),max:3,s:rand(50,110),grow:2,c:k<12?[1,.6,.2]:[.14,.14,.14],a:.8}); } sfxBoom(S.x,S.y0+S.L*.45); }
+
+/* ---- tick (every client; auth = host or offline) ---- */
+function nv2Tick(dt,auth){
+  for(const S of NV.ships){ if(S.k!=='dd'||!S.sunkAt) continue; const k=Math.min(1,(gt-S.sunkAt)/24), dz=Math.pow(k,1.4)*250;
+    if(S.rects) for(const r of S.rects){ if(r.oz0==null){ r.oz0=r.z0; r.oh3=r.h3; } r.z0=r.oz0-dz; r.h3=r.oh3-dz; }
+    if(S.lads) for(const l of S.lads){ if(l.otop==null){ l.otop=l.top; l.oz0=l.z0; } l.top=l.otop-dz; l.z0=l.oz0-dz; }
+    for(const v of BR.veh) if(v.ship===S&&v.t!=='boat') v.z=v.hz-dz;
+    if(S.railG) S.railG.position.y=-dz; for(const c of NV2.ciws) if(c.S===S&&c.mesh) c.mesh.position.y=c.z-dz;
+    if(S.mesh){ S.mesh.position.y=-dz; S.mesh.rotation.z=k*.13; S.mesh.rotation.x=-S.out*k*.05; }
+    if(k<1&&Math.random()<dt*14){ const s=rand(80,S.L-80); pushPart({add:Math.random()<.45,x:S.x+rand(-60,60),y:S.y0+s,z:Math.max(NV_SEA,S.deck-dz)+rand(0,30),vx:rand(-15,15),vy:rand(-15,15),vz:rand(50,130),life:rand(2,4),max:4,s:rand(50,120),grow:2,c:Math.random()<.4?[1,.5,.15]:[.12,.12,.12],a:.6}); }
+    if(k>=1&&!S.gone){ S.gone=true; if(S.lads) for(const l of S.lads){ const i=ladders.indexOf(l); if(i>=0) ladders.splice(i,1); } } }
+  // fires
+  const cx=camera.position.x, cy=camera.position.z;
+  for(const S of NV.ships){ if(!S.fires) continue; for(let i=S.fires.length-1;i>=0;i--){ const f=S.fires[i]; f.t+=dt;
+      const near=Math.hypot(f.x-cx,f.y-cy)<6500; f.pt-=dt;
+      if(near&&f.pt<=0){ f.pt=.07; const sz=S.k==='cv'?1:.8;
+        pushPart({add:true,x:f.x+rand(-22,22),y:f.y+rand(-22,22),z:f.z+rand(0,8),vx:rand(-10,10),vy:rand(-10,10),vz:rand(60,120),life:rand(.5,.9),max:.9,s:rand(26,44)*sz,grow:.6,c:Math.random()<.5?[1,.55,.12]:[1,.32,.06],a:.9});
+        if(Math.random()<.45) pushPart({x:f.x+rand(-15,15),y:f.y+rand(-15,15),z:f.z+30,vx:rand(-12,12)+14,vy:rand(-12,12),vz:rand(70,120),life:rand(3,5),max:5,s:rand(50,90)*sz,grow:2.6,c:[.09,.09,.09],a:.55}); }
+      if(!auth) continue;
+      let bots=0; for(const u of units){ if(u.alive&&u.bot&&!u.remote&&!u.veh&&u.team===S.team&&Math.abs(u.z-f.z)<40&&Math.hypot(u.x-f.x,u.y-f.y)<95) bots++; }
+      f.ext+=Math.min(3,bots)*dt*.22;
+      if(S.k==='cv') nvHull(S.team,.4*dt,null); else { S.hp-=.45*dt; if(S.hp<=0){ nv2SinkDD(S,null); break; } }
+      if(f.ext>=1||f.t>100) S.fires.splice(i,1); } }
+  nv2Ciws(dt,auth); nv2MagTick(dt,auth); nv2Player(dt,auth); }
+
+/* ---- CIWS ---- */
+function nv2Pilot(v){ const q=v.seats&&v.seats[0]; return q&&q.alive!==false?q:null; }
+function nv2CiwsPick(c){ const T=c.S.team; let best=null, bd=1e18;
+  for(const rk of rockets){ if(!NV_CI_TAGS[rk.tag]||rk.R&&rk.R.torp) continue; const tm=rk.team!=null?rk.team:rk.owner&&rk.owner.team; if(tm===T) continue;
+    const d=Math.hypot(rk.x-c.x,rk.y-c.y,rk.z-c.z); if(d<NV_CI_RK&&d<bd){ bd=d; best=rk; } }
+  if(best) return best; bd=NV_CI_R;
+  for(const v of BR.veh){ if(v.dead||!(v.t==='jet'||HELI(v))) continue; const p=nv2Pilot(v); if(!p||p.team===T) continue; if(v.z<c.S.deck+25) continue;
+    const d=Math.hypot(v.x-c.x,v.y-c.y,v.z-c.z); if(d<bd){ bd=d; best=v; } }
+  return best; }
+function nv2Ciws(dt,auth){ for(const c of NV2.ciws){ const S=c.S;
+  if(S.sunkAt||NV.sinkAt[S.team]){ c.tgt=null; continue; }
+  if(c.hp<=0){ c.deadT+=dt; c.tgt=null; if(Math.random()<dt*4) pushPart({x:c.x,y:c.y,z:c.z+30,vx:rand(-10,10)+10,vy:rand(-10,10),vz:rand(40,80),life:rand(2,3),max:3,s:rand(30,50),grow:2,c:[.12,.12,.12],a:.5}); if(auth&&c.deadT>80){ c.hp=100; c.deadT=0; } continue; }
+  c.deadT=0; c.scan-=dt; if(c.scan<=0){ c.scan=.25; c.tgt=nv2CiwsPick(c); }
+  let t=c.tgt; if(t&&(t.dead||(t.R&&rockets.indexOf(t)<0))){ c.tgt=t=null; }
+  if(!t){ c.fT=0; continue; }
+  const tz=t.R?t.z:t.z+30, dx=t.x-c.x, dy=t.y-c.y, dz=tz-(c.z+27), dh=Math.hypot(dx,dy), d=Math.hypot(dh,dz)||1, a=Math.atan2(dy,dx), el=Math.atan2(dz,dh);
+  if(d>(t.R?NV_CI_RK:NV_CI_R)*1.05){ c.tgt=null; continue; }
+  c.a+=clamp(angDiff(c.a,a),-dt*3.5,dt*3.5); c.el+=clamp(el-c.el,-dt*2.5,dt*2.5);
+  if(Math.abs(angDiff(c.a,a))>.12||Math.abs(el-c.el)>.12){ c.fT=0; continue; }
+  c.fT+=dt; c.spin+=dt*40; c.sT-=dt;
+  // tracer stream
+  if(Math.random()<dt*28){ const sp=3400, j=.02, ca=c.a+gauss()*j, ce=c.el+gauss()*j, mx=c.x+Math.cos(c.a)*34, my=c.y+Math.sin(c.a)*34, mz=c.z+27+Math.sin(c.el)*34;
+    pushPart({add:true,x:mx,y:my,z:mz,vx:Math.cos(ca)*Math.cos(ce)*sp,vy:Math.sin(ca)*Math.cos(ce)*sp,vz:Math.sin(ce)*sp,grav:0,life:Math.min(.5,d/sp),max:.5,s:7,grow:0,c:[1,.86,.45],a:1}); }
+  if(c.sT<=0){ c.sT=.11; sfxGun({f:1500,d:.05,thump:30,v:.42},c.x,c.y,false,false); }
+  if(t.R){ t.ciT=(t.ciT||0)+dt; if(t.ciT>.75){ const i=rockets.indexOf(t); if(i>=0) rockets.splice(i,1); c.tgt=null;
+      for(let k=0;k<12;k++){ const q=rand(0,TAU), r=rand(30,140); pushPart({add:k<6,x:t.x,y:t.y,z:t.z,vx:Math.cos(q)*r,vy:Math.sin(q)*r,vz:rand(-40,80),life:rand(.4,1.2),max:1.2,s:rand(18,40),grow:1.4,c:k<6?[1,.7,.25]:[.25,.25,.25],a:.8}); }
+      sfxBoom(t.x,t.y); } }
+  else if(auth&&c.fT>.35){ const k=clamp(1.35-d/NV_CI_R,.3,1), dmg=70*k*dt*(t.t==='apache'?.75:1); vehDamage(t,dmg,null,true); if(t.dead||t.down) c.tgt=null; } } }
+
+/* ---- magazine sabotage ---- */
+function nv2Plant(T,by){ const m=NV2.mag[T]; if(!m||m.fuse>0||m.cd>0||NV.sinkAt[T]) return; m.fuse=NV_MAG_FUSE; m.by=by||null; m.n++; nv2MagAnn(T,true); }
+function nv2Defuse(T,by){ const m=NV2.mag[T]; if(!m||m.fuse<=0) return; m.fuse=0; m.cd=20; m.n++; if(by&&by.isPlayer){ stats.score+=200; feedMsg('Charge defused +200'); } nv2MagAnn(T,false); }
+function nv2MagAnn(T,on){ const mine=T===player.team; if(on) announce(mine?'CHARGE ON OUR MAGAZINE':'CHARGE PLANTED',mine?'Get to the yellow hatch on our flight deck and defuse it!':'Their magazine blows in '+NV_MAG_FUSE+' s · defend the hatch',mine?'#ff6a5a':'#ffcf6a');
+  else announce(mine?'CHARGE DEFUSED':'THEY DEFUSED THE CHARGE','',mine?'#8fe08f':'#ff8a6a'); }
+function nv2MagBoom(T){ const S=nvCV(T), m=nv2Mag(T); if(!S||!m) return; const mine=T===player.team;
+  explode(m.x,m.y,-T,NV2.mag[T].by,230,420,'MAGAZINE',S.deck); for(let k=0;k<30;k++){ const q=rand(0,TAU), r=rand(60,260); pushPart({add:k<14,x:m.x,y:m.y,z:S.deck+10,vx:Math.cos(q)*r,vy:Math.sin(q)*r,vz:rand(150,500),grav:260,life:rand(1.5,3),max:3,s:rand(40,90),grow:2,c:k<14?[1,.6,.2]:[.15,.15,.15],a:.8}); }
+  announce(mine?'OUR MAGAZINE EXPLODED':'MAGAZINE DESTROYED',mine?'−15% hull · fires on the flight deck':'−15% to their carrier',mine?'#ff6a5a':'#ffcf6a'); }
+function nv2MagTick(dt,auth){
+  for(const T of [1,-1]){ const m=NV2.mag[T], S=nvCV(T); if(!m||!S) continue;
+    if(S.magMesh){ const on=m.fuse>0; S.magMesh.box.visible=on; S.magMesh.lamp.material.color.set(on&&(gt*(m.fuse<8?6:2.5))%1<.5?0xff2a2a:0x551010); if(on&&(gt%1)<dt*1.01&&Math.hypot(m.x-camera.position.x,m.y-camera.position.z)<1600) sfxGun({f:2400,d:.04,thump:0,v:.25},nv2Mag(T).x,nv2Mag(T).y,false,false); }
+    if(!auth){ if(m.fuse>0) m.fuse=Math.max(0,m.fuse-dt); continue; }
+    m.cd=Math.max(0,m.cd-dt);
+    if(m.fuse>0){ m.fuse-=dt; if(m.fuse<=0){ m.fuse=0; m.cd=45; m.n++; m.boom=(m.boom||0)+1; nvHull(T,150,m.by); nv2MagBoom(T); for(let k=0;k<3;k++){ const p=nv2Mag(T); nv2Ignite(S,p.x+rand(-500,500),p.y+rand(-500,500)); } } }
+    // bots plant / defuse
+    const p=nv2Mag(T); let pl=0, df=0;
+    for(const u of units){ if(!u.alive||!u.bot||u.remote||u.veh||Math.abs(u.z-S.deck)>30||Math.hypot(u.x-p.x,u.y-p.y)>45) continue; if(u.team!==T&&m.fuse<=0&&m.cd<=0) pl=u; else if(u.team===T&&m.fuse>0) df=u; }
+    if(pl){ m.plant+=dt/5; if(m.plant>=1){ m.plant=0; nv2Plant(T,pl); } } else m.plant=Math.max(0,m.plant-dt*.5);
+    if(df){ m.def+=dt/5; if(m.def>=1){ m.def=0; nv2Defuse(T,df); } } else m.def=Math.max(0,m.def-dt*.5); } }
+
+/* ---- the local player: put out fires, plant, defuse ---- */
+function nv2Player(dt,auth){ const p=player; NV2.prompt=''; NV2.pk=0;
+  if(!p||!p.alive||p.veh||p.swim||state!=='play'){ NV2.extT=0; NV2.magT=0; return; }
+  const held=keys.KeyF||touch.use, K=touch.on?'USE':'F', w=nvWhere(p);
+  if(w.k!=='ship'){ NV2.extT=0; NV2.magT=0; return; }
+  const S=w.S;
+  // magazine
+  if(S.k==='cv'){ const T=S.team, m=NV2.mag[T], q=nv2Mag(T); if(m&&q&&Math.hypot(p.x-q.x,p.y-q.y)<55&&Math.abs(p.z-S.deck)<30){
+      if(T!==p.team&&m.fuse<=0){ if(m.cd>0){ NV2.prompt='MAGAZINE SEALED · '+Math.ceil(m.cd)+' s'; return; }
+        NV2.prompt='HOLD '+K+' — PLANT A CHARGE ON THEIR MAGAZINE'; if(held){ NV2.magT+=dt; NV2.pk=NV2.magT/4; if(NV2.magT>=4){ NV2.magT=0; if(auth) nv2Plant(T,p); else { netSend('nvp',nvAbs(T)); m.fuse=NV_MAG_FUSE; nv2MagAnn(T,true); } stats.score+=100; } } else NV2.magT=0; return; }
+      if(T===p.team&&m.fuse>0){ NV2.prompt='HOLD '+K+' — DEFUSE THE CHARGE ('+Math.ceil(m.fuse)+' s)'; if(held){ NV2.magT+=dt; NV2.pk=NV2.magT/3.5; if(NV2.magT>=3.5){ NV2.magT=0; if(auth) nv2Defuse(T,p); else { netSend('nvd',nvAbs(T)); m.fuse=0; stats.score+=200; feedMsg('Charge defused +200'); nv2MagAnn(T,false); } } } else NV2.magT=0; return; } } }
+  NV2.magT=0;
+  // fires on our own ship
+  if(S.team!==p.team||!S.fires.length){ NV2.extT=0; return; }
+  let f=null, bd=95; for(const q of S.fires){ const d=Math.hypot(q.x-p.x,q.y-p.y); if(d<bd&&Math.abs(p.z-q.z)<40){ bd=d; f=q; } }
+  if(!f){ NV2.extT=0; return; }
+  NV2.prompt='HOLD '+K+' — PUT OUT THE FIRE'; if(!held){ NV2.extT=0; return; }
+  NV2.extT+=dt; NV2.pk=Math.min(1,NV2.extT/2.5+f.ext);
+  if(Math.random()<dt*20) pushPart({x:p.x+Math.cos(p.a)*30,y:p.y+Math.sin(p.a)*30,z:p.z+p.h*.6,vx:Math.cos(p.a)*160+rand(-30,30),vy:Math.sin(p.a)*160+rand(-30,30),vz:rand(-20,30),life:.7,max:.7,s:rand(14,24),grow:2,c:[.92,.95,.97],a:.6});
+  if(NV2.pk>=1){ NV2.extT=0; const i=S.fires.indexOf(f); if(i>=0) S.fires.splice(i,1); stats.score+=50; feedMsg('Fire out +50'); if(!auth) netSend('nvx',f.id); } }
+
+/* events from clients, handled by the host */
+function nv2Event(T,a,srcU){ if(!NV.on||!nvAuth()) return;
+  if(T==='nvx'){ for(const S of NV.ships){ const i=(S.fires||[]).findIndex(f=>f.id===a); if(i>=0) S.fires.splice(i,1); } }
+  else if(T==='nvp'&&(a===1||a===-1)) nv2Plant(nvAbs(a),srcU||null);
+  else if(T==='nvd'&&(a===1||a===-1)) nv2Defuse(nvAbs(a),srcU||null); }
+
+/* ---- snapshot ---- */
+function nv2Snap(){ const d={}, f=[], c={}, m={};
+  for(const S of NV.ships){ const k=nvKey(S); if(S.k==='dd') d[k]=S.sunkAt?-1:Math.max(0,Math.round(S.hp)); for(const q of S.fires||[]) f.push([q.id,k,Math.round(NX(q.x)),Math.round(q.y)]); }
+  for(const q of NV2.ciws) c[q.key]=Math.max(0,Math.round(q.hp));
+  for(const T of [1,-1]){ const q=NV2.mag[T]; if(q) m[nvAbs(T)>0?'+':'-']=[Math.round(q.fuse*10),Math.round(q.cd),q.boom||0]; }
+  return {d,f,c,m}; }
+function nv2Apply(x){ if(!x||typeof x!=='object') return;
+  if(x.d&&typeof x.d==='object') for(const k in x.d){ const S=nvByKey(k), v=x.d[k]; if(!S||!fin(v)) continue; if(v<0){ if(!S.sunkAt){ S.sunkAt=gt; S.hp=0; S.fires=[]; nv2SinkFx(S); } } else S.hp=clamp(v,0,NV_DD_HP); }
+  if(Array.isArray(x.f)){ const live=new Set(); for(const r of x.f.slice(0,40)){ if(!Array.isArray(r)||r.length!==4||!fin(r[0])||!fin(r[2])||!fin(r[3])) continue; const S=nvByKey(r[1]); if(!S) continue; live.add(r[0]); if(!S.fires.some(q=>q.id===r[0])){ const q=nv2Ignite(S,NX(r[2]),r[3],r[0]); } }
+    for(const S of NV.ships) if(S.fires) S.fires=S.fires.filter(q=>live.has(q.id)); }
+  if(x.c&&typeof x.c==='object') for(const q of NV2.ciws){ const v=x.c[q.key]; if(fin(v)) q.hp=clamp(v,0,100); }
+  if(x.m&&typeof x.m==='object') for(const s of ['+','-']){ const a=x.m[s]; if(!Array.isArray(a)||a.length!==3||!a.every(fin)) continue; const T=nvAbs(s==='+'?1:-1), q=NV2.mag[T]; if(!q) continue;
+    const was=q.fuse>0; q.fuse=a[0]/10; q.cd=a[1]; if(a[2]>(q.boom||0)){ q.boom=a[2]; nv2MagBoom(T); } else if(!was&&q.fuse>0) nv2MagAnn(T,true); else if(was&&q.fuse<=0&&q.cd>0&&q.cd<=20) nv2MagAnn(T,false); } }
+{ const f0=nvSnap; nvSnap=function(){ const o=f0(); o.x=nv2Snap(); return o; }; }
+{ const f0=nvApplySnap; nvApplySnap=function(a){ f0(a); if(a) nv2Apply(a.x); }; }
+
+/* ---- HUD ---- */
+function nv2Hud(){ const p=player, el=$('nvPrompt'); if(!el) return;
+  const esc2=T=>NV.ships.filter(S=>S.k==='dd'&&S.team===T).map(S=>S.sunkAt?'✕':S.hp<40?'▣':'■').join('');
+  const m1=NV2.mag[1], m2=NV2.mag[-1];
+  setT('objS2',`OUR CARRIER ${Math.floor(Math.max(0,tickets[1])/10)}% ${esc2(1)} · ENEMY ${Math.floor(Math.max(0,tickets[-1])/10)}% ${esc2(-1)}`+(m1&&m1.fuse>0?` · ⚠ OUR MAGAZINE ${Math.ceil(m1.fuse)}s`:'')+(m2&&m2.fuse>0?` · ENEMY MAGAZINE ${Math.ceil(m2.fuse)}s`:'')+(p&&p.swim?' · SWIMMING — F at a ladder':''));
+  let t=NV2.prompt, k=NV2.pk;
+  if(!t&&NV.hitS&&gt-NV.hitT<1.6){ const S=NV.hitS; t=S.k==='dd'?(S.sunkAt?S.name+' · SINKING':S.name+' · HULL '+Math.max(0,Math.round(S.hp))+'%'):S.name+' · HULL '+Math.floor(Math.max(0,tickets[S.team])/10)+'%'; k=0; }
+  if(!t&&p&&p.alive&&!p.veh){ const w=nvWhere(p); if(w.k==='ship'&&w.S.team===p.team&&w.S.fires&&w.S.fires.length) t='🔥 '+w.S.fires.length+' FIRE'+(w.S.fires.length>1?'S':'')+' ON '+w.S.name+' · stand next to one and hold '+(touch.on?'USE':'F'); }
+  el.hidden=!t; if(t){ el.firstChild.textContent=t; el.lastChild.style.width=Math.round(clamp(k,0,1)*100)+'%'; el.lastChild.style.display=k>0?'block':'none'; } }
+{ const f0=nvHud; nvHud=function(){ f0(); nv2Hud(); }; }
+{ const f0=nvTick; nvTick=function(dt,auth){ f0(dt,auth); if(NV.on) nv2Tick(dt,auth); }; }
+{ const f0=nvStart; nvStart=function(){ f0(); nv2Start(); }; }
+{ const f0=nvBuild3D; nvBuild3D=function(){ f0(); nv2Build3D(); }; }
+{ const f0=nvSync3D; nvSync3D=function(){ f0(); for(const c of NV2.ciws){ if(!c.head) continue; c.head.rotation.y=-c.a; c.gun.rotation.z=c.el; c.bar.rotation.x=c.spin; } }; }
+{ const f0=nvLeave; nvLeave=function(){ f0(); NV2.ciws=[]; const el=$('nvPrompt'); if(el) el.hidden=true; }; }
+// bots: put out fires on their own ship, plant on the enemy carrier, defuse at home
+function nv2BotGoal(u,ai){ const w=nvWhere(u); if(w.k!=='ship') return false; const S=w.S;
+  if(S.k==='cv'){ const T=S.team, m=NV2.mag[T], q=nv2Mag(T); if(m&&q){ if(T!==u.team&&m.fuse<=0&&m.cd<=0&&u.id%3!==0){ ai.goal={x:q.x+(u.id%5-2)*8,y:q.y}; return true; } if(T===u.team&&m.fuse>0&&u.id%2===0){ ai.goal={x:q.x,y:q.y}; return true; } } }
+  if(S.team===u.team&&S.fires&&S.fires.length&&u.id%2===1){ let f=null, bd=900; for(const q of S.fires){ const d=Math.hypot(q.x-u.x,q.y-u.y); if(d<bd){ bd=d; f=q; } } if(f){ ai.goal={x:f.x+(u.id%3-1)*30,y:f.y+(u.id%4-1.5)*20}; return true; } }
+  return false; }
+{ const f0=nvBotGoal; nvBotGoal=function(u,ai){ if(nv2BotGoal(u,ai)) return; f0(u,ai); }; }
 
 /* ---- HUD ---- */
 function nvHud(){ const z=zones[0], p=player; const own=z.owner;
@@ -7076,7 +7279,7 @@ const MODE_DEFS=[
   long:'A huge wooded valley with a city in the middle. Each base has Apache helicopters and a tank, there are seven sectors to capture and hold, and rocket launchers to bring vehicles down. When your health runs out you go down and a teammate can revive you.',win:'Hold more sectors than the enemy until their tickets run out.'},
  {m:'navy',id:'mmNV',cat:'battle',name:'Navy',icon:'anchor',col:['#2f6f9e','#0c1c2a'],chips:['50 vs 50','Open ocean','Boats & jets'],
   tag:()=>'50 VS 50 · OPEN OCEAN',short:'Sink the enemy carrier or hold the island fort.',
-  long:'Two carrier groups face off across deep water. Sink the enemy carrier with naval guns, torpedo boats, jets and Apaches, board it, or hold the island fort in the middle.',win:'Sink the enemy carrier, or hold the island the longest.'},
+  long:'Two carrier groups face off across deep water. Sink their four escort destroyers and their carrier with naval guns, torpedo boats, jets and Apaches. Board the carrier and blow its magazine, put out fires on your own ships before they spread, watch out for the automatic CIWS guns, or hold the island fort in the middle.',win:'Sink the enemy carrier, or hold the island the longest.'},
  {m:'surv',id:'mmSV',cat:'battle',name:'Survivor',icon:'tri',col:['#8a6a3a','#21180c'],chips:['3 factions','100 soldiers','Buy your gear'],
   tag:()=>'3 FACTIONS · 100 SOLDIERS',short:()=>`Hold the moving Control Zone, first to 100. Cash: ${svMoney(settings.cash||0)}`,
   long:'Three factions fight over a Control Zone that moves around the valley. Capture radio towers for uplink code digits, buy your loadout and vehicles with cash that carries over between matches, and build sandbag cover.',win:'First faction to 100 points.'},
@@ -9206,7 +9409,7 @@ const nregOwner=n=>{ const v=settings.nreg[unKey(n)]; return v?v[0]:null; };
 if(settings.uname) nregPut(settings.uname,settings.uid);
 const isFriend=id=>settings.friends.some(f=>f.id===id);
 const newUid=()=>Array.from({length:8},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.random()*31|0]).join('');
-const GAME_VER=81;
+const GAME_VER=82;
 let soLegacy=0, soMine=0;
 function lobbyPeers(){ let ps=[]; try{ ps=roomApi?roomApi.peers():[]; }catch(e){} const out=new Map(); soLegacy=0; soMine=0;
   for(const p of ps){ if(p.sameTab||p.kind!=='viewer') continue; const q=p.presence;
@@ -9946,6 +10149,7 @@ function netHandle(e,srcU){
   else if(T==='fb'&&SV.on){ if(e.length>=6&&[e[2],e[3],e[4],e[5]].every(fin)) svPlaceBags(+e[2],+e[3],clamp(+e[4],10,100),clamp(+e[5],10,100)); }
   else if(WZ.on&&wzNetHandle(e)){}
   else if(T==='sp'){ const v=unitByNid(e[2]); if(v&&srcU&&srcU.team===1&&v.team!==1){ v.spotT=gt+8; v.spotBy=srcU.name; } }
+  else if(T==='nvx'||T==='nvp'||T==='nvd'){ if(NV.on) nv2Event(T,e[2],srcU); }
   else if(T==='rv'){ if((ZM.on||BR.on||WZ.on)&&e[2]===net.myId) zmRevived(); else if(dnOn()&&typeof e[2]==='string'){ const u=unitByNid(e[2]); if(u&&u.bot&&!u.remote&&u.downed){ u.downed=false; u.hp=45; u.inv=1; } } }
   else if(T==='d'){ if(ZM.on&&(e[2]===0||e[2]===1)) zmOpenDoor(e[2]); }
   else if(T==='pk'){ if(ZM.on&&net.host){ const d=ZM.drops.find(q=>q.id===e[2]); if(d) zmActivate(d); } }
